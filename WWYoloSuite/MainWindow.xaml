@@ -2967,9 +2967,9 @@
 
                                 <!-- 基础设置 -->
 
-                                <GroupBox Header="基础设置" BorderThickness="1"
+                                <ui:CardExpander Header="基础设置" IsExpanded="True"
 
-                                          Padding="12,10" Margin="0,0,0,12" Foreground="#444444">
+                                                 Margin="0,0,0,8" CornerRadius="8" ContentPadding="12,10">
 
                                     <Grid>
 
@@ -3117,13 +3117,13 @@
 
                                     </Grid>
 
-                                </GroupBox>
+                                </ui:CardExpander>
 
                                 <!-- 训练设置 -->
 
-                                <GroupBox Header="训练设置" BorderThickness="1"
+                                <ui:CardExpander Header="训练设置" IsExpanded="True"
 
-                                          Padding="12,10" Margin="0,0,0,12" Foreground="#444444">
+                                                 Margin="0,0,0,8" CornerRadius="8" ContentPadding="12,10">
 
                                     <StackPanel>
 
@@ -3181,15 +3181,15 @@
 
                                     </StackPanel>
 
-                                </GroupBox>
+                                </ui:CardExpander>
 
                                 <!-- 高级设置（默认折叠，展开后显示详细参数） -->
 
-                                <Expander Header="高级设置" Foreground="#333333" FontWeight="SemiBold"
+                                <ui:CardExpander Header="高级设置" IsExpanded="False"
 
-                                          IsExpanded="False" Margin="0,0,0,6">
+                                                 Margin="0,0,0,8" CornerRadius="8" ContentPadding="12,8">
 
-                                    <StackPanel Margin="12,8,12,6">
+                                    <StackPanel>
 
                                         <!-- 训练策略 -->
 
@@ -3557,7 +3557,7 @@
 
                                     </StackPanel>
 
-                                </Expander>
+                                </ui:CardExpander>
 
                             </StackPanel>
 
@@ -3569,13 +3569,13 @@
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 
-                            <Border BorderBrush="#DDDDDD" BorderThickness="1" Margin="12,10,12,6">
+                            <Border Style="{StaticResource CardPanelStyle}" Margin="12,10,12,6">
 
-                                <StackPanel Margin="12,10">
+                                <StackPanel Margin="14,12">
 
                                     <!-- 训练状态 -->
 
-                                    <TextBlock Text="训练状态" Foreground="#333333" FontWeight="SemiBold"
+                                    <TextBlock Text="训练状态" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold"
 
                                                Margin="0,0,0,6" />
 
@@ -3591,7 +3591,7 @@
 
                                         <Grid VerticalAlignment="Center">
 
-                                            <ProgressBar x:Name="TrainingProgressBar" Width="420" Height="18"
+                                            <ProgressBar x:Name="TrainingProgressBar" Width="420" Height="16"
 
                                                          Value="0" Maximum="1" Minimum="0"
 
@@ -3601,7 +3601,7 @@
 
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
 
-                                                       FontSize="11" Foreground="#333333" />
+                                                       FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                         </Grid>
 
@@ -3609,13 +3609,13 @@
 
                                     <!-- 训练日志 -->
 
-                                    <TextBlock Text="训练日志" Foreground="#333333" FontWeight="SemiBold"
+                                    <TextBlock Text="训练日志" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold"
 
                                                Margin="0,0,0,6" />
 
-                                    <Border Height="260" Background="#F7F8FA"
+                                    <Border Height="260" Background="{StaticResource LogConsoleBrush}"
 
-                                            BorderThickness="1" Margin="0,0,0,14">
+                                            BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,14">
 
                                         <ScrollViewer x:Name="TrainingLogScrollViewer"
 
@@ -3625,9 +3625,9 @@
 
                                             <TextBlock x:Name="TrainingLogTextBlock"
 
-                                                       FontFamily="Consolas" FontSize="11" Foreground="#444444"
+                                                       FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}"
 
-                                                       TextWrapping="NoWrap" Margin="6,4" />
+                                                       TextWrapping="NoWrap" Margin="10,8" />
 
                                         </ScrollViewer>
 
@@ -3635,7 +3635,7 @@
 
                                     <!-- 训练图像：生成了哪个显示哪个，满了 6 张后新图顶替最旧 -->
 
-                                    <TextBlock Text="训练图像" Foreground="#333333" FontWeight="SemiBold"
+                                    <TextBlock Text="训练图像" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold"
 
                                                Margin="0,0,0,6" />
 
