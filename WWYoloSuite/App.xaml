@@ -11,6 +11,8 @@
                 <ui:ControlsDictionary />
                 <!-- 项目设计令牌（颜色 / 字体 / 圆角），置于 WPF-UI 之后以便补充自定义键 -->
                 <ResourceDictionary Source="Themes/Tokens.xaml" />
+                <!-- 项目控件样式（按钮变体 / pill 页签等），依赖 Tokens -->
+                <ResourceDictionary Source="Themes/Controls.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

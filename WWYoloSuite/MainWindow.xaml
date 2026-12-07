@@ -2899,7 +2899,11 @@
 
                             PreviewMouseDown="TrainingSubTabs_PreviewMouseDown"
 
-                            SelectionChanged="TrainingSubTabs_SelectionChanged">
+                            SelectionChanged="TrainingSubTabs_SelectionChanged"
+
+                            ItemContainerStyle="{StaticResource PillTabItemStyle}"
+
+                            Background="Transparent" BorderThickness="0">
 
                     <TabItem Header="数据">
 
@@ -3723,7 +3727,7 @@
 
                                                          Value="0" Maximum="1" Minimum="0"
 
-                                                         Foreground="#90CAF9" />
+                                                         Foreground="{StaticResource Brand500Brush}" />
 
                                             <TextBlock x:Name="TrainingProgressTextBlock" Text="0/0"
 
@@ -3887,7 +3891,7 @@
 
                         <Button Content="下一步" HorizontalAlignment="Right" MinWidth="80" Padding="10,5"
 
-                                Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+                                Style="{StaticResource PrimaryButtonStyle}"
 
                                 Click="TrainingNext_Click" />
 
@@ -3913,11 +3917,13 @@
 
                             <Button Content="上一步" MinWidth="80" Padding="10,5" Margin="0,0,8,0"
 
+                                    Style="{StaticResource GhostButtonStyle}"
+
                                     Click="TrainingPrev_Click" />
 
                             <Button Content="下一步" MinWidth="80" Padding="10,5"
 
-                                    Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+                                    Style="{StaticResource PrimaryButtonStyle}"
 
                                     Click="TrainingNext_Click" />
 
@@ -3931,23 +3937,27 @@
 
                         <Button x:Name="OpenTrainDirButton" Content="打开目录" HorizontalAlignment="Left"
 
-                                MinWidth="80" Padding="10,5" Click="OpenTrainDir_Click" />
+                                MinWidth="80" Padding="10,5" Style="{StaticResource GhostButtonStyle}"
+
+                                Click="OpenTrainDir_Click" />
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
 
                             <Button Content="上一步" MinWidth="80" Padding="10,5" Margin="0,0,8,0"
 
+                                    Style="{StaticResource GhostButtonStyle}"
+
                                     Click="TrainingPrev_Click" />
 
                             <Button x:Name="StartTrainingButton" Content="开始训练" MinWidth="80" Padding="10,5"
 
-                                    Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+                                    Style="{StaticResource PrimaryButtonStyle}"
 
                                     Click="StartTraining_Click" />
 
                             <Button x:Name="StopTrainingButton" Content="停止训练" MinWidth="80" Padding="10,5" Margin="8,0,0,0"
 
-                                    Background="#E53935" Foreground="White" BorderBrush="#E53935" IsEnabled="False"
+                                    Style="{StaticResource DangerButtonStyle}" IsEnabled="False"
 
                                     Click="StopTraining_Click" />
 
