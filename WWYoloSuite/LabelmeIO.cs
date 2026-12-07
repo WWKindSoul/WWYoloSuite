@@ -1,0 +1,739 @@
+﻿using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace WWYoloSuite;
+
+/// <summary>
+/// 标注文件的读写：Labelme JSON（与 labelme 工具兼容）与 YOLO txt。
+/// </summary>
+internal static class LabelmeIO
+{
+    /// <summary>数据集图片子目录名（截图与 Labelme JSON 都放在这里）。</summary>
+    public const string ImagesFolderName = "images";
+
+    /// <summary>数据集标签子目录名（YOLO txt 放在这里）。</summary>
+    public const string LabelsFolderName = "labels";
+
+    // ---------------- 数据集布局 ----------------
+
+    /// <summary>
+    /// 由截图目录推导「数据集根目录」：
+    /// 若选中的目录本身名为 images，且其父目录里已有 tag.yaml 或 labels 目录，
+    /// 则认为它属于某个数据集，根目录取父目录；否则根目录就是选中的目录本身。
+    /// </summary>
+    public static string ResolveRoot(string? directory)
+    {
+        string dir = (directory ?? "").Trim();
+        if (dir.Length == 0) return "";
+
+        try
+        {
+            string trimmed = dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+            if (string.Equals(Path.GetFileName(trimmed), ImagesFolderName, StringComparison.OrdinalIgnoreCase))
+            {
+                string? parent = Path.GetDirectoryName(trimmed);
+                if (!string.IsNullOrEmpty(parent) && LooksLikeDatasetRoot(parent))
+                    return parent;
+            }
+
+            return trimmed;
+        }
+        catch
+        {
+            return dir;
+        }
+    }
+
+    /// <summary>判断某个目录是否像一个数据集根目录（含 tag.yaml 或 labels 子目录）。</summary>
+    private static bool LooksLikeDatasetRoot(string directory)
+    {
+        try
+        {
+            if (File.Exists(Path.Combine(directory, "tag.yaml"))) return true;
+            return Directory.Exists(Path.Combine(directory, LabelsFolderName));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>数据集的图片目录（截图与 Labelme JSON 都放这里）。</summary>
+    public static string GetImagesDirectory(string root)
+    {
+        return Path.Combine(root, ImagesFolderName);
+    }
+
+    /// <summary>数据集的标签目录（YOLO txt 放这里）。</summary>
+    public static string GetLabelsDirectory(string root)
+    {
+        return Path.Combine(root, LabelsFolderName);
+    }
+
+    // ---------------- Labelme JSON ----------------
+
+    /// <summary>
+    /// Labelme JSON 的存放路径：与图片同目录、同名（扩展名改为 .json）。
+    /// 截图本身保存在 &lt;根&gt;/images 下，因此 JSON 也自然落在 images 里。
+    /// </summary>
+    public static string GetLabelmePath(string imagePath, string? datasetRoot = null)
+    {
+        string dir = Path.GetDirectoryName(imagePath) ?? "";
+        string name = Path.GetFileNameWithoutExtension(imagePath);
+
+        if (string.IsNullOrWhiteSpace(dir)) dir = datasetRoot ?? "";
+
+        return Path.Combine(dir, name + ".json");
+    }
+
+    /// <summary>写出 Labelme 格式的标注文件。</summary>
+    public static void SaveLabelme(string imagePath, int imageWidth, int imageHeight,
+                                   IReadOnlyList<AnnotationShape> shapes,
+                                   string? datasetRoot = null)
+    {
+        var root = new JsonObject
+        {
+            ["version"] = "4.3.4",
+            ["flags"] = new JsonObject(),
+            ["checked"] = false,
+            ["shapes"] = new JsonArray(),
+            ["imagePath"] = Path.GetFileName(imagePath),
+            ["imageData"] = null,
+            ["imageHeight"] = imageHeight,
+            ["imageWidth"] = imageWidth
+        };
+
+        var arr = (JsonArray)root["shapes"]!;
+        foreach (var s in shapes)
+        {
+            var points = new JsonArray();
+            foreach (var p in s.ToLabelmePoints())
+            {
+                points.Add(new JsonArray(p[0], p[1]));
+            }
+
+            arr.Add(new JsonObject
+            {
+                ["label"] = s.Label,
+                ["score"] = s.Score.HasValue ? JsonValue.Create(s.Score.Value) : null,
+                ["points"] = points,
+                ["group_id"] = null,
+                ["description"] = null,
+                ["difficult"] = false,
+                ["shape_type"] = "rectangle",
+                ["flags"] = new JsonObject(),
+                ["attributes"] = new JsonObject(),
+                ["kie_linking"] = new JsonArray()
+            });
+        }
+
+        string path = GetLabelmePath(imagePath, datasetRoot);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+            new UTF8Encoding(false));
+    }
+
+    /// <summary>判断该图片是否已有 Labelme 标注文件（不区分内容是否为空）。</summary>
+    public static bool LabelmeExists(string imagePath, string? datasetRoot = null)
+    {
+        try { return File.Exists(GetLabelmePath(imagePath, datasetRoot)); }
+        catch { return false; }
+    }
+
+    /// <summary>读取 Labelme 标注文件；文件不存在或损坏时返回空集合。</summary>
+    public static List<AnnotationShape> LoadLabelme(string imagePath, string? datasetRoot = null)
+    {
+        var result = new List<AnnotationShape>();
+        string path = GetLabelmePath(imagePath, datasetRoot);
+        if (!File.Exists(path)) return result;
+
+        try
+        {
+            var node = JsonNode.Parse(File.ReadAllText(path));
+            if (node?["shapes"] is not JsonArray shapes) return result;
+
+            foreach (var shape in shapes)
+            {
+                if (shape is not JsonObject obj) continue;
+
+                string label = obj["label"]?.GetValue<string>() ?? "";
+                if (obj["points"] is not JsonArray pts || pts.Count < 2) continue;
+
+                double? score = null;
+                if (obj["score"] is JsonValue sv && sv.TryGetValue<double>(out double sd))
+                    score = sd;
+
+                var points = new List<List<double>>();
+                foreach (var p in pts)
+                {
+                    if (p is not JsonArray pa || pa.Count < 2) continue;
+                    points.Add(new List<double>
+                    {
+                        pa[0]!.GetValue<double>(),
+                        pa[1]!.GetValue<double>()
+                    });
+                }
+
+                if (points.Count < 2) continue;
+                result.Add(AnnotationShape.FromLabelmePoints(label, points, score));
+            }
+        }
+        catch
+        {
+            // 文件损坏时按空标注处理
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 判断该图片是否已有实际标注（至少一个框）。
+    /// 优先看 Labelme JSON 的 shapes 数组；没有 JSON 时再看 YOLO txt 是否含有效行。
+    /// 用于文件列表里「已标注 → 文件名显示为绿色」的判断。
+    /// </summary>
+    public static bool HasAnnotations(string imagePath, string? datasetRoot = null)
+    {
+        try
+        {
+            string jsonPath = GetLabelmePath(imagePath, datasetRoot);
+            if (File.Exists(jsonPath))
+            {
+                // 有 JSON 就以它为准（即使 shapes 为空也不算已标注，
+                // 与 LoadAnnotationFromDisk 的读取规则保持一致）
+                return ShapesArrayNotEmpty(File.ReadAllText(jsonPath));
+            }
+
+            // 没有 JSON：退而看 YOLO txt 是否存在有效行
+            string txtPath = Path.Combine(GetYoloDirectory(imagePath, datasetRoot),
+                                          Path.GetFileNameWithoutExtension(imagePath) + ".txt");
+            if (!File.Exists(txtPath)) return false;
+
+            foreach (string line in File.ReadLines(txtPath))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 5) return true;
+            }
+
+            return false;
+        }
+        catch
+        {
+            // 文件损坏或读不到时按「未标注」处理
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 统计该图片的标注框数量（Labelme JSON 的 shapes 条数；无 JSON 时退回数 YOLO txt 的有效行数）。
+    /// 用于文件列表里显示「已标注 N 项」。文件读不到时返回 0。
+    /// </summary>
+    public static int CountAnnotations(string imagePath, string? datasetRoot = null)
+    {
+        try
+        {
+            string jsonPath = GetLabelmePath(imagePath, datasetRoot);
+            if (File.Exists(jsonPath))
+            {
+                return CountShapesInJson(File.ReadAllText(jsonPath));
+            }
+
+            string txtPath = Path.Combine(GetYoloDirectory(imagePath, datasetRoot),
+                                          Path.GetFileNameWithoutExtension(imagePath) + ".txt");
+            if (!File.Exists(txtPath)) return 0;
+
+            int count = 0;
+            foreach (string line in File.ReadLines(txtPath))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 5) count++;
+            }
+
+            return count;
+        }
+        catch
+        {
+            // 文件损坏或读不到时按「未标注」处理
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// 一次性读取图片的标注状态：是否有标注 + 框数量。
+    /// 有 Labelme JSON 时只读一次 JSON（shapes 计数）；否则回退数 YOLO txt 有效行。
+    /// 供文件列表构建使用，避免 HasAnnotations + CountAnnotations 各读/解析一遍。
+    /// </summary>
+    public static (bool HasAnnotation, int Count) GetAnnotationSummary(string imagePath, string? datasetRoot = null)
+    {
+        try
+        {
+            string jsonPath = GetLabelmePath(imagePath, datasetRoot);
+            if (File.Exists(jsonPath))
+            {
+                int count = CountShapesInJson(File.ReadAllText(jsonPath));
+                return (count > 0, count);
+            }
+
+            string txtPath = Path.Combine(GetYoloDirectory(imagePath, datasetRoot),
+                                          Path.GetFileNameWithoutExtension(imagePath) + ".txt");
+            if (!File.Exists(txtPath)) return (false, 0);
+
+            int txtCount = 0;
+            foreach (string line in File.ReadLines(txtPath))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 5) txtCount++;
+            }
+            return (txtCount > 0, txtCount);
+        }
+        catch
+        {
+            // 文件损坏或读不到时按「未标注」处理
+            return (false, 0);
+        }
+    }
+
+    /// <summary>
+    /// 统计 Labelme JSON 里 shapes 数组的元素个数。
+    /// 用 JsonNode.Parse 走正式 DOM，避免嵌套结构的文本扫描逻辑出错。
+    /// </summary>
+    private static int CountShapesInJson(string jsonText)
+    {
+        try
+        {
+            var node = JsonNode.Parse(jsonText);
+            if (node?["shapes"] is JsonArray shapes) return shapes.Count;
+        }
+        catch
+        {
+            // JSON 损坏：返回 0
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// 快速判断 Labelme JSON 里的 shapes 数组是否非空。
+    /// </summary>
+    private static bool ShapesArrayNotEmpty(string jsonText)
+    {
+        try
+        {
+            var node = JsonNode.Parse(jsonText);
+            return node?["shapes"] is JsonArray shapes && shapes.Count > 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // ---------------- YOLO txt ----------------
+
+    /// <summary>
+    /// YOLO 标签目录：统一放在「数据集根目录 / labels」下。
+    /// 未给出根目录时，退回旧的推导规则（images 同级 labels，否则图片目录下 labels）。
+    /// </summary>
+    public static string GetYoloDirectory(string imagePath, string? datasetRoot = null)
+    {
+        if (!string.IsNullOrWhiteSpace(datasetRoot))
+            return Path.Combine(datasetRoot, LabelsFolderName);
+
+        string imgDir = Path.GetDirectoryName(imagePath) ?? "";
+        string parent = Path.GetDirectoryName(imgDir.TrimEnd(Path.DirectorySeparatorChar,
+                                                                Path.AltDirectorySeparatorChar)) ?? "";
+
+        if (string.Equals(Path.GetFileName(imgDir), ImagesFolderName, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrEmpty(parent))
+            return Path.Combine(parent, LabelsFolderName);
+
+        return Path.Combine(imgDir, LabelsFolderName);
+    }
+
+    /// <summary>
+    /// 写出 YOLO 格式的标注文件（每行：class_id cx cy w h，均为归一化值）。
+    /// 未登记在类别表中的标签会被跳过（避免污染类别索引），其名称通过 skippedLabels 返回。
+    /// </summary>
+    public static List<string> SaveYolo(string imagePath, int imageWidth, int imageHeight,
+                                        IReadOnlyList<AnnotationShape> shapes,
+                                        IReadOnlyList<string> labelOrder,
+                                        string? datasetRoot = null)
+    {
+        var skipped = new List<string>();
+        if (imageWidth <= 0 || imageHeight <= 0) return skipped;
+
+        string dir = GetYoloDirectory(imagePath, datasetRoot);
+        Directory.CreateDirectory(dir);
+
+        var sb = new StringBuilder();
+        foreach (var s in shapes)
+        {
+            int classId = IndexOfLabel(labelOrder, s.Label);
+            if (classId < 0)
+            {
+                // 未登记的标签不写入，避免污染类别索引
+                if (!skipped.Contains(s.Label)) skipped.Add(s.Label);
+                continue;
+            }
+
+            double cx = (s.X + s.Width / 2) / imageWidth;
+            double cy = (s.Y + s.Height / 2) / imageHeight;
+            double w = s.Width / imageWidth;
+            double h = s.Height / imageHeight;
+
+            sb.Append(classId).Append(' ')
+              .Append(Fmt(cx)).Append(' ')
+              .Append(Fmt(cy)).Append(' ')
+              .Append(Fmt(w)).Append(' ')
+              .Append(Fmt(h)).Append('\n');
+        }
+
+        string name = Path.GetFileNameWithoutExtension(imagePath) + ".txt";
+        File.WriteAllText(Path.Combine(dir, name), sb.ToString(), new UTF8Encoding(false));
+
+        return skipped;
+    }
+
+    /// <summary>读取 YOLO 标注文件；labels 为「类别索引 → 名称」的映射。</summary>
+    public static List<AnnotationShape> LoadYolo(string imagePath, int imageWidth, int imageHeight,
+                                                 IReadOnlyList<string> labelOrder,
+                                                 string? datasetRoot = null)
+    {
+        var result = new List<AnnotationShape>();
+        if (imageWidth <= 0 || imageHeight <= 0) return result;
+
+        string dir = GetYoloDirectory(imagePath, datasetRoot);
+        string name = Path.GetFileNameWithoutExtension(imagePath) + ".txt";
+        string path = Path.Combine(dir, name);
+        if (!File.Exists(path)) return result;
+
+        try
+        {
+            foreach (string line in File.ReadAllLines(path))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 5) continue;
+                if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int cid)) continue;
+                if (cid < 0 || cid >= labelOrder.Count) continue;
+
+                if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double cx)) continue;
+                if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double cy)) continue;
+                if (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double w)) continue;
+                if (!double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double h)) continue;
+
+                double bw = w * imageWidth;
+                double bh = h * imageHeight;
+                double bx = cx * imageWidth - bw / 2;
+                double by = cy * imageHeight - bh / 2;
+
+                result.Add(new AnnotationShape
+                {
+                    Label = labelOrder[cid],
+                    X = bx,
+                    Y = by,
+                    Width = bw,
+                    Height = bh
+                });
+            }
+        }
+        catch
+        {
+            // 忽略无法解析的行
+        }
+
+        return result;
+    }
+
+    private static int IndexOfLabel(IReadOnlyList<string> labelOrder, string label)
+    {
+        for (int i = 0; i < labelOrder.Count; i++)
+            if (string.Equals(labelOrder[i], label, StringComparison.Ordinal))
+                return i;
+        return -1;
+    }
+
+    /// <summary>
+    /// 找出尚未登记到类别表里的标签（去重）。
+    /// 这些标签无法映射为 YOLO 的 class_id，写 txt 时会被跳过。
+    /// </summary>
+    public static List<string> FindUnmappedLabels(IReadOnlyList<AnnotationShape> shapes,
+                                                   IReadOnlyList<string> labelOrder)
+    {
+        var result = new List<string>();
+        foreach (var s in shapes)
+        {
+            if (IndexOfLabel(labelOrder, s.Label) < 0 && !result.Contains(s.Label))
+                result.Add(s.Label);
+        }
+        return result;
+    }
+
+    private static string Fmt(double v) =>
+        v.ToString("0.000000", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// 批量从数据集所有标注文件中删除指定标签：
+    ///   遍历 images 目录下的 Labelme JSON，删除 shapes 里 label == labelToRemove 的项，
+    ///   然后用剩余标签列表重写 JSON 与 YOLO txt（YOLO 的 class index 会根据 remainingLabels 重新映射）。
+    /// </summary>
+    /// <returns>实际删到了该标签框的图片文件数（即被影响的图片数）。</returns>
+    public static int RemoveLabelFromAllAnnotations(string labelToRemove, string datasetRoot,
+                                                    IReadOnlyList<string> remainingLabels)
+    {
+        int affected = 0;
+        if (string.IsNullOrWhiteSpace(labelToRemove) || string.IsNullOrWhiteSpace(datasetRoot))
+            return 0;
+        if (!Directory.Exists(GetImagesDirectory(datasetRoot)))
+            return 0;
+
+        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };
+
+        foreach (string imgPath in Directory.EnumerateFiles(GetImagesDirectory(datasetRoot)))
+        {
+            if (!exts.Contains(Path.GetExtension(imgPath))) continue;
+
+            string jsonPath = GetLabelmePath(imgPath, datasetRoot);
+            if (!File.Exists(jsonPath)) continue;
+
+            List<AnnotationShape> shapes;
+            int imgW = 0, imgH = 0;
+            try
+            {
+                var node = JsonNode.Parse(File.ReadAllText(jsonPath));
+                imgW = node?["imageWidth"]?.GetValue<int>() ?? 0;
+                imgH = node?["imageHeight"]?.GetValue<int>() ?? 0;
+                shapes = LoadLabelme(imgPath, datasetRoot);
+            }
+            catch
+            {
+                continue;
+            }
+
+            int before = shapes.Count;
+            shapes.RemoveAll(s => string.Equals(s.Label, labelToRemove, StringComparison.Ordinal));
+            if (shapes.Count == before) continue; // 这张图没用到这个标签
+
+            SaveLabelme(imgPath, imgW, imgH, shapes, datasetRoot);
+            SaveYolo(imgPath, imgW, imgH, shapes, remainingLabels, datasetRoot);
+            affected++;
+        }
+
+        return affected;
+    }
+
+    /// <summary>
+    /// 批量从数据集所有标注文件中重命名指定标签：
+    ///   遍历 images 目录下的 Labelme JSON，把 shapes 里 label == oldName 改成 newName，
+    ///   然后重写 JSON 与 YOLO txt（YOLO class index 根据 remainingLabels 重新映射）。
+    /// </summary>
+    /// <returns>实际改到了该标签框的图片文件数。</returns>
+    public static int RenameLabelInAllAnnotations(string oldName, string newName, string datasetRoot,
+                                                    IReadOnlyList<string> allLabels)
+    {
+        int affected = 0;
+        if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName) || string.IsNullOrWhiteSpace(datasetRoot))
+            return 0;
+        if (!Directory.Exists(GetImagesDirectory(datasetRoot)))
+            return 0;
+
+        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".webp" };
+
+        foreach (string imgPath in Directory.EnumerateFiles(GetImagesDirectory(datasetRoot)))
+        {
+            if (!exts.Contains(Path.GetExtension(imgPath))) continue;
+
+            string jsonPath = GetLabelmePath(imgPath, datasetRoot);
+            if (!File.Exists(jsonPath)) continue;
+
+            List<AnnotationShape> shapes;
+            int imgW = 0, imgH = 0;
+            try
+            {
+                var node = JsonNode.Parse(File.ReadAllText(jsonPath));
+                imgW = node?["imageWidth"]?.GetValue<int>() ?? 0;
+                imgH = node?["imageHeight"]?.GetValue<int>() ?? 0;
+                shapes = LoadLabelme(imgPath, datasetRoot);
+            }
+            catch
+            {
+                continue;
+            }
+
+            int before = shapes.Count(s => string.Equals(s.Label, oldName, StringComparison.Ordinal));
+            if (before == 0) continue;
+
+            foreach (var s in shapes.Where(s => string.Equals(s.Label, oldName, StringComparison.Ordinal)))
+                s.Label = newName;
+
+            SaveLabelme(imgPath, imgW, imgH, shapes, datasetRoot);
+            SaveYolo(imgPath, imgW, imgH, shapes, allLabels, datasetRoot);
+            affected++;
+        }
+
+        return affected;
+    }
+
+    // ---------------- YAML 类别导入 ----------------
+
+    /// <summary>
+    /// 从 Ultralytics 风格的 YAML 解析类别列表。
+    /// 支持三种写法：
+    ///   names: [a, b, c]          —— 行内列表
+    ///   names:                    —— 换行后用 "0: a" 映射（YOLO 训练配置的标准写法）
+    ///   names:                    —— 换行后用 "- a" 列表
+    /// </summary>
+    public static List<string> ParseYamlNames(string yamlText)
+    {
+        var result = new List<string>();
+        bool inNames = false;
+
+        foreach (string raw in yamlText.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            string trimmed = line.Trim();
+
+            if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+
+            // 尚未进入 names 段
+            if (!inNames)
+            {
+                if (!trimmed.StartsWith("names:", StringComparison.Ordinal)) continue;
+
+                string rest = trimmed["names:".Length..].Trim();
+                inNames = true;
+
+                if (rest.StartsWith('[') && rest.EndsWith(']'))
+                {
+                    // 行内列表：names: [a, b, c]
+                    foreach (string part in rest[1..^1].Split(','))
+                    {
+                        string value = part.Trim().Trim('"', '\'');
+                        if (value.Length > 0) result.Add(value);
+                    }
+                    inNames = false;
+                }
+                else if (rest.Length > 0)
+                {
+                    // 行内单值：names: a
+                    result.Add(rest.Trim('"', '\''));
+                    inNames = false;
+                }
+                // rest 为空：继续读取后续缩进行
+                continue;
+            }
+
+            // names 段内的列表写法：- a
+            if (trimmed == "-" || trimmed.StartsWith("- ", StringComparison.Ordinal))
+            {
+                string value = trimmed.TrimStart('-').Trim().Trim('"', '\'');
+                if (value.Length > 0) result.Add(value);
+                continue;
+            }
+
+            // names 段内的映射写法：0: a
+            int colon = trimmed.IndexOf(':');
+            if (colon < 0)
+            {
+                inNames = false;
+                continue;
+            }
+
+            string key = trimmed[..colon].Trim();
+            string name = trimmed[(colon + 1)..].Trim().Trim('"', '\'');
+
+            if (key.Length == 0 || !int.TryParse(key, out _) || name.Length == 0)
+            {
+                inNames = false;
+                continue;
+            }
+
+            result.Add(name);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 写出目录级标签文件 tag.yaml，结构固定为：
+    ///   path: &lt;标签文件所在目录&gt;
+    ///   train: images
+    ///   val: images
+    ///   nc: &lt;类别数&gt;
+    ///   names: 0: xxx ...
+    /// 原文件里其它自定义字段会原样保留，避免破坏用户已有的训练配置。
+    /// </summary>
+    public static void WriteTagYaml(string path, IReadOnlyList<string> names)
+    {
+        string root = Path.GetDirectoryName(path) ?? "";
+
+        var sb = new StringBuilder();
+
+        // 保留原文件里的其它自定义字段（path / train / val / nc / names 除外）
+        string? existing = TryReadText(path);
+        if (!string.IsNullOrEmpty(existing))
+        {
+            bool inNames = false;
+
+            foreach (string raw in existing.Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                string trimmed = line.Trim();
+
+                if (inNames)
+                {
+                    // names 块内的缩进行整体丢弃，直到遇到非缩进的顶层字段
+                    if (trimmed.Length == 0) continue;
+                    if (char.IsWhiteSpace(line[0])) continue;
+                    inNames = false;
+                }
+
+                if (trimmed.StartsWith("names:", StringComparison.OrdinalIgnoreCase))
+                {
+                    inNames = true;
+                    continue;
+                }
+
+                if (trimmed.StartsWith("nc:", StringComparison.OrdinalIgnoreCase)) continue;
+                if (trimmed.StartsWith("path:", StringComparison.OrdinalIgnoreCase)) continue;
+                if (trimmed.StartsWith("train:", StringComparison.OrdinalIgnoreCase)) continue;
+                if (trimmed.StartsWith("val:", StringComparison.OrdinalIgnoreCase)) continue;
+
+                sb.Append(line).Append('\n');
+            }
+        }
+
+        sb.Append("path: ").Append(NormalizePath(root)).Append('\n');
+        sb.Append("train: images\n");
+        sb.Append("val: images\n");
+        sb.Append("nc: ").Append(names.Count).Append('\n');
+        sb.Append("names:\n");
+
+        for (int i = 0; i < names.Count; i++)
+            sb.Append("  ").Append(i).Append(": ").Append(names[i]).Append('\n');
+
+        if (!string.IsNullOrEmpty(root)) Directory.CreateDirectory(root);
+
+        File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+    }
+
+    /// <summary>把路径统一成正斜杠形式（与 Ultralytics 的写法一致）。</summary>
+    private static string NormalizePath(string path)
+    {
+        return path.Replace('\\', '/');
+    }
+
+    /// <summary>读取文本文件；不存在或失败时返回 null。</summary>
+    private static string? TryReadText(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}

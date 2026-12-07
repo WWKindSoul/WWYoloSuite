@@ -1,0 +1,80 @@
+﻿<Window x:Class="WWYoloSuite.ExistingModelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="已存在训练模型" Height="520" Width="600"
+        MinWidth="500" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="#F0F0F0"
+        ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="BorderBrush" Value="#B4B4B4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#222222" />
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#FFFFFF" Offset="0" />
+                        <GradientStop Color="#F2F2F2" Offset="0.5" />
+                        <GradientStop Color="#E2E2E2" Offset="1" />
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="BorderBrush" Value="#B4B4B4" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 提示标题 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock x:Name="TitleText" Text="该名称下已存在训练模型"
+                       FontSize="14" FontWeight="SemiBold" Foreground="#8A5A00" />
+            <TextBlock x:Name="PathText" Margin="0,4,0,0" Foreground="#555555"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="SummaryText" Margin="0,4,0,0" Foreground="#555555"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- 已有产物列表 -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#C8C8C8" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ArtifactPanel" Margin="8,6" />
+            </ScrollViewer>
+        </Border>
+
+        <!-- 选项 -->
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <RadioButton x:Name="ContinueRadio" Content="使用已有模型继续训练（以 best.pt 为基座）"
+                         IsChecked="True" Foreground="#222222" Margin="0,0,0,4" />
+            <TextBlock Text="在新一轮训练中从已有权重继续，旧的训练产物会被覆盖。"
+                       Foreground="#888888" FontSize="11.5" TextWrapping="Wrap" Margin="22,0,0,0" />
+            <RadioButton x:Name="FreshRadio" Content="忽略已有模型，从头重新训练"
+                         Foreground="#222222" Margin="0,8,0,4" />
+            <TextBlock Text="按当前模型与参数重新训练，同名产物同样会被覆盖。"
+                       Foreground="#888888" FontSize="11.5" TextWrapping="Wrap" Margin="22,0,0,0" />
+        </StackPanel>
+
+        <!-- 操作 -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="打开目录" Click="OpenFolder_Click" />
+            <Button Content="确定" IsDefault="True" Click="OkButton_Click" />
+            <Button Content="取消" IsCancel="True" Click="CancelButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

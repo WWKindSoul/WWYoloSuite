@@ -1,0 +1,42 @@
+﻿<Window x:Class="WWYoloSuite.HotkeySettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="快捷键设置" Height="300" Width="440"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Background="#F0F0F0">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="当前快捷键：" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock x:Name="CurrentHotkeyText" VerticalAlignment="Center"
+                       FontWeight="Bold" Foreground="#1F6FC1" />
+        </StackPanel>
+
+        <Border x:Name="CaptureBox" Grid.Row="1" Height="64" Background="White"
+                BorderBrush="#7EA6D8" BorderThickness="1" CornerRadius="4"
+                MouseLeftButtonDown="CaptureBox_MouseLeftButtonDown">
+            <TextBlock x:Name="HotkeyTextBlock" HorizontalAlignment="Center"
+                       VerticalAlignment="Center" FontSize="20" FontWeight="Bold"
+                       Foreground="#333333" Text="点击此处后按下组合键" />
+        </Border>
+
+        <TextBlock Grid.Row="2" Margin="0,10,0,0" Foreground="#666666" TextWrapping="Wrap"
+                   Text="提示：点击上方输入框后，直接按下想要的组合键（例如 Alt+E）。必须包含 Ctrl / Alt / Shift / Win 中的至少一个修饰键；按 Delete 可清除快捷键。" />
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="恢复默认" Width="90" Height="28" Click="Reset_Click" />
+            <Button Content="取消" Width="80" Height="28" Margin="8,0,0,0" IsCancel="True" />
+            <Button Content="确定" Width="80" Height="28" Margin="8,0,0,0" IsDefault="True" Click="Ok_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

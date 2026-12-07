@@ -1,0 +1,25 @@
+# ---- .NET / WPF 构建产物 ----
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+.vs/
+
+# WPF 编译生成的临时项目文件
+*_wpftmp.csproj
+
+# ---- JetBrains Rider ----
+.idea/
+
+# ---- AI 工具本地状态（会话记忆 / 临时片段） ----
+.workbuddy/
+
+# ---- 运行日志与手工备份 ----
+*.log
+*.bak
+
+# ---- 散落的自动化临时日志 ----
+@AutomationLog.txt

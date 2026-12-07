@@ -1,0 +1,45 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+# ---------------------------------------------------------------------------
+# 分析器告警分级（P3 工程化）
+# 已修复并保持为警告（构建即失败，防止回归）：
+#   CA1865/CA1866 单字符 StartsWith/EndsWith 使用 char 重载
+#   CA1310        字符串比较显式指定 StringComparison
+#   CA1725        重写方法参数名与基类一致
+#   CA2201        不抛出过于通用的 System.Exception
+#
+# 以下规则在本 WPF 遗留代码库中需要专项评审，先降为 suggestion（IDE 提示，
+# 不阻断构建），后续按专项逐个清理：
+# ---------------------------------------------------------------------------
+
+# 区域性格式化：UI 文本与生成的 Python 参数（数值应使用 InvariantCulture）混用，
+# 需统一梳理，不能一刀切。
+dotnet_diagnostic.CA1305.severity = suggestion
+
+# Win32 P/Invoke 返回的 HRESULT 未检查；现有截图/高亮逻辑为尽力而为调用。
+dotnet_diagnostic.CA1806.severity = suggestion
+
+# 成员可改为 static，但其中大量是 XAML 事件处理器（需保持实例方法），不能盲目修改。
+dotnet_diagnostic.CA1822.severity = suggestion
+
+# 返回类型可收窄为派生类，性能收益微小且部分为重写/接口实现。
+dotnet_diagnostic.CA1859.severity = suggestion
+
+# Substring 改 AsSpan 的微优化，需确认跨度用法。
+dotnet_diagnostic.CA1846.severity = suggestion
+
+# IDisposable 字段的释放生命周期需逐个评审（部分为长生命周期对象）。
+dotnet_diagnostic.CA1001.severity = suggestion
+
+# P/Invoke 使用 StringBuilder 改字符缓冲区，互操作改动风险较高。
+dotnet_diagnostic.CA1838.severity = suggestion
+
+# 集合上的冗余 Contains 调用，需结合具体集合类型确认。
+dotnet_diagnostic.CA1868.severity = suggestion

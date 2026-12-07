@@ -1,0 +1,4593 @@
+<ui:FluentWindow x:Class="WWYoloSuite.MainWindow"
+
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+        xmlns:local="clr-namespace:WWYoloSuite"
+
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+
+        mc:Ignorable="d"
+
+        Title="WWYoloSuite" Height="760" Width="1240"
+
+        MinWidth="1000" MinHeight="560"
+
+        PreviewKeyDown="Window_PreviewKeyDown"
+
+        Background="#F2F3F5"
+
+        WindowBackdropType="None"
+
+        WindowCornerPreference="Round"
+
+        ExtendsContentIntoTitleBar="True"
+        FontFamily="{StaticResource AppFontFamily}">
+
+    <Window.Resources>
+
+        <!-- ===================== 画刷 ===================== -->
+
+        <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F4F6F9" />
+
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#E3E7ED" />
+
+        <SolidColorBrush x:Key="SubtleTextBrush" Color="#8A93A2" />
+
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46505E" />
+
+        <SolidColorBrush x:Key="AccentBrush" Color="#2F7DD1" />
+
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#EAF3FC" />
+
+        <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#F7F9FB" />
+
+        <!-- ===================== 基础控件隐式样式 ===================== -->
+
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="56" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}" />
+
+        <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}" />
+
+        <Style TargetType="RadioButton">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid SnapsToDevicePixels="True">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <!-- 外圈 -->
+                            <Border x:Name="Ring" Width="14" Height="14" CornerRadius="7"
+                                    BorderBrush="#D1D5DB" BorderThickness="1.5"
+                                    Background="Transparent" VerticalAlignment="Center" />
+                            <!-- 内部填充圈（选中时显示） -->
+                            <Border x:Name="Inner" Width="8" Height="8" CornerRadius="4"
+                                    Background="{StaticResource AccentBrush}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="Collapsed" />
+                            <!-- 文字 -->
+                            <ContentPresenter Grid.Column="2" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Inner" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===================== 标题栏 ===================== -->
+
+        <!-- 导航胶囊：当前页为浅蓝底 + 蓝字 -->
+
+        <Style x:Key="NavPillStyle" TargetType="RadioButton">
+
+            <Setter Property="Foreground" Value="#3A3F47" />
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Margin" Value="2,0,2,0" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="RadioButton">
+
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="10,3">
+
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                              RecognizesAccessKey="True" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#EFEFEF" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+
+                                <Setter Property="Foreground" Value="#1F5FA9" />
+
+                                <Setter Property="FontWeight" Value="SemiBold" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 导航胶囊按钮版（帮助）：同样式但没有 IsChecked trigger -->
+
+        <Style x:Key="NavPillButtonStyle" TargetType="Button">
+
+            <Setter Property="Foreground" Value="#3A3F47" />
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Margin" Value="2,0,2,0" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="10,3">
+
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                              RecognizesAccessKey="True" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#EFEFEF" />
+
+                                <Setter Property="Foreground" Value="#1F5FA9" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+
+                                <Setter Property="Foreground" Value="#1F5FA9" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 左侧主导航项：圆角浅蓝选中底 + 左侧 3px 指示条（替代原标题栏胶囊） -->
+
+        <Style x:Key="NavRailItemStyle" TargetType="RadioButton">
+
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+
+            <Setter Property="FontSize" Value="13" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Height" Value="38" />
+
+            <Setter Property="Margin" Value="0,2" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="RadioButton">
+
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="9"
+                                BorderThickness="1" BorderBrush="Transparent">
+
+                            <Grid>
+
+                                <Grid.ColumnDefinitions>
+
+                                    <ColumnDefinition Width="3" />
+
+                                    <ColumnDefinition Width="*" />
+
+                                </Grid.ColumnDefinitions>
+
+                                <Border x:Name="Indicator" Grid.Column="0" Width="3"
+                                        HorizontalAlignment="Left" Margin="0,9"
+                                        CornerRadius="0,3,3,0" Background="Transparent" />
+
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
+                                                  Margin="11,0" RecognizesAccessKey="True" />
+
+                            </Grid>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2Brush}" />
+
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Brand50Brush}" />
+
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Brand100Brush}" />
+
+                                <Setter TargetName="Indicator" Property="Background" Value="{StaticResource Brand500Brush}" />
+
+                                <Setter Property="Foreground" Value="{StaticResource Brand600Brush}" />
+
+                                <Setter Property="FontWeight" Value="SemiBold" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 侧栏页签：选中时下方蓝色指示条 -->
+
+        <Style x:Key="SideTabStyle" TargetType="RadioButton">
+
+            <Setter Property="Foreground" Value="#6B7079" />
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="RadioButton">
+
+                        <Grid>
+
+                            <Border x:Name="Root" Background="Transparent" Padding="12,0">
+
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                            </Border>
+
+                            <Border x:Name="Indicator" Height="2" VerticalAlignment="Bottom"
+
+                                    Background="{StaticResource AccentBrush}" Visibility="Collapsed" />
+
+                        </Grid>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#F2F3F5" />
+
+                                <Setter Property="Foreground" Value="#1F2328" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
+
+                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+
+                                <Setter Property="Foreground" Value="#1F5FA9" />
+
+                                <Setter Property="FontWeight" Value="SemiBold" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 标题栏操作按钮：无边框，悬停浅灰 -->
+
+        <Style x:Key="TitleActionStyle" TargetType="Button">
+
+            <Setter Property="Height" Value="24" />
+
+            <Setter Property="MinWidth" Value="0" />
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Padding" Value="8,0" />
+
+            <Setter Property="Margin" Value="2,0,0,0" />
+
+            <Setter Property="Background" Value="Transparent" />
+
+            <Setter Property="BorderThickness" Value="0" />
+
+            <Setter Property="Foreground" Value="#33383F" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="4"
+
+                                Padding="{TemplateBinding Padding}">
+
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#EFEFEF" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#E0E0E0" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+
+                                <Setter Property="Foreground" Value="#B4B8BF" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 标题栏图标按钮：正方形 -->
+
+        <Style x:Key="TitleIconButtonStyle" TargetType="Button" BasedOn="{StaticResource TitleActionStyle}">
+
+            <Setter Property="Width" Value="24" />
+
+            <Setter Property="Padding" Value="0" />
+
+        </Style>
+
+        <!-- 标题栏主按钮：蓝色实心 -->
+
+        <Style x:Key="TitlePrimaryStyle" TargetType="Button" BasedOn="{StaticResource TitleActionStyle}">
+
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+
+            <Setter Property="Foreground" Value="#FFFFFF" />
+
+            <Setter Property="Padding" Value="12,0" />
+
+            <Setter Property="FontWeight" Value="SemiBold" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="4"
+
+                                Padding="{TemplateBinding Padding}">
+
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#2A6FB8" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#23609F" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+
+                                <Setter TargetName="Root" Property="Background" Value="#B9C6D6" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- ===================== 卡片 ===================== -->
+
+        <Style x:Key="CardPanelStyle" TargetType="Border">
+
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+
+            <Setter Property="BorderThickness" Value="1" />
+
+            <Setter Property="CornerRadius" Value="8" />
+
+        </Style>
+
+        <!-- 卡片小标题 -->
+
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="FontWeight" Value="SemiBold" />
+
+            <Setter Property="Foreground" Value="#6B7079" />
+
+            <Setter Property="VerticalAlignment" Value="Center" />
+
+            <Setter Property="Margin" Value="0,0,0,6" />
+
+        </Style>
+
+        <!-- ===================== 画布浮动条 ===================== -->
+
+        <Style x:Key="FloatingBarStyle" TargetType="Border">
+
+            <Setter Property="Background" Value="#F0FFFFFF" />
+
+            <Setter Property="BorderBrush" Value="#1A000000" />
+
+            <Setter Property="BorderThickness" Value="1" />
+
+            <Setter Property="CornerRadius" Value="6" />
+
+            <Setter Property="Padding" Value="3" />
+
+            <Setter Property="Effect">
+
+                <Setter.Value>
+
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="1" Opacity="0.22" />
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <Style x:Key="FloatingButtonStyle" TargetType="Button">
+
+            <Setter Property="Height" Value="24" />
+
+            <Setter Property="MinWidth" Value="0" />
+
+            <Setter Property="Padding" Value="9,0" />
+
+            <Setter Property="Margin" Value="1,0,1,0" />
+
+            <Setter Property="Background" Value="Transparent" />
+
+            <Setter Property="BorderThickness" Value="0" />
+
+            <Setter Property="Foreground" Value="#3A3F47" />
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="4"
+
+                                Padding="{TemplateBinding Padding}">
+
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#E6E8EB" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#D8DBE0" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+
+                                <Setter Property="Foreground" Value="#B4B8BF" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 画布浮动工具条中当前选中的按钮（缩放比例） -->
+
+        <Style x:Key="FloatingSelectedButtonStyle" TargetType="Button" BasedOn="{StaticResource FloatingButtonStyle}">
+
+            <Setter Property="Foreground" Value="#1F5FA9" />
+
+            <Setter Property="FontWeight" Value="SemiBold" />
+
+            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+
+        </Style>
+
+        <!-- ===================== 底部状态栏 ===================== -->
+
+        <Style x:Key="StatusLabelStyle" TargetType="TextBlock">
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+
+            <Setter Property="VerticalAlignment" Value="Center" />
+
+            <Setter Property="Margin" Value="0,0,16,0" />
+
+        </Style>
+
+        <Style x:Key="StatusValueStyle" TargetType="TextBlock">
+
+            <Setter Property="FontSize" Value="11" />
+
+            <Setter Property="Foreground" Value="#3A3F47" />
+
+            <Setter Property="VerticalAlignment" Value="Center" />
+
+            <Setter Property="Margin" Value="0,0,16,0" />
+
+        </Style>
+
+        <!-- ===================== 列表行 ===================== -->
+
+        <!-- 文件列表选中项样式：浅蓝底 + 左侧蓝色指示条 -->
+
+        <Style x:Key="FileRowStyle" TargetType="ListBoxItem">
+
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+
+            <Setter Property="Padding" Value="0" />
+
+            <Setter Property="Margin" Value="4,1,4,1" />
+
+            <Setter Property="Background" Value="Transparent" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="ListBoxItem">
+
+                        <Border Background="Transparent">
+
+                            <Grid>
+
+                                <Border x:Name="Accent" Width="3" HorizontalAlignment="Left"
+
+                                        Background="{StaticResource AccentBrush}"
+
+                                        CornerRadius="2" Visibility="Collapsed" />
+
+                                <Border x:Name="Root" Background="Transparent" CornerRadius="6" Margin="3,0,0,0">
+
+                                    <ContentPresenter />
+
+                                </Border>
+
+                            </Grid>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#F3F6FA" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsSelected" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+
+                                <Setter TargetName="Accent" Property="Visibility" Value="Visible" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 布尔转不透明度：用于对象面板行置灰 -->
+
+        <local:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
+
+        <!-- 右侧面板行样式：选中时加粗描边，不改变行底色 -->
+
+        <Style x:Key="PanelRowStyle" TargetType="ListBoxItem">
+
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+
+            <Setter Property="Padding" Value="0" />
+
+            <Setter Property="Margin" Value="0" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="ListBoxItem">
+
+                        <Border x:Name="Root" Background="Transparent" BorderBrush="#2F7DD1"
+
+                                BorderThickness="0" Padding="0">
+
+                            <ContentPresenter />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsSelected" Value="True">
+
+                                <Setter TargetName="Root" Property="BorderThickness" Value="2" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- 窗口拾取按钮：圆角、蓝色顶条、靶心图标，带悬停/按下反馈 -->
+
+        <Style x:Key="PickWindowButtonStyle" TargetType="Button">
+
+            <Setter Property="Width" Value="36" />
+
+            <Setter Property="Height" Value="30" />
+
+            <Setter Property="Margin" Value="4,0,0,0" />
+
+            <Setter Property="Padding" Value="0" />
+
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="Button">
+
+                        <Border x:Name="Root" CornerRadius="5" BorderBrush="#9CC2E8"
+
+                                BorderThickness="1" SnapsToDevicePixels="True">
+
+                            <Border.Background>
+
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+
+                                    <GradientStop Color="#F8FBFF" Offset="0" />
+
+                                    <GradientStop Color="#E3F0FD" Offset="1" />
+
+                                </LinearGradientBrush>
+
+                            </Border.Background>
+
+                            <Grid>
+
+                                <Border x:Name="Accent" Height="3" VerticalAlignment="Top"
+
+                                        Background="#2F7DD1" CornerRadius="4,4,0,0" />
+
+                                <Viewbox Width="20" Height="20" Margin="0,3,0,0">
+
+                                    <Canvas Width="24" Height="24">
+
+                                        <Ellipse Canvas.Left="5" Canvas.Top="5" Width="14" Height="14"
+
+                                                 Stroke="#1F6FC1" StrokeThickness="1.6" Fill="Transparent" />
+
+                                        <Ellipse Canvas.Left="10.5" Canvas.Top="10.5" Width="3" Height="3"
+
+                                                 Fill="#1F6FC1" />
+
+                                        <Line X1="12" Y1="0" X2="12" Y2="4" Stroke="#1F6FC1" StrokeThickness="1.6" />
+
+                                        <Line X1="12" Y1="20" X2="12" Y2="24" Stroke="#1F6FC1" StrokeThickness="1.6" />
+
+                                        <Line X1="0" Y1="12" X2="4" Y2="12" Stroke="#1F6FC1" StrokeThickness="1.6" />
+
+                                        <Line X1="20" Y1="12" X2="24" Y2="12" Stroke="#1F6FC1" StrokeThickness="1.6" />
+
+                                    </Canvas>
+
+                                </Viewbox>
+
+                            </Grid>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#5A9BD8" />
+
+                                <Setter TargetName="Accent" Property="Background" Value="#1F6FC1" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="#D2E6FA" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+    </Window.Resources>
+
+    <Grid Background="{StaticResource PageBackgroundBrush}">
+
+        <Grid.ColumnDefinitions>
+
+            <ColumnDefinition Width="216" />
+
+            <ColumnDefinition Width="*" />
+
+        </Grid.ColumnDefinitions>
+
+        <Grid.RowDefinitions>
+
+            <RowDefinition Height="Auto" />
+
+            <RowDefinition Height="*" />
+
+            <RowDefinition Height="Auto" />
+
+        </Grid.RowDefinitions>
+
+        <!-- ==================== 顶部集成标题栏 ==================== -->
+
+        <ui:TitleBar Grid.Row="0" Grid.Column="1" Title="" Height="56">
+
+            <ui:TitleBar.Header>
+
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="4,0,0,0">
+
+                    <TextBlock x:Name="HeaderTitleText" Text="截图采集" FontSize="15" FontWeight="Bold"
+
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+
+                    <TextBlock x:Name="HeaderSubtitleText" Text="屏幕 / 窗口定时截图，自动归入数据集 images 目录"
+
+                               FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" Margin="0,2,0,0"
+                               MaxWidth="620" TextTrimming="CharacterEllipsis" />
+
+                </StackPanel>
+
+            </ui:TitleBar.Header>
+
+            <ui:TitleBar.TrailingContent>
+
+                <Grid VerticalAlignment="Center">
+
+                    <!-- 通用页（训练 / 视频抽帧 / 验证）：保留空容器供后台 Visibility 切换 -->
+
+                    <StackPanel x:Name="GenericTitleActions" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+
+                    <!-- 截图采集页：保留空容器供后台 Visibility 切换 -->
+
+                    <StackPanel x:Name="CaptureTitleActions" Orientation="Horizontal" VerticalAlignment="Center" />
+
+                    <!-- 标注页：保留空容器供后台 Visibility 切换 -->
+
+                    <StackPanel x:Name="AnnotationTitleActions" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+
+                </Grid>
+
+            </ui:TitleBar.TrailingContent>
+
+        </ui:TitleBar>
+
+        <!-- ==================== 左侧导航栏（216px） ==================== -->
+
+        <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="0"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+
+            <DockPanel>
+
+                <!-- 品牌区 -->
+
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,14,12,10">
+
+                    <Border Width="26" Height="26" CornerRadius="7">
+
+                        <Border.Background>
+
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+
+                                <GradientStop Color="#529FE3" Offset="0" />
+
+                                <GradientStop Color="#1F518C" Offset="1" />
+
+                            </LinearGradientBrush>
+
+                        </Border.Background>
+
+                        <TextBlock Text="W" Foreground="White" FontWeight="Bold" FontSize="13"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                    </Border>
+
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+
+                        <TextBlock Text="WWYoloSuite" FontSize="13" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+
+                        <TextBlock Text="YOLO 标注 · 训练 · 验证" FontSize="10"
+                                   Foreground="{StaticResource TextTertiaryBrush}" Margin="0,1,0,0" />
+
+                    </StackPanel>
+
+                </StackPanel>
+
+                <!-- 底部帮助 -->
+
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="0,1,0,0" Margin="10,0,10,10" Padding="0,8,0,0">
+
+                    <Button x:Name="NavHelpButton" Content="帮助与快捷键" Style="{StaticResource NavPillButtonStyle}"
+                            Click="NavHelp_Click" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left" Margin="0" />
+
+                </Border>
+
+                <!-- 导航项（x:Name / 事件 / Tag 与原标题栏胶囊保持一致，后台无需改动） -->
+
+                <StackPanel Margin="10,0,10,0">
+
+                    <TextBlock Text="工作区" FontSize="10" FontWeight="Bold"
+                               Foreground="{StaticResource TextTertiaryBrush}" Margin="10,6,0,6" />
+
+                    <RadioButton x:Name="NavCaptureRadio" Content="截图采集" Style="{StaticResource NavRailItemStyle}"
+                                 IsChecked="True" Checked="NavRadio_Checked" Tag="0" />
+
+                    <RadioButton x:Name="NavVideoRadio" Content="视频抽帧" Style="{StaticResource NavRailItemStyle}"
+                                 Checked="NavRadio_Checked" Tag="1" />
+
+                    <RadioButton x:Name="NavAnnotationRadio" Content="标注" Style="{StaticResource NavRailItemStyle}"
+                                 Checked="NavRadio_Checked" Tag="2" />
+
+                    <RadioButton x:Name="NavTrainingRadio" Content="训练" Style="{StaticResource NavRailItemStyle}"
+                                 Checked="NavRadio_Checked" Tag="3" />
+
+                    <RadioButton x:Name="NavVerifyRadio" Content="验证" Style="{StaticResource NavRailItemStyle}"
+                                 Checked="NavRadio_Checked" Tag="4" />
+
+                </StackPanel>
+
+            </DockPanel>
+
+        </Border>
+
+        <!-- ==================== 主体页签 ==================== -->
+
+        <TabControl Grid.Row="1" Grid.Column="1" x:Name="MainTabControl" SelectionChanged="MainTabControl_SelectionChanged"
+
+                    Background="Transparent" BorderThickness="0">
+
+            <!-- 隐藏原生标签头：导航改由标题栏的胶囊按钮负责 -->
+
+            <TabControl.Template>
+
+                <ControlTemplate TargetType="TabControl">
+
+                    <Grid>
+
+                        <TabPanel x:Name="HeaderPanel" IsItemsHost="True" Height="0" Opacity="0" />
+
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+
+                    </Grid>
+
+                </ControlTemplate>
+
+            </TabControl.Template>
+
+            <TabControl.ItemContainerStyle>
+
+                <Style TargetType="TabItem">
+
+                    <Setter Property="Template">
+
+                        <Setter.Value>
+
+                            <ControlTemplate TargetType="TabItem">
+
+                                <Grid />
+
+                            </ControlTemplate>
+
+                        </Setter.Value>
+
+                    </Setter>
+
+                </Style>
+
+            </TabControl.ItemContainerStyle>
+
+            <!-- ============ 截图采集 ============ -->
+
+            <TabItem Header="截图采集" x:Name="CaptureTabItem">
+
+                <Grid Margin="8">
+
+                    <Grid.RowDefinitions>
+
+                        <RowDefinition Height="*" />
+
+                        <RowDefinition Height="Auto" />
+
+                    </Grid.RowDefinitions>
+
+                    <Grid.ColumnDefinitions>
+
+                        <ColumnDefinition Width="286" MinWidth="240" />
+
+                        <ColumnDefinition Width="8" />
+
+                        <ColumnDefinition Width="*" MinWidth="360" />
+
+                        <ColumnDefinition Width="8" />
+
+                        <ColumnDefinition Width="300" />
+
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧：折叠卡片组 -->
+
+                    <ScrollViewer Grid.Row="0" Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+
+                        <StackPanel>
+
+                            <!-- 保存目录 -->
+
+                            <ui:CardExpander Header="保存目录" IsExpanded="True" Margin="0,0,0,4"
+
+                                             CornerRadius="8" ContentPadding="10,4">
+
+                                <StackPanel>
+
+                                    <Grid>
+
+                                        <Grid.ColumnDefinitions>
+
+                                            <ColumnDefinition Width="*" />
+
+                                            <ColumnDefinition Width="Auto" />
+
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock x:Name="CaptureSaveDirTextBlock" Grid.Column="0" Text=""
+
+                                                   Foreground="#3A3F47" FontSize="12" VerticalAlignment="Center"
+
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
+
+                                                   ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                        <Button Grid.Column="1" Content="浏览" MinWidth="56" Height="26"
+
+                                                Padding="8,0" Margin="0" Click="OpenDirectory_Click" />
+
+                                    </Grid>
+
+                                    <TextBlock Text="截图与标注都保存在该目录下" Style="{StaticResource CardTitleStyle}"
+
+                                               Margin="0,3,0,0" FontWeight="Normal" />
+
+                                </StackPanel>
+
+                            </ui:CardExpander>
+
+                            <!-- 采集来源 -->
+
+                            <ui:CardExpander Header="采集来源" IsExpanded="True" Margin="0,0,0,4"
+
+                                             CornerRadius="8" ContentPadding="10,4">
+
+                                <StackPanel>
+
+                                    <StackPanel Orientation="Horizontal">
+
+                                        <RadioButton x:Name="CaptureSourceScreenRadio" Content="整个屏幕"
+
+                                                     IsChecked="True" Margin="0,0,8,0"
+
+                                                     Checked="CaptureSourceRadio_Checked" />
+
+                                        <RadioButton x:Name="CaptureSourceWindowRadio" Content="指定窗口"
+
+                                                     Checked="CaptureSourceRadio_Checked" />
+
+                                    </StackPanel>
+
+                                    <StackPanel x:Name="CaptureTargetPanel" Orientation="Horizontal" Margin="0,4,0,0"
+                                                Visibility="Collapsed">
+
+                                        <Button x:Name="SelectProcessButton" Content="选择进程"
+                                                MinWidth="0" Height="26" Margin="0,0,6,0" Click="SelectProcess_Click" />
+
+                                        <Button x:Name="PickWindowButton"
+                                                Content="拖拽拾取"
+                                                MinWidth="0" Height="26" Margin="0"
+                                                PreviewMouseLeftButtonDown="PickWindowButton_MouseDown"
+                                                PreviewMouseLeftButtonUp="PickWindowButton_MouseUp"
+                                                ToolTip="按住拖动到目标窗口，松开鼠标后绑定" />
+
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="TargetWindowTextBlock" Text="未绑定（整个屏幕）"
+
+                                               VerticalAlignment="Center" Margin="0,4,0,0" FontSize="12"
+
+                                               Foreground="#5A5F68" TextWrapping="Wrap"
+
+                                               ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                    <Button x:Name="ResetTargetButton" Content="清除绑定" MinWidth="0" Height="24"
+
+                                            Padding="8,0" Margin="0" Visibility="Collapsed"
+
+                                            HorizontalAlignment="Left" Click="ResetTarget_Click" />
+
+                                </StackPanel>
+
+                            </ui:CardExpander>
+
+                            <!-- 采集控制（合并了原"采集方式"与"采集操作"） -->
+
+                            <ui:CardExpander Header="采集控制" IsExpanded="True" Margin="0,0,0,4"
+
+                                             CornerRadius="8" ContentPadding="10,4">
+
+                                <StackPanel>
+
+                                    <!-- 模式选择 -->
+
+                                    <StackPanel Orientation="Horizontal">
+
+                                        <RadioButton x:Name="SingleModeRadio" Content="单张截图" IsChecked="True"
+
+                                                     Margin="0,0,8,0" />
+
+                                        <RadioButton x:Name="IntervalModeRadio" Content="定时连续" />
+
+                                    </StackPanel>
+
+                                    <!-- 间隔（仅"定时连续"可见） -->
+
+                                    <StackPanel x:Name="IntervalRowPanel" Orientation="Horizontal"
+
+                                                Margin="0,4,0,0" Visibility="Collapsed">
+
+                                        <TextBlock Text="间隔" Style="{StaticResource CardTitleStyle}"
+
+                                                   Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="IntervalTextBox" Width="56" Height="26" Text="5"
+
+                                                 TextAlignment="Center" />
+
+                                        <TextBlock Text="秒" Style="{StaticResource CardTitleStyle}"
+
+                                                   Margin="6,0,0,0" />
+
+                                    </StackPanel>
+
+                                    <!-- 状态 -->
+
+                                    <TextBlock x:Name="CaptureCountTextBlock" Text="本次已采集 0 张"
+
+                                               Style="{StaticResource CardTitleStyle}" Margin="0,4,0,0"
+
+                                               FontWeight="Normal" Foreground="#2F7DD1" />
+
+                                </StackPanel>
+
+                            </ui:CardExpander>
+
+                            <!-- 保存选项 -->
+
+                            <ui:CardExpander Header="保存选项" IsExpanded="True" Margin="0,0,0,4"
+
+                                             CornerRadius="8" ContentPadding="10,4">
+
+                                <StackPanel>
+
+                                    <StackPanel Orientation="Horizontal">
+
+                                        <TextBlock Text="文件格式" Style="{StaticResource CardTitleStyle}" Margin="0,0,8,0" />
+
+                                        <RadioButton x:Name="SaveFormatPngRadio" Content="PNG" IsChecked="True"
+
+                                                     Margin="0,0,8,0" Checked="SaveFormatRadio_Checked" />
+
+                                        <RadioButton x:Name="SaveFormatJpgRadio" Content="JPG"
+
+                                                     Checked="SaveFormatRadio_Checked" />
+
+                                    </StackPanel>
+
+                                    <Grid Margin="0,4,0,0">
+
+                                        <Grid.ColumnDefinitions>
+
+                                            <ColumnDefinition Width="Auto" />
+
+                                            <ColumnDefinition Width="*" />
+
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0" Text="命名前缀" Style="{StaticResource CardTitleStyle}"
+
+                                                   Margin="0,0,8,0" />
+
+                                        <TextBox Grid.Column="1" x:Name="CapturePrefixTextBox" Text="截图"
+
+                                                 Height="26" />
+
+                                    </Grid>
+
+                                    <Grid Margin="0,4,0,0">
+
+                                        <Grid.ColumnDefinitions>
+
+                                            <ColumnDefinition Width="*" />
+
+                                            <ColumnDefinition Width="Auto" />
+
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0" Text="自动编号" Style="{StaticResource CardTitleStyle}" />
+
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="CaptureAutoNumberSwitch"
+
+                                                         IsChecked="True" />
+
+                                    </Grid>
+
+                                    <Grid Margin="0,3,0,0">
+
+                                        <Grid.ColumnDefinitions>
+
+                                            <ColumnDefinition Width="*" />
+
+                                            <ColumnDefinition Width="Auto" />
+
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0" Text="采集后进入标注"
+
+                                                   Style="{StaticResource CardTitleStyle}" />
+
+                                        <ui:ToggleSwitch Grid.Column="1" x:Name="CaptureGoAnnotateSwitch"
+
+                                                         IsChecked="False" />
+
+                                    </Grid>
+
+                                </StackPanel>
+
+                            </ui:CardExpander>
+
+                            <Button x:Name="CaptureButton" Content="开始采集"
+                                    Margin="0,4,0,0" Height="30" Width="140" HorizontalAlignment="Center"
+                                    FontWeight="SemiBold" FontSize="12" Foreground="#FFFFFF"
+                                    Background="{StaticResource AccentBrush}" BorderThickness="0"
+                                    Click="CaptureButton_Click" />
+
+                        </StackPanel>
+
+                    </ScrollViewer>
+
+
+
+
+
+                    <!-- 中间：预览区 -->
+
+                    <Border Grid.Column="2" Style="{StaticResource CardPanelStyle}" ClipToBounds="True">
+
+                        <Grid Background="#2B2E33">
+
+                            <Grid.RowDefinitions>
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="*" />
+
+                                <RowDefinition Height="Auto" />
+
+                            </Grid.RowDefinitions>
+
+                            <!-- 左上角：实时预览 -->
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,10,0,0"
+
+                                        VerticalAlignment="Top">
+
+                                <TextBlock Text="实时预览" Foreground="#D8DBE0" FontSize="12"
+
+                                           VerticalAlignment="Center" />
+
+                                <Ellipse Width="7" Height="7" Fill="#E8453C" Margin="6,0,0,0"
+
+                                         VerticalAlignment="Center" />
+
+                            </StackPanel>
+
+                            <!-- 顶部居中：浮动工具条 -->
+
+                            <Border Grid.Row="0" Style="{StaticResource FloatingBarStyle}"
+
+                                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,3,0,0">
+
+                                <StackPanel Orientation="Horizontal">
+
+                                    <Button x:Name="CaptureToolScreenshotButton" Style="{StaticResource FloatingButtonStyle}"
+
+                                            Click="CaptureButton_Click" ToolTip="截图">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <ui:SymbolIcon Symbol="Camera16" FontSize="14" Width="14" Height="14"
+
+                                                           VerticalAlignment="Center" />
+
+                                            <TextBlock Text="截图" VerticalAlignment="Center" Margin="5,0,0,0" />
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                    <Button x:Name="CaptureToolTimerButton" Style="{StaticResource FloatingButtonStyle}"
+
+                                            Click="StartTimerButton_Click" ToolTip="定时抓取">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <ui:SymbolIcon Symbol="Clock16" FontSize="14" Width="14" Height="14"
+
+                                                           VerticalAlignment="Center" />
+
+                                            <TextBlock Text="定时抓取" VerticalAlignment="Center" Margin="5,0,0,0" />
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                    <Button x:Name="CaptureToolFullScreenButton" Style="{StaticResource FloatingButtonStyle}"
+
+                                            Click="CaptureFullScreenButton_Click" ToolTip="全屏截图">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <ui:SymbolIcon Symbol="FullScreenMaximize16" FontSize="14" Width="14" Height="14"
+
+                                                           VerticalAlignment="Center" />
+
+                                            <TextBlock Text="全屏" VerticalAlignment="Center" Margin="5,0,0,0" />
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                    <Button x:Name="CaptureToolWindowButton" Style="{StaticResource FloatingButtonStyle}"
+
+                                            Click="CaptureWindowButton_Click" ToolTip="窗口截图">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <ui:SymbolIcon Symbol="Desktop16" FontSize="14" Width="14" Height="14"
+
+                                                           VerticalAlignment="Center" />
+
+                                            <TextBlock Text="窗口" VerticalAlignment="Center" Margin="5,0,0,0" />
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                    <Button x:Name="CaptureToolZoomButton" Style="{StaticResource FloatingButtonStyle}"
+
+                                            Click="CapturePreviewZoomButton_Click" ToolTip="缩放预览">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <ui:SymbolIcon Symbol="ZoomIn16" FontSize="14" Width="14" Height="14"
+
+                                                           VerticalAlignment="Center" />
+
+                                            <TextBlock Text="缩放" VerticalAlignment="Center" Margin="5,0,0,0" />
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                </StackPanel>
+
+                            </Border>
+
+                            <!-- 右上角：分辨率角标 -->
+
+                            <Border Grid.Row="0" Background="#66000000" CornerRadius="4" Padding="8,3"
+
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0">
+
+                                <TextBlock x:Name="CaptureResolutionTextBlock" Text="1920×1080" Foreground="#E6E8EB"
+
+                                           FontSize="11" />
+
+                            </Border>
+
+                            <!-- 预览图 -->
+
+                            <Grid Grid.Row="1">
+
+                                <TextBlock x:Name="CaptureEmptyHintTextBlock"
+
+                                           Text="暂无截图，点击「截图 ALT+E」开始采集"
+
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                           Foreground="#8A8F98" FontSize="14" />
+
+                                <Image x:Name="CapturePreviewImage" Stretch="Uniform"
+
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+
+                            </Grid>
+
+                            <!-- 底部：缩略图条 -->
+
+                            <Border Grid.Row="2" Background="#26292E" Padding="10,8">
+
+                                <Grid>
+
+                                    <Grid.ColumnDefinitions>
+
+                                        <ColumnDefinition Width="*" />
+
+                                        <ColumnDefinition Width="Auto" />
+
+                                    </Grid.ColumnDefinitions>
+
+                                    <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto"
+
+                                                  VerticalScrollBarVisibility="Disabled">
+
+                                        <ItemsControl x:Name="CaptureThumbStrip">
+
+                                            <ItemsControl.ItemsPanel>
+
+                                                <ItemsPanelTemplate>
+
+                                                    <StackPanel Orientation="Horizontal" />
+
+                                                </ItemsPanelTemplate>
+
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+
+                                                <DataTemplate>
+
+                                                    <Button Tag="{Binding FullPath}" Click="CaptureThumb_Click"
+
+                                                            Margin="0,0,8,0" Padding="0" MinWidth="0"
+
+                                                            Background="Transparent" BorderThickness="0"
+
+                                                            HorizontalContentAlignment="Left">
+
+                                                        <StackPanel>
+
+                                                            <Border x:Name="ThumbBorder" Width="86" Height="52"
+
+                                                                    CornerRadius="4" BorderThickness="2"
+
+                                                                    BorderBrush="Transparent" Background="#1B1D21">
+
+                                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+
+                                                            </Border>
+
+                                                            <TextBlock Text="{Binding Caption}" FontSize="10"
+
+                                                                       Foreground="#9AA0A8" Margin="0,3,0,0"
+
+                                                                       HorizontalAlignment="Center" />
+
+                                                        </StackPanel>
+
+                                                    </Button>
+
+                                                </DataTemplate>
+
+                                            </ItemsControl.ItemTemplate>
+
+                                        </ItemsControl>
+
+                                    </ScrollViewer>
+
+                                    <Button Grid.Column="1" x:Name="OpenCaptureDirButton" Content="打开保存目录"
+
+                                            Style="{StaticResource FloatingButtonStyle}" Margin="6,0,0,0"
+
+                                            Click="OpenCaptureDirButton_Click" />
+
+                                </Grid>
+
+                            </Border>
+
+                        </Grid>
+
+                    </Border>
+
+                    <!-- 右侧：本次采集 / 采集设置 -->
+
+                    <Border Grid.Column="4" Style="{StaticResource CardPanelStyle}">
+
+                        <Grid>
+
+                            <Grid.RowDefinitions>
+
+                                <RowDefinition Height="*" />
+
+                                <RowDefinition Height="Auto" />
+
+                            </Grid.RowDefinitions>
+
+                            <!-- 内容：本次采集列表 -->
+
+                            <Grid Grid.Row="0">
+
+                                <ListBox x:Name="CaptureFileListBox" BorderThickness="0"
+
+                                         Background="Transparent" IsSynchronizedWithCurrentItem="False"
+
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+
+                                         ItemContainerStyle="{StaticResource FileRowStyle}"
+
+                                         SelectionChanged="CaptureFileListBox_SelectionChanged">
+
+                                    <ListBox.ItemTemplate>
+
+                                        <DataTemplate DataType="{x:Type local:FileTreeRow}">
+
+                                            <Grid Margin="0,4">
+
+                                                <Grid.ColumnDefinitions>
+
+                                                    <ColumnDefinition Width="Auto" />
+
+                                                    <ColumnDefinition Width="*" />
+
+                                                    <ColumnDefinition Width="Auto" />
+
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Grid.Column="0" Width="52" Height="34" CornerRadius="4"
+
+                                                        Background="#EFF1F4" Margin="0,0,8,0">
+
+                                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+
+                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#20242A"
+
+                                                               TextTrimming="CharacterEllipsis"
+
+                                                               ToolTip="{Binding FullPath}" />
+
+                                                    <TextBlock FontSize="11" Foreground="{StaticResource SubtleTextBrush}"
+
+                                                               Margin="0,2,0,0">
+
+                                                        <Run Text="{Binding TimeText, Mode=OneWay}" />
+
+                                                        <Run Text=" · " />
+
+                                                        <Run Text="{Binding SizeText, Mode=OneWay}" />
+
+                                                    </TextBlock>
+
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal"
+
+                                                            VerticalAlignment="Center">
+
+                                                    <Button Style="{StaticResource TitleIconButtonStyle}" Width="24" Height="24"
+
+                                                            Click="CaptureRowPreview_Click" Tag="{Binding FullPath}"
+
+                                                            ToolTip="预览">
+
+                                                        <ui:SymbolIcon Symbol="Eye12" FontSize="12" Width="12" Height="12" />
+
+                                                    </Button>
+
+                                                    <Button Style="{StaticResource TitleIconButtonStyle}" Width="24" Height="24"
+
+                                                            Click="CaptureRowAnnotate_Click" Tag="{Binding FullPath}"
+
+                                                            ToolTip="去标注">
+
+                                                        <ui:SymbolIcon Symbol="Edit16" FontSize="12" Width="12" Height="12" />
+
+                                                    </Button>
+
+                                                    <Button Style="{StaticResource TitleIconButtonStyle}" Width="24" Height="24"
+
+                                                            Click="CaptureRowDelete_Click" Tag="{Binding FullPath}"
+
+                                                            ToolTip="删除">
+
+                                                        <ui:SymbolIcon Symbol="Delete12" FontSize="12" Width="12" Height="12" />
+
+                                                    </Button>
+
+                                                </StackPanel>
+
+                                            </Grid>
+
+                                        </DataTemplate>
+
+                                    </ListBox.ItemTemplate>
+
+                                </ListBox>
+
+                            </Grid>
+
+                            <TextBlock Grid.Row="1" x:Name="CaptureListCountTextBlock" Text="共 0 条"
+
+                                       Style="{StaticResource StatusLabelStyle}" Margin="12,6,12,8" />
+
+                        </Grid>
+
+                    </Border>
+
+                </Grid>
+
+            </TabItem>
+
+            <!-- ============ 视频抽帧 ============ -->
+
+            <TabItem Header="视频抽帧" x:Name="VideoExtractTabItem">
+
+            <Grid Margin="0,4,0,0">
+
+                <Grid.RowDefinitions>
+
+                    <RowDefinition Height="Auto" />   <!-- 0 视频信息 -->
+
+                    <RowDefinition Height="*" />      <!-- 1 预览 -->
+
+                    <RowDefinition Height="Auto" />   <!-- 2 时间轴 -->
+
+                    <RowDefinition Height="Auto" />   <!-- 3 参数 -->
+
+                    <RowDefinition Height="Auto" />   <!-- 4 进度 -->
+
+                    <RowDefinition Height="Auto" />   <!-- 5 日志 -->
+
+                </Grid.RowDefinitions>
+
+                <!-- 视频信息 -->
+
+                <StackPanel Grid.Row="0">
+
+                    <Grid>
+
+                        <Grid.ColumnDefinitions>
+
+                            <ColumnDefinition Width="Auto" />
+
+                            <ColumnDefinition Width="*" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                        </Grid.ColumnDefinitions>
+
+                        <Label Grid.Column="0" Content="视频" Margin="0,0,8,0" />
+
+                        <TextBlock Grid.Column="1" x:Name="VideoPathTextBlock" Text="未选择视频"
+
+                                   VerticalAlignment="Center" Foreground="#444444"
+
+                                   TextTrimming="CharacterEllipsis"
+
+                                   ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                        <Button Grid.Column="2" Content="选择视频" Click="BrowseVideo_Click" />
+
+                    </Grid>
+
+                    <TextBlock x:Name="VideoInfoTextBlock" Text="" Foreground="#666666"
+
+                               FontSize="12" Margin="46,5,0,0" />
+
+                </StackPanel>
+
+                <!-- 预览区 -->
+
+                <Border Grid.Row="1" BorderBrush="#C8C8C8" BorderThickness="1"
+
+                        Background="#F7F8FA" Margin="0,4,0,0">
+
+                    <Grid>
+
+                        <Image x:Name="VideoPreviewImage" Stretch="Uniform" />
+
+                        <TextBlock x:Name="VideoPreviewHintTextBlock" Text="选择视频后在此预览"
+
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                   Foreground="#999999" />
+
+                    </Grid>
+
+                </Border>
+
+                <!-- 时间轴：单条轨道 + 两个指针（蓝色=当前/起点，灰色=终点） -->
+
+                <Grid Grid.Row="2" Margin="0,4,0,0">
+
+                    <Grid.RowDefinitions>
+
+                        <RowDefinition Height="Auto" />
+
+                        <RowDefinition Height="Auto" />
+
+                        <RowDefinition Height="Auto" />
+
+                    </Grid.RowDefinitions>
+
+                    <!-- 指针读数 -->
+
+                    <Grid Grid.Row="0">
+
+                        <Grid.ColumnDefinitions>
+
+                            <ColumnDefinition Width="Auto" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                            <ColumnDefinition Width="*" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="当前" VerticalAlignment="Center"
+
+                                   Foreground="#666666" />
+
+                        <TextBlock Grid.Column="1" x:Name="VideoPositionTextBlock" Text="00:00"
+
+                                   Width="50" Margin="6,0,0,0" VerticalAlignment="Center"
+
+                                   Foreground="#1E88E5" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Column="2" Text="终点" Margin="14,0,0,0"
+
+                                   VerticalAlignment="Center" Foreground="#666666" />
+
+                        <TextBlock Grid.Column="3" x:Name="VideoEndPositionTextBlock" Text="00:00"
+
+                                   Width="50" Margin="6,0,0,0" VerticalAlignment="Center"
+
+                                   Foreground="#757575" />
+
+                        <TextBlock Grid.Column="4" x:Name="VideoRangeFramesTextBlock" Text="共 0 帧"
+
+                                   Margin="14,0,0,0" VerticalAlignment="Center"
+
+                                   Foreground="#666666" FontSize="12" />
+
+                        <StackPanel Grid.Column="5" Orientation="Horizontal">
+
+                            <Button Content="从头" MinWidth="48" Padding="6,1" Click="VideoRangeStart_Click"
+
+                                    ToolTip="把当前指针移到视频开头" />
+
+                            <Button Content="全片" MinWidth="48" Padding="6,1" Margin="6,0,0,0"
+
+                                    Click="VideoRangeEnd_Click"
+
+                                    ToolTip="把终点指针移到视频末尾" />
+
+                        </StackPanel>
+
+                    </Grid>
+
+                    <!-- 轨道 -->
+
+                    <Grid Grid.Row="1" Margin="0,4,0,0">
+
+                        <Grid.ColumnDefinitions>
+
+                            <ColumnDefinition Width="*" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                        </Grid.ColumnDefinitions>
+
+                        <local:RangeSlider x:Name="VideoRangeSlider" Grid.Column="0"
+
+                                            Minimum="0" Maximum="0" RangeStart="0" RangeEnd="0"
+
+                                            Height="26"
+
+                                            RangeStartChanged="VideoRangeSlider_RangeStartChanged"
+
+                                            RangeEndChanged="VideoRangeSlider_RangeEndChanged" />
+
+                        <TextBlock Grid.Column="1" x:Name="VideoDurationTextBlock" Text="00:00"
+
+                                   Width="50" Margin="6,0,0,0" HorizontalAlignment="Right"
+
+                                   VerticalAlignment="Center" Foreground="#444444" />
+
+                    </Grid>
+
+                    <!-- 区间信息 -->
+
+                    <TextBlock Grid.Row="2" x:Name="VideoRangeTextBlock"
+
+                               Text="抽帧区间：00:00 → 00:00" FontSize="12" Foreground="#666666"
+
+                               Margin="0,4,0,0" />
+
+                </Grid>
+
+                <!-- 模式 / 参数 / 输出 -->
+
+                <Grid Grid.Row="3" Margin="0,10,0,0">
+
+                    <Grid.ColumnDefinitions>
+
+                        <ColumnDefinition Width="Auto" />
+
+                        <ColumnDefinition Width="Auto" />
+
+                        <ColumnDefinition Width="*" />
+
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 抽帧模式 -->
+
+                    <Border Grid.Column="0" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                            Background="White" Padding="12,8" MinWidth="120">
+
+                        <StackPanel>
+
+                            <TextBlock Text="抽帧模式" Foreground="#333333" FontWeight="SemiBold"
+
+                                       Margin="0,0,0,6" />
+
+                            <RadioButton x:Name="VideoFpsRadio" Content="按帧率" IsChecked="True"
+
+                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+
+                            <RadioButton x:Name="VideoIntervalRadio" Content="按间隔"
+
+                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+
+                            <RadioButton x:Name="VideoSceneRadio" Content="场景变化"
+
+                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+
+                            <RadioButton x:Name="VideoMotionRadio" Content="运动检测"
+
+                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+
+                        </StackPanel>
+
+                    </Border>
+
+                    <!-- 参数（随模式联动） -->
+
+                    <Border Grid.Column="1" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                            Background="White" Padding="12,8" MinWidth="230" Margin="10,0,0,0">
+
+                        <StackPanel>
+
+                            <TextBlock Text="参数" Foreground="#333333" FontWeight="SemiBold"
+
+                                       Margin="0,0,0,6" />
+
+                            <StackPanel x:Name="VideoFpsPanel">
+
+                                <TextBlock Text="每秒提取" Foreground="#555555" Margin="0,4,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <TextBox x:Name="VideoFpsTextBox" Text="1.0" Width="60"
+
+                                             TextAlignment="Center" />
+
+                                    <TextBlock Text="帧" Foreground="#555555" Margin="6,0,0,0"
+
+                                               VerticalAlignment="Center" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                            <StackPanel x:Name="VideoIntervalPanel" Visibility="Collapsed">
+
+                                <TextBlock Text="每隔" Foreground="#555555" Margin="0,4,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <TextBox x:Name="VideoIntervalTextBox" Text="2.0" Width="60"
+
+                                             TextAlignment="Center" />
+
+                                    <TextBlock Text="秒取一帧" Foreground="#555555" Margin="6,0,0,0"
+
+                                               VerticalAlignment="Center" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                            <StackPanel x:Name="VideoScenePanel" Visibility="Collapsed">
+
+                                <TextBlock Text="变化阈值" Foreground="#555555" Margin="0,4,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <TextBox x:Name="VideoSceneTextBox" Text="0.40" Width="60"
+
+                                             TextAlignment="Center" />
+
+                                    <TextBlock Text="越大越严格" Foreground="#555555" Margin="6,0,0,0"
+
+                                               VerticalAlignment="Center" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                            <StackPanel x:Name="VideoMotionPanel" Visibility="Collapsed">
+
+                                <TextBlock Text="像素差阈值" Foreground="#555555" Margin="0,4,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <TextBox x:Name="VideoMotionTextBox" Text="25" Width="60"
+
+                                             TextAlignment="Center" />
+
+                                    <TextBlock Text="越小越敏感" Foreground="#555555" Margin="6,0,0,0"
+
+                                               VerticalAlignment="Center" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </StackPanel>
+
+                    </Border>
+
+                    <!-- 输出 -->
+
+                    <Border Grid.Column="2" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                            Background="White" Padding="12,8" Margin="10,0,0,0">
+
+                        <StackPanel>
+
+                            <TextBlock Text="输出" Foreground="#333333" FontWeight="SemiBold"
+
+                                       Margin="0,0,0,6" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                <TextBlock Text="格式" Foreground="#555555" VerticalAlignment="Center" />
+
+                                <ComboBox x:Name="VideoFormatComboBox" Width="70" Height="24"
+
+                                          Margin="6,0,0,0" VerticalContentAlignment="Center"
+
+                                          SelectionChanged="VideoFormat_Changed">
+
+                                    <ComboBoxItem Content="jpg" Tag="jpg" IsSelected="True" />
+
+                                    <ComboBoxItem Content="png" Tag="png" />
+
+                                </ComboBox>
+
+                                <TextBlock Text="质量" Foreground="#555555" VerticalAlignment="Center"
+
+                                           Margin="16,0,0,0" />
+
+                                <TextBox x:Name="VideoQualityTextBox" Text="95" Width="52"
+
+                                         Margin="6,0,0,0" TextAlignment="Center" />
+
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                <TextBlock Text="目录" Foreground="#555555" VerticalAlignment="Center" />
+
+                                <TextBox x:Name="VideoOutputTextBox" Width="320" Margin="6,0,0,0"
+
+                                         TextChanged="VideoOutputTextBox_TextChanged"
+
+                                         ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                <Button Content="选择目录" MinWidth="72" Padding="8,1" Margin="6,0,0,0"
+
+                                        Click="BrowseVideoOutput_Click" />
+
+                                <Button Content="重置" MinWidth="48" Padding="8,1" Margin="6,0,0,0"
+
+                                        ToolTip="恢复为数据集的 images 目录"
+
+                                        Click="VideoOutputReset_Click" />
+
+                            </StackPanel>
+
+                            <TextBlock x:Name="VideoOutputHintTextBlock" Text="默认输出到数据集的 images 目录"
+
+                                       FontSize="11" Foreground="#888888" Margin="46,3,0,0" />
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+
+                                        Margin="0,4,0,0">
+
+                                <Button x:Name="ExtractSingleFrameButton" Content="抽取单帧" MinWidth="84"
+
+                                        Padding="10,4" IsEnabled="False"
+
+                                        ToolTip="只把当前指针所在的那一帧保存到输出目录"
+
+                                        Click="ExtractSingleFrame_Click" />
+
+                                <Button x:Name="StartExtractButton" Content="开始抽帧" MinWidth="84"
+
+                                        Padding="10,4" Margin="6,0,0,0" Background="#1E88E5" Foreground="White"
+
+                                        BorderBrush="#1E88E5" IsEnabled="False"
+
+                                        ToolTip="从当前指针抽到结束指针"
+
+                                        Click="StartExtract_Click" />
+
+                                <Button x:Name="StopExtractButton" Content="停止" MinWidth="60"
+
+                                        Padding="10,4" Margin="6,0,0,0" IsEnabled="False"
+
+                                        Click="StopExtract_Click" />
+
+                            </StackPanel>
+
+                        </StackPanel>
+
+                    </Border>
+
+                </Grid>
+
+                <!-- 进度 -->
+
+                <StackPanel Grid.Row="4" Margin="0,10,0,0">
+
+                    <ProgressBar x:Name="ExtractProgressBar" Height="16" Value="0"
+
+                                 Maximum="100" Minimum="0"
+
+                                 Foreground="#90CAF9" />
+
+                    <TextBlock x:Name="VideoExtractStatusTextBlock" Text="就绪" FontSize="12"
+
+                               Foreground="#333333" Margin="0,5,0,0" />
+
+                </StackPanel>
+
+                <!-- 日志 -->
+
+                <Border Grid.Row="5" Height="130" Background="#F7F8FA"
+
+                        BorderThickness="1" Margin="0,4,0,0">
+
+                    <ScrollViewer x:Name="VideoExtractLogScrollViewer"
+
+                                  VerticalScrollBarVisibility="Auto"
+
+                                  HorizontalScrollBarVisibility="Auto">
+
+                        <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="Consolas"
+
+                                   FontSize="11" Foreground="#444444" TextWrapping="NoWrap"
+
+                                   Margin="6,4" />
+
+                    </ScrollViewer>
+
+                </Border>
+
+            </Grid>
+
+            </TabItem>
+
+            <!-- ============ 标注 ============ -->
+
+            <TabItem Header="标注" x:Name="AnnotationTabItem">
+
+                <Grid Margin="8">
+
+                    <Grid.ColumnDefinitions>
+
+                        <ColumnDefinition x:Name="AnnotationLeftColumn" Width="252" MinWidth="180" MaxWidth="420" />
+
+                        <ColumnDefinition Width="8" />
+
+                        <ColumnDefinition Width="*" MinWidth="360" />
+
+                        <ColumnDefinition Width="8" />
+
+                        <ColumnDefinition x:Name="AnnotationRightColumn" Width="258" MinWidth="180" MaxWidth="460" />
+
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧：搜索 + 筛选 + 文件列表 -->
+
+                    <Border Grid.Column="0" Style="{StaticResource CardPanelStyle}">
+
+                        <Grid>
+
+                            <Grid.RowDefinitions>
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="*" />
+
+                                <RowDefinition Height="Auto" />
+
+                            </Grid.RowDefinitions>
+
+                            <!-- 搜索与筛选 -->
+
+                            <StackPanel Grid.Row="0" Margin="10,10,10,6">
+
+                                <Grid>
+
+                                    <ui:TextBox x:Name="FileSearchTextBox" Height="28"
+
+                                                PlaceholderText="搜索文件名" PlaceholderEnabled="True"
+
+                                                ClearButtonEnabled="True"
+
+                                                Padding="26,0,8,0" TextChanged="FileSearchTextBox_TextChanged" />
+
+                                    <ui:SymbolIcon Symbol="Search16" FontSize="13" Width="13" Height="13"
+
+                                                   HorizontalAlignment="Left" VerticalAlignment="Center"
+
+                                                   Margin="6,0,0,0" IsHitTestVisible="False" />
+
+                                </Grid>
+
+                                <ComboBox x:Name="FileFilterComboBox" Height="24" Margin="0,3,0,0"
+
+                                          SelectionChanged="FileFilterComboBox_SelectionChanged"
+
+                                          ToolTip="按标注状态筛选文件">
+
+                                    <ComboBoxItem Content="全部" IsSelected="True" />
+
+                                    <ComboBoxItem Content="未标注" />
+
+                                    <ComboBoxItem Content="已标注" />
+
+                                </ComboBox>
+
+                            </StackPanel>
+
+                            <!-- 文件列表 -->
+
+                            <ListBox Grid.Row="1" x:Name="FileListBox" BorderThickness="0" Background="Transparent"
+
+                                     IsSynchronizedWithCurrentItem="False"
+
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+
+                                     ItemContainerStyle="{StaticResource FileRowStyle}"
+
+                                     SelectionChanged="FileListBox_SelectionChanged"
+
+                                     MouseDoubleClick="FileListBox_MouseDoubleClick"
+
+                                     PreviewMouseRightButtonDown="FileListBox_PreviewMouseRightButtonDown"
+
+                                     ContextMenuOpening="FileListBox_ContextMenuOpening">
+
+                                <ListBox.ContextMenu>
+
+                                    <ContextMenu>
+
+                                        <MenuItem Header="删除图片" Click="DeleteImageMenuItem_Click" />
+
+                                        <MenuItem Header="在资源管理器中显示" Click="ShowInExplorerMenuItem_Click" />
+
+                                        <Separator />
+
+                                        <MenuItem Header="复制完整路径" Click="CopyPathMenuItem_Click" />
+
+                                    </ContextMenu>
+
+                                </ListBox.ContextMenu>
+
+                                <ListBox.ItemTemplate>
+
+                                    <DataTemplate DataType="{x:Type local:FileTreeRow}">
+
+                                        <Grid Height="52" Margin="0,2">
+
+                                            <Grid.ColumnDefinitions>
+
+                                                <ColumnDefinition Width="Auto" />
+
+                                                <ColumnDefinition Width="*" />
+
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="4"
+
+                                                    Background="#EFF1F4" Margin="0,0,8,0" VerticalAlignment="Center">
+
+                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+
+                                                <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#20242A"
+
+                                                           TextWrapping="Wrap" MaxHeight="32"
+
+                                                           ToolTip="{Binding FullPath}" />
+
+                                                <TextBlock Text="{Binding AnnotationStatusText}" FontSize="11"
+
+                                                           Margin="0,3,0,0">
+
+                                                    <TextBlock.Style>
+
+                                                        <Style TargetType="TextBlock">
+
+                                                            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
+
+                                                            <Style.Triggers>
+
+                                                                <DataTrigger Binding="{Binding HasAnnotation}" Value="True">
+
+                                                                    <Setter Property="Foreground" Value="#1E8E3E" />
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </TextBlock.Style>
+
+                                                </TextBlock>
+
+                                            </StackPanel>
+
+                                        </Grid>
+
+                                    </DataTemplate>
+
+                                </ListBox.ItemTemplate>
+
+                            </ListBox>
+
+                            <!-- 底部：导入目录 + 翻页 -->
+
+                            <Border Grid.Row="2" BorderBrush="#ECEEF1" BorderThickness="0,1,0,0" Padding="8,6">
+
+                                <Grid>
+
+                                    <Grid.ColumnDefinitions>
+
+                                        <ColumnDefinition Width="*" />
+
+                                        <ColumnDefinition Width="Auto" />
+
+                                        <ColumnDefinition Width="Auto" />
+
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+
+                                        <Button x:Name="RefreshButton" Content="刷新"
+
+                                                MinWidth="0" Height="28" Margin="0" HorizontalAlignment="Left"
+
+                                                Click="RefreshFileTree_Click" ToolTip="重新读取目录中的截图文件" />
+
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1" x:Name="FileListPrevButton" Style="{StaticResource TitleIconButtonStyle}"
+
+                                            Margin="6,0,0,0" Click="AnnotationPrevButton_Click" ToolTip="上一张">
+
+                                        <ui:SymbolIcon Symbol="ArrowLeft16" FontSize="13" Width="13" Height="13" />
+
+                                    </Button>
+
+                                    <Button Grid.Column="2" x:Name="FileListNextButton" Style="{StaticResource TitleIconButtonStyle}"
+
+                                            Margin="4,0,0,0" Click="AnnotationNextButton_Click" ToolTip="下一张">
+
+                                        <ui:SymbolIcon Symbol="ArrowRight16" FontSize="13" Width="13" Height="13" />
+
+                                    </Button>
+
+                                </Grid>
+
+                            </Border>
+
+                        </Grid>
+
+                    </Border>
+
+                    <!-- 中间：画布 -->
+
+                    <Grid Grid.Column="2">
+
+                        <Grid.RowDefinitions>
+
+                            <RowDefinition Height="Auto" />
+
+                            <RowDefinition Height="Auto" />
+
+                            <RowDefinition Height="*" />
+
+                        </Grid.RowDefinitions>
+
+                        <!-- 自动标注工具条：模型 / 运行 / 置信度 / 交并比 / 标签覆盖 / 标签过滤 -->
+
+                        <Border x:Name="AutoLabelToolbar" Grid.Row="0" Background="#F7F9FC"
+
+                                BorderBrush="#E4E6EA" BorderThickness="0,0,0,1">
+
+                            <WrapPanel Margin="8,4" VerticalAlignment="Center">
+
+                                <TextBlock Text="自动标注" VerticalAlignment="Center" Margin="0,0,6,0"
+
+                                           Foreground="#3A3F47" FontWeight="SemiBold" />
+
+
+                                <!-- ===== ONNX 模式控件 ===== -->
+                                <StackPanel x:Name="AutoLabelOnnxPanel" Orientation="Horizontal" VerticalAlignment="Center">
+
+                                    <Button x:Name="BrowseAutoLabelModelButton" Content="选择模型" MinWidth="120" Height="26"
+                                            Padding="8,0" Click="BrowseAutoLabelModel_Click"
+                                            ToolTip="选择 X-AnyLabeling 风格的推理配置 yaml（内含 ONNX 模型路径、阈值与类别）" />
+
+                                    <Button x:Name="AutoLabelRunButton" Content="运行 (i)" MinWidth="84" Height="26"
+
+                                            Padding="8,0" Margin="10,0,0,0" Click="AutoLabelRun_Click"
+
+                                            ToolTip="对当前图片执行自动标注（快捷键 I）" />
+
+                                    <TextBlock Text="置信度" VerticalAlignment="Center" Margin="14,0,5,0" Foreground="#5A5F68" />
+
+                                    <TextBox x:Name="AutoLabelConfTextBox" Text="0.25" Width="54" Height="26"
+
+                                             VerticalContentAlignment="Center" Margin="0,0,8,0"
+
+                                             ToolTip="置信度阈值：低于该值的检测结果会被丢弃" />
+
+                                    <TextBlock Text="交并比" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#5A5F68" />
+
+                                    <TextBox x:Name="AutoLabelIouTextBox" Text="0.45" Width="54" Height="26"
+
+                                             VerticalContentAlignment="Center" Margin="0,0,8,0"
+
+                                             ToolTip="NMS 的 IoU 阈值：越大保留的重叠框越多" />
+
+                                    <Button x:Name="AutoLabelOverwriteButton" Content="标签覆盖（开启）" MinWidth="112" Height="26"
+
+                                            Padding="8,0" Click="AutoLabelOverwrite_Click"
+
+                                            ToolTip="开启：清空原有标注后写入检测结果；关闭：保留原有标注并追加" />
+
+                                    <Button x:Name="AutoLabelFilterButton" Content="标签过滤" MinWidth="72" Height="26"
+
+                                            Padding="8,0" Margin="6,0,0,0" Click="AutoLabelFilter_Click"
+
+                                            ToolTip="从模型类别中挑选需要保留的类别" />
+
+                                </StackPanel>
+
+                                <TextBlock x:Name="AutoLabelTargetTextBlock" VerticalAlignment="Center" Margin="14,0,0,0"
+
+                                           Foreground="#1F5FA9" FontSize="12" TextTrimming="CharacterEllipsis"
+
+                                           ToolTip="「运行」只对这一张图片生效" />
+
+                                <TextBlock x:Name="AutoLabelStatusTextBlock" VerticalAlignment="Center" Margin="14,0,0,0"
+
+                                           Foreground="#5A5F68" FontSize="12" TextTrimming="CharacterEllipsis" />
+
+                            </WrapPanel>
+
+                        </Border>
+
+                        <!-- 标注工具条：仅在标注模式显示 -->
+
+                        <Border x:Name="AnnotationToolbar" Grid.Row="1" Background="#FAFBFC"
+
+                                BorderBrush="#E4E6EA" BorderThickness="0,0,0,1">
+
+                            <WrapPanel Margin="8,4" VerticalAlignment="Center">
+
+                                <!-- 以下 4 个控件已隐藏，但 x:Name 保留给后台代码引用 -->
+                                <TextBlock Text="标签" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#3A3F47"
+                                           Visibility="Collapsed" />
+
+                                <Button x:Name="AnnotateToggleButton" Content="标注(W)" MinWidth="82" Height="26"
+
+                                        Padding="8,0" Click="AnnotateToggle_Click"
+
+                                        ToolTip="在图片上拖拽绘制标注框（W 键切换）" />
+
+                                <ComboBox x:Name="CurrentLabelComboBox" Width="120" Height="24"
+
+                                          VerticalContentAlignment="Center" Margin="0,0,4,0"
+
+                                          SelectionChanged="CurrentLabelComboBox_SelectionChanged"
+                                          Visibility="Collapsed" />
+
+                                <Button Content="标签管理" MinWidth="72" Height="26" Padding="8,0"
+                                        Click="ManageLabels_Click"
+                                        ToolTip="新增 / 重命名 / 删除 / 从 YAML 导入类别"
+                                        Visibility="Collapsed" />
+
+                                <TextBlock x:Name="AnnotationCountTextBlock" Text="0 个框" VerticalAlignment="Center"
+
+                                           Margin="14,0,0,0" Foreground="#5A5F68"
+                                           Visibility="Collapsed" />
+
+                                <Button Content="删除选中框" MinWidth="82" Height="26" Padding="8,0"
+
+                                        Click="DeleteSelectedShape_Click" />
+
+                                <Button Content="清空" MinWidth="46" Height="26" Padding="8,0"
+
+                                        Click="ClearAnnotations_Click" />
+
+                                <Button x:Name="AnnotationToolUndoButton" MinWidth="0" Height="26" Padding="6,0"
+                                        Margin="12,0,0,0" Click="AnnotationUndoButton_Click" ToolTip="撤销（Ctrl+Z）">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowUndo16" FontSize="13" Width="13" Height="13"
+                                                       VerticalAlignment="Center" />
+                                        <TextBlock Text="撤销" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button x:Name="AnnotationToolRedoButton" MinWidth="0" Height="26" Padding="6,0"
+                                        Click="AnnotationRedoButton_Click" ToolTip="重做（Ctrl+Y）">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowRedo16" FontSize="13" Width="13" Height="13"
+                                                       VerticalAlignment="Center" />
+                                        <TextBlock Text="重做" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+
+                            </WrapPanel>
+
+                        </Border>
+
+                        <!-- 画布 -->
+
+                        <Grid Grid.Row="2" Background="#2B2E33" ClipToBounds="True">
+
+                            <TextBlock x:Name="EmptyHintTextBlock"
+
+                                       Text="请先点击「打开」选择截图目录"
+
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                       Foreground="#8A8F98" FontSize="14" />
+
+                            <ScrollViewer x:Name="ImageScrollViewer" Visibility="Collapsed"
+
+                                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+
+                                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+
+                                          Background="Transparent" PanningMode="None"
+
+                                          SizeChanged="ImageScrollViewer_SizeChanged"
+
+                                          PreviewMouseWheel="ImageScrollViewer_PreviewMouseWheel"
+
+                                          PreviewMouseRightButtonDown="ImageScrollViewer_PreviewMouseRightButtonDown"
+
+                                          PreviewMouseRightButtonUp="ImageScrollViewer_PreviewMouseRightButtonUp"
+
+                                          PreviewMouseMove="ImageScrollViewer_PreviewMouseMove">
+
+                                <Canvas x:Name="ImageCanvas" Background="Transparent">
+
+                                    <Image x:Name="PreviewImage" Stretch="Fill"
+
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                    <Canvas x:Name="AnnotationCanvas" Background="Transparent"
+
+                                            Focusable="True"
+
+                                            MouseLeftButtonDown="AnnotationCanvas_MouseLeftButtonDown"
+
+                                            MouseMove="AnnotationCanvas_MouseMove"
+
+                                            MouseLeave="AnnotationCanvas_MouseLeave"
+
+                                            MouseLeftButtonUp="AnnotationCanvas_MouseLeftButtonUp" />
+
+                                    <!-- 覆盖层：只画「正在拖拽的框」和十字辅助线，不参与命中测试 -->
+
+                                    <Canvas x:Name="OverlayCanvas" Background="Transparent"
+
+                                            IsHitTestVisible="False" />
+
+                                </Canvas>
+
+                            </ScrollViewer>
+
+                            <!-- 底部居中：当前标签胶囊 -->
+
+                            <Border Style="{StaticResource FloatingBarStyle}" HorizontalAlignment="Center"
+
+                                    VerticalAlignment="Bottom" Margin="0,0,0,12" Padding="14,4">
+
+                                <StackPanel Orientation="Horizontal">
+
+                                    <TextBlock Text="当前标签:" Foreground="#3A3F47" FontSize="12"
+
+                                               VerticalAlignment="Center" />
+
+                                    <TextBlock x:Name="CurrentLabelCaptionTextBlock" Text="-" Foreground="#1F5FA9"
+
+                                               FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+
+                                               Margin="6,0,0,0" />
+
+                                    <Rectangle Width="1" Height="12" Fill="#C8CCD2" Margin="10,0" />
+
+                                    <TextBlock x:Name="CurrentShapeCountTextBlock" Text="0 个框" Foreground="#5A5F68"
+
+                                               FontSize="12" VerticalAlignment="Center" />
+
+                                </StackPanel>
+
+                            </Border>
+
+                        </Grid>
+
+                    </Grid>
+
+                    <!-- 右侧：标签 / 对象面板 -->
+
+                    <Border Grid.Column="4" Style="{StaticResource CardPanelStyle}">
+
+                        <Grid>
+
+                            <Grid.RowDefinitions>
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="*" />
+
+                            </Grid.RowDefinitions>
+
+                            <!-- 页签条 -->
+
+                            <Border Grid.Row="0" BorderBrush="#ECEEF1" BorderThickness="0,0,0,1">
+
+                                <StackPanel Orientation="Horizontal" Margin="4,0">
+
+                                    <RadioButton x:Name="LabelSideTabButton" Content="标签"
+
+                                                 Style="{StaticResource SideTabStyle}" GroupName="AnnotationSide"
+
+                                                 IsChecked="True" Height="36" />
+
+                                    <RadioButton x:Name="ObjectSideTabButton" Content="对象"
+
+                                                 Style="{StaticResource SideTabStyle}" GroupName="AnnotationSide"
+
+                                                 Height="36" Checked="AnnotationSideTab_Checked" />
+
+                                </StackPanel>
+
+                            </Border>
+
+                            <!-- 标签面板 -->
+
+                            <Border x:Name="LabelPanelCard" Grid.Row="1" Margin="8,8,8,6" CornerRadius="6"
+                                    Background="#FFFFFF" BorderBrush="#E4E6EA" BorderThickness="1">
+
+                                <Grid>
+
+                                    <Grid.RowDefinitions>
+
+                                        <RowDefinition Height="Auto" />
+
+                                        <RowDefinition Height="*" />
+
+                                        <RowDefinition Height="Auto" />
+
+                                    </Grid.RowDefinitions>
+
+                                    <!-- 标题栏 -->
+                                    <Border Grid.Row="0" CornerRadius="5,5,0,0" Background="#F7F8FA"
+                                            BorderBrush="#ECEEF1" BorderThickness="0,0,0,1">
+                                        <TextBlock Text="标签" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Padding="0,5" Foreground="#3A3F47" FontWeight="SemiBold" />
+                                    </Border>
+
+                                    <ListBox x:Name="LabelPanelListBox" Grid.Row="1" BorderThickness="0"
+                                             Background="Transparent" MaxHeight="240"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ItemContainerStyle="{StaticResource PanelRowStyle}"
+                                             SelectionChanged="LabelPanelListBox_SelectionChanged"
+                                             PreviewMouseRightButtonDown="LabelPanelListBox_PreviewMouseRightButtonDown">
+
+                                        <ListBox.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="重命名" Click="RenameLabelMenu_Click" />
+                                                <MenuItem Header="删除" Click="DeleteLabelMenu_Click"
+                                                          Foreground="#C62828" />
+                                            </ContextMenu>
+                                        </ListBox.ContextMenu>
+
+                                        <ListBox.ItemTemplate>
+
+                                            <DataTemplate DataType="{x:Type local:LabelPanelItem}">
+
+                                                <Grid Height="26">
+
+                                                    <Grid.ColumnDefinitions>
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                        <ColumnDefinition Width="*" />
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Ellipse Grid.Column="0" Width="8" Height="8" Margin="4,0,8,0"
+                                                             VerticalAlignment="Center" Fill="{Binding Swatch}" />
+
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+                                                               Foreground="{Binding TextBrush}" Margin="0,0,6,0"
+                                                               TextTrimming="CharacterEllipsis" />
+
+                                                    <TextBlock Grid.Column="2" Text="{Binding Count}" VerticalAlignment="Center"
+                                                               Foreground="{StaticResource SubtleTextBrush}" FontSize="12"
+                                                               Margin="0,0,8,0" />
+
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                                              IsThreeState="True" VerticalAlignment="Center"
+                                                              HorizontalAlignment="Center"
+                                                              Click="LabelPanelCheckBox_Click" />
+
+                                                </Grid>
+
+                                            </DataTemplate>
+
+                                        </ListBox.ItemTemplate>
+
+                                    </ListBox>
+
+                                    <!-- 底部操作按钮 -->
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="8,4,8,6">
+                                        <Button Content="+ 新增" Height="24" Padding="10,0"
+                                                Click="AddLabelButton_Click" />
+                                        <Button Content="导入数据集" Height="24" Padding="10,0" Margin="6,0,0,0"
+                                                Click="ImportDatasetButton_Click" />
+                                    </StackPanel>
+
+                                </Grid>
+
+                            </Border>
+
+                            <!-- 对象面板 -->
+
+                            <Border x:Name="ObjectPanelCard" Grid.Row="2" Margin="8,0,8,8" CornerRadius="6"
+
+                                    Background="#FFFFFF" BorderBrush="#E4E6EA" BorderThickness="1">
+
+                                <Grid>
+
+                                    <Grid.RowDefinitions>
+
+                                        <RowDefinition Height="Auto" />
+
+                                        <RowDefinition Height="*" />
+
+                                    </Grid.RowDefinitions>
+
+                                    <Border Grid.Row="0" CornerRadius="5,5,0,0" Background="#F7F8FA"
+
+                                            BorderBrush="#ECEEF1" BorderThickness="0,0,0,1">
+
+                                        <TextBlock Text="对象" HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                                   Padding="0,5" Foreground="#3A3F47" FontWeight="SemiBold" />
+
+                                    </Border>
+
+                                    <ListBox x:Name="ObjectPanelListBox" Grid.Row="1" BorderThickness="0"
+
+                                             Background="Transparent"
+
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+
+                                             ItemContainerStyle="{StaticResource PanelRowStyle}"
+
+                                             PreviewMouseRightButtonDown="ObjectPanelListBox_PreviewMouseRightButtonDown"
+
+                                             ContextMenuOpening="ObjectPanelListBox_ContextMenuOpening"
+
+                                             SelectionChanged="ObjectPanelListBox_SelectionChanged">
+
+                                        <ListBox.ContextMenu>
+
+                                            <ContextMenu />
+
+                                        </ListBox.ContextMenu>
+
+                                        <ListBox.ItemTemplate>
+
+                                            <DataTemplate DataType="{x:Type local:ObjectPanelItem}">
+
+                                                <Grid Height="26"
+
+                                                      Opacity="{Binding IsDimmed, Converter={StaticResource BoolToOpacityConverter}}">
+
+                                                    <Grid.ColumnDefinitions>
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                        <ColumnDefinition Width="*" />
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                        <ColumnDefinition Width="Auto" />
+
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Ellipse Grid.Column="0" Width="8" Height="8" Margin="4,0,8,0"
+
+                                                             VerticalAlignment="Center" Fill="{Binding Swatch}" />
+
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+
+                                                               Foreground="{Binding TextBrush}" Margin="0,0,6,0"
+
+                                                               TextTrimming="CharacterEllipsis"
+
+                                                               ToolTip="{Binding Detail}" />
+
+                                                    <TextBlock Grid.Column="2" Text="{Binding CoordinateText}"
+
+                                                               VerticalAlignment="Center" FontSize="11"
+
+                                                               Foreground="{StaticResource SubtleTextBrush}"
+
+                                                               Margin="0,0,8,0" />
+
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding IsChecked, Mode=OneWay}"
+
+                                                              VerticalAlignment="Center" HorizontalAlignment="Center"
+
+                                                              Click="ObjectPanelCheckBox_Click" />
+
+                                                </Grid>
+
+                                            </DataTemplate>
+
+                                        </ListBox.ItemTemplate>
+
+                                    </ListBox>
+
+                                </Grid>
+
+                            </Border>
+
+                        </Grid>
+
+                    </Border>
+
+                </Grid>
+
+            </TabItem>
+
+            <TabItem Header="训练" x:Name="TrainingTabItem">
+
+            <Grid Margin="0,4,0,0">
+
+                <Grid.RowDefinitions>
+
+                    <RowDefinition Height="*" />
+
+                    <RowDefinition Height="Auto" />
+
+                </Grid.RowDefinitions>
+
+                <!-- 训练内部的子标签：数据 / 配置 / 训练（标签头不可点击，仅由「上一步/下一步」驱动） -->
+
+                <TabControl Grid.Row="0" x:Name="TrainingSubTabs"
+
+                            PreviewMouseDown="TrainingSubTabs_PreviewMouseDown"
+
+                            SelectionChanged="TrainingSubTabs_SelectionChanged">
+
+                    <TabItem Header="数据">
+
+                        <Grid Margin="12,12,12,6">
+
+                            <Grid.RowDefinitions>
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="Auto" />
+
+                                <RowDefinition Height="*" />
+
+                            </Grid.RowDefinitions>
+
+                            <!-- 有效图片统计 -->
+
+                            <TextBlock x:Name="TrainingValidImageTextBlock" Grid.Row="0" Text="有效图片：0，要求：0"
+
+                                       Foreground="#43A047" HorizontalAlignment="Right" VerticalAlignment="Center"
+
+                                       Margin="0,2,0,16" />
+
+                            <TextBlock Grid.Row="1" Text="数据集概要：" Margin="0,0,0,10"
+
+                                       Foreground="#333333" />
+
+                            <!-- 数据集概要表格 -->
+
+                            <Border Grid.Row="2" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                                    Background="White">
+
+                                <DataGrid x:Name="TrainingSummaryDataGrid" AutoGenerateColumns="False"
+
+                                          IsReadOnly="True" HeadersVisibility="Column"
+
+                                          GridLinesVisibility="All" HorizontalGridLinesBrush="#EEEEEE"
+
+                                          VerticalGridLinesBrush="#EEEEEE" BorderThickness="0"
+
+                                          Background="White" RowBackground="#FAFAFA"
+
+                                          AlternatingRowBackground="White" AlternationCount="2"
+
+                                          CanUserResizeRows="False" CanUserSortColumns="False"
+
+                                          FontSize="12" Foreground="#555555"
+
+                                          RowHeaderWidth="0">
+
+                                    <DataGrid.ColumnHeaderStyle>
+
+                                        <Style TargetType="DataGridColumnHeader">
+
+                                            <Setter Property="Background" Value="#EEEEEE" />
+
+                                            <Setter Property="Foreground" Value="#555555" />
+
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+
+                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+
+                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+
+                                            <Setter Property="Padding" Value="6,8" />
+
+                                            <Setter Property="BorderBrush" Value="#DDDDDD" />
+
+                                            <Setter Property="BorderThickness" Value="0,0,1,1" />
+
+                                        </Style>
+
+                                    </DataGrid.ColumnHeaderStyle>
+
+                                    <DataGrid.CellStyle>
+
+                                        <Style TargetType="DataGridCell">
+
+                                            <Setter Property="BorderBrush" Value="#EEEEEE" />
+
+                                            <Setter Property="BorderThickness" Value="0" />
+
+                                            <Setter Property="Padding" Value="6,4" />
+
+                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+
+                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+
+                                        </Style>
+
+                                    </DataGrid.CellStyle>
+
+                                    <DataGrid.RowStyle>
+
+                                        <Style TargetType="DataGridRow">
+
+                                            <Setter Property="BorderBrush" Value="#EEEEEE" />
+
+                                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+
+                                            <Style.Triggers>
+
+                                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+
+                                                    <Setter Property="Background" Value="#F5F5F5" />
+
+                                                </DataTrigger>
+
+                                            </Style.Triggers>
+
+                                        </Style>
+
+                                    </DataGrid.RowStyle>
+
+                                    <DataGrid.Columns>
+
+                                        <DataGridTextColumn Header="标签" Binding="{Binding Label}" Width="*">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="矩形框" Binding="{Binding Rectangle}" Width="*">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="合计" Binding="{Binding Total}" Width="*">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                    </DataGrid.Columns>
+
+                                </DataGrid>
+
+                            </Border>
+
+                        </Grid>
+
+                    </TabItem>
+
+                    <TabItem Header="配置">
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+
+                            <StackPanel Margin="14,10,14,6">
+
+                                <!-- 已有训练模型提示 -->
+
+                                <TextBlock x:Name="ExistingModelHintTextBlock" Visibility="Collapsed"
+
+                                           Margin="0,0,0,10" Padding="10,7"
+
+                                           Background="#FFF7E6" Foreground="#8A5A00"
+
+                                           FontSize="12" TextWrapping="Wrap" />
+
+                                <!-- 基础设置 -->
+
+                                <GroupBox Header="基础设置" BorderThickness="1"
+
+                                          Padding="12,10" Margin="0,0,0,12" Foreground="#444444">
+
+                                    <Grid>
+
+                                        <Grid.ColumnDefinitions>
+
+                                            <ColumnDefinition Width="100" />
+
+                                            <ColumnDefinition Width="*" />
+
+                                            <ColumnDefinition Width="80" />
+
+                                        </Grid.ColumnDefinitions>
+
+                                        <Grid.RowDefinitions>
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                            <RowDefinition Height="Auto" />
+
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="TrainingProjectTextBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
+
+                                                 Height="28" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,0,2"
+
+                                                 IsReadOnly="True" />
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Name:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="TrainingNameTextBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+
+                                                 Height="28" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,0,2"
+
+                                                 TextChanged="TrainingNameTextBox_TextChanged" />
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Env:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="TrainingEnvTextBox" Grid.Row="2" Grid.Column="1"
+
+                                                 Height="28" VerticalContentAlignment="Center" Padding="6,0"
+
+                                                 Margin="0,2,6,2"
+
+                                                 TextChanged="TrainingEnvTextBox_TextChanged"
+
+                                                 ToolTip="训练使用的 Python 解释器（需已安装 ultralytics 与 torch）。留空则自动使用环境变量中的 Python" />
+
+                                        <Button Grid.Row="2" Grid.Column="2" Content="Browse" Height="28" Margin="0,2"
+
+                                                Click="BrowseEnv_Click" />
+
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2"
+
+                                                   x:Name="PythonHintTextBlock" FontSize="11"
+
+                                                   Foreground="#777777" Margin="0,0,0,4" TextWrapping="Wrap"
+
+                                                   Text="正在检测环境变量中的 Python…" />
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Model:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="TrainingModelTextBox" Grid.Row="4" Grid.Column="1"
+
+                                                 Height="28" VerticalContentAlignment="Center" Padding="6,0"
+
+                                                 Margin="0,2,6,2" />
+
+                                        <Button Grid.Row="4" Grid.Column="2" Content="Browse" Height="28" Margin="0,2"
+
+                                                Click="BrowseModel_Click" />
+
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Data:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <TextBox x:Name="TrainingDataTextBox" Grid.Row="5" Grid.Column="1"
+
+                                                 Height="28" VerticalContentAlignment="Center" Padding="6,0"
+
+                                                 Margin="0,2,6,2" />
+
+                                        <Button Grid.Row="5" Grid.Column="2" Content="Browse" Height="28" Margin="0,2"
+
+                                                Click="BrowseData_Click" />
+
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Device:" VerticalAlignment="Center" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,4,6,4" VerticalAlignment="Center">
+
+                                            <ComboBox x:Name="DeviceComboBox" Width="86" Height="24" VerticalContentAlignment="Center"
+
+                                                      SelectionChanged="DeviceComboBox_SelectionChanged"
+
+                                                      ToolTip="训练使用的计算设备：cuda = 显卡，cpu = 处理器" />
+
+                                            <StackPanel x:Name="GpuCheckBoxPanel" Orientation="Horizontal"
+
+                                                        Margin="12,0,0,0" VerticalAlignment="Center" />
+
+                                        </StackPanel>
+
+                                        <Button Grid.Row="6" Grid.Column="2" Content="检测" Height="28" Margin="0,3"
+
+                                                Click="DetectDevice_Click" ToolTip="用当前 Python 环境重新检测显卡 / CUDA" />
+
+                                        <TextBlock Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2"
+
+                                                   x:Name="DeviceStatusTextBlock" FontSize="11"
+
+                                                   Foreground="#777777" Margin="0,0,0,6" TextWrapping="Wrap" />
+
+                                        <TextBlock Grid.Row="8" Grid.Column="0" Text="Dataset Ratio:" VerticalAlignment="Center" Foreground="#555555" />
+
+                                        <Slider x:Name="DatasetRatioSlider" Grid.Row="8" Grid.Column="1"
+
+                                                Minimum="0" Maximum="1" Value="0.8"
+
+                                                VerticalAlignment="Center" Margin="0,6,6,6" />
+
+                                        <TextBlock Grid.Row="8" Grid.Column="2" VerticalAlignment="Center"
+
+                                                   HorizontalAlignment="Right" Margin="0,0,6,0" Foreground="#555555"
+
+                                                   Text="{Binding Value, ElementName=DatasetRatioSlider, StringFormat={}{0:F1}}" />
+
+                                    </Grid>
+
+                                </GroupBox>
+
+                                <!-- 训练设置 -->
+
+                                <GroupBox Header="训练设置" BorderThickness="1"
+
+                                          Padding="12,10" Margin="0,0,0,12" Foreground="#444444">
+
+                                    <StackPanel>
+
+                                        <TextBlock Text="基础" FontWeight="SemiBold" Foreground="#555555" Margin="0,0,0,10" />
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+
+                                                <TextBlock Text="Epochs:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="EpochsTextBox" Text="150" Width="70" Height="26" VerticalContentAlignment="Center" />
+
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+
+                                                <TextBlock Text="Batch:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="BatchTextBox" Text="8" Width="70" Height="26" VerticalContentAlignment="Center" />
+
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+
+                                                <TextBlock Text="Image Size:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="ImageSizeTextBox" Text="640" Width="70" Height="26" VerticalContentAlignment="Center" />
+
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+
+                                                <TextBlock Text="Workers:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="WorkersTextBox" Text="2" Width="70" Height="26" VerticalContentAlignment="Center" />
+
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+
+                                                <TextBlock Text="Classes:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="ClassesTextBox" Text="类别索引（例如：0,1,2）..." Width="180" Height="26"
+
+                                                         VerticalContentAlignment="Center"
+
+                                                         Foreground="#AAAAAA" />
+
+                                            </StackPanel>
+
+                                            <CheckBox x:Name="SingleClassCheckBox" Content="Single Class" VerticalAlignment="Center" Foreground="#555555" />
+
+                                        </StackPanel>
+
+                                    </StackPanel>
+
+                                </GroupBox>
+
+                                <!-- 高级设置（默认折叠，展开后显示详细参数） -->
+
+                                <Expander Header="高级设置" Foreground="#333333" FontWeight="SemiBold"
+
+                                          IsExpanded="False" Margin="0,0,0,6">
+
+                                    <StackPanel Margin="12,8,12,6">
+
+                                        <!-- 训练策略 -->
+
+                                        <TextBlock Text="训练策略" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel>
+
+                                                <StackPanel Orientation="Horizontal">
+
+                                                <TextBlock Text="时间 (h):" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <ComboBox x:Name="TimeComboBox" Width="68" SelectedIndex="0" VerticalContentAlignment="Center" Height="24" Margin="0,0,8,0">
+
+                                                    <ComboBoxItem Content="None" />
+
+                                                    <ComboBoxItem Content="1" />
+
+                                                    <ComboBoxItem Content="2" />
+
+                                                    <ComboBoxItem Content="4" />
+
+                                                </ComboBox>
+
+                                                <TextBlock Text="耐心值:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="PatienceTextBox" Text="100" Width="72" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+
+                                                <TextBlock Text="关闭马赛克:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="CloseMosaicTextBox" Text="10" Width="68" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+
+                                                <TextBlock Text="优化器:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <ComboBox x:Name="OptimizerComboBox" Width="78" SelectedIndex="0" VerticalContentAlignment="Center" Height="24" Margin="0,0,8,0"
+
+                                                          SelectionChanged="OptimizerComboBox_SelectionChanged"
+
+                                                          ToolTip="auto = 由 Ultralytics 自动选择优化器与学习率（会忽略界面里的 LR0 / 动量 / 预热偏置学习率）">
+
+                                                    <ComboBoxItem Content="auto" />
+
+                                                    <ComboBoxItem Content="SGD" />
+
+                                                    <ComboBoxItem Content="Adam" />
+
+                                                    <ComboBoxItem Content="AdamW" />
+
+                                                    <ComboBoxItem Content="NAdam" />
+
+                                                    <ComboBoxItem Content="RAdam" />
+
+                                                    <ComboBoxItem Content="RMSProp" />
+
+                                                    <ComboBoxItem Content="Adamax" />
+
+                                                    <ComboBoxItem Content="MuSGD" />
+
+                                                </ComboBox>
+
+                                                <CheckBox x:Name="CosLrCheckBox" Content="余弦学习率" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#555555" />
+
+                                                <CheckBox x:Name="AmpCheckBox" Content="AMP" VerticalAlignment="Center" IsChecked="True"
+
+                                                          Margin="0,0,8,0" Foreground="#555555" />
+
+                                                <TextBlock Text="多尺度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="多尺度训练：训练图片尺寸在 imgsz 的 ±比例 范围内随机。&#10;0.000 = 关闭；0.500 = 尺寸在 imgsz/2 ~ imgsz*1.5 之间随机。&#10;（Ultralytics 8.4 起该参数为比例值，不再是开关）" />
+
+                                                <ComboBox x:Name="MultiScaleComboBox" Width="78" SelectedIndex="0" VerticalContentAlignment="Center"
+
+                                                          Height="24" Margin="0,0,8,0" IsEditable="True"
+
+                                                          ToolTip="0.000 = 关闭；0.500 = 训练尺寸在 imgsz/2 ~ imgsz*1.5 之间随机（可输入 0~1 的任意值）">
+
+                                                    <ComboBoxItem Content="0.000" />
+
+                                                    <ComboBoxItem Content="0.250" />
+
+                                                    <ComboBoxItem Content="0.500" />
+
+                                                    <ComboBoxItem Content="0.750" />
+
+                                                </ComboBox>
+
+                                                </StackPanel>
+
+                                                <!-- 优化器=auto 时的覆盖提示 -->
+
+                                                <TextBlock x:Name="OptimizerAutoHintTextBlock" Visibility="Collapsed" Margin="0,3,0,0"
+
+                                                           Foreground="#B06A00" FontSize="12" TextWrapping="Wrap"
+
+                                                           Text="优化器为 auto：Ultralytics 会忽略下方 LR0 / 动量 / 预热偏置学习率，自动推算最优值（lr_fit = 0.002×5÷(4+类别数)），并把预热偏置学习率置为 0。需手动指定请改选具体优化器。" />
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                        <!-- 学习率 -->
+
+                                        <TextBlock Text="学习率" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <TextBlock Text="LR0:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="初始学习率。优化器为 auto 时会被 Ultralytics 忽略并自动推算。" />
+
+                                                <TextBox x:Name="Lr0TextBox" Text="0.010000" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+
+                                                         ToolTip="初始学习率。优化器为 auto 时会被 Ultralytics 忽略并自动推算。" />
+
+                                                <TextBlock Text="LRF:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="最终学习率系数：最终学习率 = LR0 × LRF。" />
+
+                                                <TextBox x:Name="LrfTextBox" Text="0.010000" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+
+                                                         ToolTip="最终学习率系数：最终学习率 = LR0 × LRF。" />
+
+                                                <TextBlock Text="动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="SGD 的动量 / Adam 系列的 beta1。优化器为 auto 时固定为 0.9。" />
+
+                                                <TextBox x:Name="MomentumTextBox" Text="0.937" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+
+                                                         ToolTip="SGD 的动量 / Adam 系列的 beta1。优化器为 auto 时固定为 0.9。" />
+
+                                                <TextBlock Text="权重衰减:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="WeightDecayTextBox" Text="0.000500" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" />
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                        <!-- 预热参数 -->
+
+                                        <TextBlock Text="预热参数" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <TextBlock Text="预热轮数:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="WarmupEpochsTextBox" Text="3.0" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+
+                                                <TextBlock Text="预热动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="WarmupMomentumTextBox" Text="0.800" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+
+                                                <TextBlock Text="预热偏置学习率:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="预热阶段的偏置层学习率。优化器为 auto 时会被 Ultralytics 强制置 0。" />
+
+                                                <TextBox x:Name="WarmupBiasLrTextBox" Text="0.100" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC"
+
+                                                         ToolTip="预热阶段的偏置层学习率。优化器为 auto 时会被 Ultralytics 强制置 0。" />
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                        <!-- 数据增强设置 -->
+
+                                        <TextBlock Text="数据增强设置" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel>
+
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+
+                                                    <TextBlock Text="HSV 色调:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="HsvHTextBox" Text="0.015" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                    <TextBlock Text="HSV 饱和度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="HsvSTextBox" Text="0.700" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                    <TextBlock Text="HSV 明度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="HsvVTextBox" Text="0.400" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                    <TextBlock Text="旋转角度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="DegreesTextBox" Text="0.0" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" />
+
+                                                </StackPanel>
+
+                                                <StackPanel Orientation="Horizontal">
+
+                                                    <TextBlock Text="平移:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="TranslateTextBox" Text="0.100" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+
+                                                    <TextBlock Text="缩放:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="ScaleTextBox" Text="0.500" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+
+                                                    <TextBlock Text="剪切:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="ShearTextBox" Text="0.0" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+
+                                                    <TextBlock Text="透视:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                    <TextBox x:Name="PerspectiveTextBox" Text="0.000000" Width="104" Height="26" VerticalContentAlignment="Center"
+
+                                                             BorderBrush="#CCCCCC" />
+
+                                                </StackPanel>
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                        <!-- 正则化 -->
+
+                                        <TextBlock Text="正则化" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <TextBlock Text="Dropout:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+
+                                                           ToolTip="分类头 Dropout 比例。仅分类任务（classify）生效，检测训练不会使用。" />
+
+                                                <TextBox x:Name="DropoutTextBox" Text="0.000" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         Margin="0,0,18,0" Foreground="#AAAAAA"
+
+                                                         ToolTip="分类头 Dropout 比例。仅分类任务（classify）生效，检测训练不会使用。" />
+
+                                                <TextBlock Text="比例:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+
+                                                           ToolTip="训练集使用比例（0~1）。只作用于 train 划分，val 始终使用全部。" />
+
+                                                <TextBox x:Name="FractionTextBox" Text="1.000" Width="92" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0"
+
+                                                         ToolTip="训练集使用比例（0~1）。只作用于 train 划分，val 始终使用全部。" />
+
+                                                <CheckBox x:Name="RectCheckBox" Content="矩形训练" VerticalAlignment="Center" Foreground="#555555"
+
+                                                          ToolTip="按长宽比分批，减少填充。⚠ 开启后 Ultralytics 会同时关闭 mosaic 增强。" />
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                        <!-- 损失权重 -->
+
+                                        <TextBlock Text="损失权重" Foreground="#555555" FontWeight="SemiBold"
+
+                                                   Margin="0,0,0,5" />
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+
+                                                Margin="0,0,0,10">
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <TextBlock Text="Box:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="BoxLossTextBox" Text="7.50" Width="76" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                <TextBlock Text="Cls:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="ClsLossTextBox" Text="0.50" Width="76" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                <TextBlock Text="DFL:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+
+                                                <TextBox x:Name="DflLossTextBox" Text="1.50" Width="76" Height="26" VerticalContentAlignment="Center"
+
+                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+
+                                                <TextBlock Text="Pose:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+
+                                                           ToolTip="姿态损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
+
+                                                <TextBox x:Name="PoseLossTextBox" Text="12.00" Width="76" Height="26" VerticalContentAlignment="Center"
+
+                                                         Margin="0,0,18,0" Foreground="#AAAAAA"
+
+                                                         ToolTip="姿态损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
+
+                                                <TextBlock Text="Kobj:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+
+                                                           ToolTip="关键点 objectness 损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
+
+                                                <TextBox x:Name="KobjLossTextBox" Text="2.00" Width="76" Height="26" VerticalContentAlignment="Center"
+
+                                                         Foreground="#AAAAAA"
+
+                                                         ToolTip="关键点 objectness 损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                    </StackPanel>
+
+                                </Expander>
+
+                            </StackPanel>
+
+                        </ScrollViewer>
+
+                    </TabItem>
+
+                    <TabItem Header="训练">
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+
+                            <Border BorderBrush="#DDDDDD" BorderThickness="1" Margin="12,10,12,6">
+
+                                <StackPanel Margin="12,10">
+
+                                    <!-- 训练状态 -->
+
+                                    <TextBlock Text="训练状态" Foreground="#333333" FontWeight="SemiBold"
+
+                                               Margin="0,0,0,6" />
+
+                                    <TextBlock x:Name="TrainingStateTextBlock" Text="准备训练"
+
+                                               Foreground="#555555" Margin="0,0,0,10" />
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+
+                                        <TextBlock Text="进度：" VerticalAlignment="Center" Foreground="#555555"
+
+                                                   Margin="0,0,6,0" />
+
+                                        <Grid VerticalAlignment="Center">
+
+                                            <ProgressBar x:Name="TrainingProgressBar" Width="420" Height="18"
+
+                                                         Value="0" Maximum="1" Minimum="0"
+
+                                                         Foreground="#90CAF9" />
+
+                                            <TextBlock x:Name="TrainingProgressTextBlock" Text="0/0"
+
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                                       FontSize="11" Foreground="#333333" />
+
+                                        </Grid>
+
+                                    </StackPanel>
+
+                                    <!-- 训练日志 -->
+
+                                    <TextBlock Text="训练日志" Foreground="#333333" FontWeight="SemiBold"
+
+                                               Margin="0,0,0,6" />
+
+                                    <Border Height="260" Background="#F7F8FA"
+
+                                            BorderThickness="1" Margin="0,0,0,14">
+
+                                        <ScrollViewer x:Name="TrainingLogScrollViewer"
+
+                                                      VerticalScrollBarVisibility="Auto"
+
+                                                      HorizontalScrollBarVisibility="Auto">
+
+                                            <TextBlock x:Name="TrainingLogTextBlock"
+
+                                                       FontFamily="Consolas" FontSize="11" Foreground="#444444"
+
+                                                       TextWrapping="NoWrap" Margin="6,4" />
+
+                                        </ScrollViewer>
+
+                                    </Border>
+
+                                    <!-- 训练图像：生成了哪个显示哪个，满了 6 张后新图顶替最旧 -->
+
+                                    <TextBlock Text="训练图像" Foreground="#333333" FontWeight="SemiBold"
+
+                                               Margin="0,0,0,6" />
+
+                                    <UniformGrid Columns="6" x:Name="TrainingImagesPanel">
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120" Margin="0,0,6,0">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120" Margin="0,0,6,0">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120" Margin="0,0,6,0">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120" Margin="0,0,6,0">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120" Margin="0,0,6,0">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+
+                                                Height="120">
+
+                                            <Grid>
+
+                                                <TextBlock Text="无图像" HorizontalAlignment="Center"
+
+                                                           VerticalAlignment="Center" Foreground="#888888" />
+
+                                                <Image Stretch="Uniform" />
+
+                                            </Grid>
+
+                                        </Border>
+
+                                    </UniformGrid>
+
+                                </StackPanel>
+
+                            </Border>
+
+                        </ScrollViewer>
+
+                    </TabItem>
+
+                </TabControl>
+
+                <!-- 底部操作按钮：随当前子标签切换 -->
+
+                <Grid Grid.Row="1" Margin="12,8,12,2">
+
+                    <!-- 数据页按钮 -->
+
+                    <Grid x:Name="DataPageButtons">
+
+                        <Button Content="下一步" HorizontalAlignment="Right" MinWidth="80" Padding="10,5"
+
+                                Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+
+                                Click="TrainingNext_Click" />
+
+                    </Grid>
+
+                    <!-- 配置页按钮 -->
+
+                    <Grid x:Name="ConfigPageButtons" Visibility="Collapsed">
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+
+                            <Button Content="导入配置" MinWidth="80" Padding="10,5" Margin="0,0,8,0"
+
+                                    Click="ImportTrainingConfig_Click" />
+
+                            <Button Content="保存配置" MinWidth="80" Padding="10,5"
+
+                                    Click="SaveTrainingConfig_Click" />
+
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+
+                            <Button Content="上一步" MinWidth="80" Padding="10,5" Margin="0,0,8,0"
+
+                                    Click="TrainingPrev_Click" />
+
+                            <Button Content="下一步" MinWidth="80" Padding="10,5"
+
+                                    Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+
+                                    Click="TrainingNext_Click" />
+
+                        </StackPanel>
+
+                    </Grid>
+
+                    <!-- 训练页按钮 -->
+
+                    <Grid x:Name="TrainPageButtons" Visibility="Collapsed">
+
+                        <Button x:Name="OpenTrainDirButton" Content="打开目录" HorizontalAlignment="Left"
+
+                                MinWidth="80" Padding="10,5" Click="OpenTrainDir_Click" />
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+
+                            <Button Content="上一步" MinWidth="80" Padding="10,5" Margin="0,0,8,0"
+
+                                    Click="TrainingPrev_Click" />
+
+                            <Button x:Name="StartTrainingButton" Content="开始训练" MinWidth="80" Padding="10,5"
+
+                                    Background="#1E88E5" Foreground="White" BorderBrush="#1E88E5"
+
+                                    Click="StartTraining_Click" />
+
+                            <Button x:Name="StopTrainingButton" Content="停止训练" MinWidth="80" Padding="10,5" Margin="8,0,0,0"
+
+                                    Background="#E53935" Foreground="White" BorderBrush="#E53935" IsEnabled="False"
+
+                                    Click="StopTraining_Click" />
+
+                        </StackPanel>
+
+                    </Grid>
+
+                </Grid>
+
+            </Grid>
+
+        </TabItem>
+
+            <!-- 验证：绑定窗口 + YOLO 实时检测 -->
+
+            <TabItem Header="验证" x:Name="VerifyTabItem">
+
+            <Grid Margin="0,4,0,0">
+
+                <Grid.RowDefinitions>
+
+                    <RowDefinition Height="*" />
+
+                    <RowDefinition Height="Auto" />   <!-- 状态栏 -->
+
+                </Grid.RowDefinitions>
+
+                <Grid.ColumnDefinitions>
+
+                    <ColumnDefinition Width="*" />
+
+                    <ColumnDefinition Width="340" />  <!-- 右侧控制面板 -->
+
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧：实时预览 -->
+
+                <Border Grid.Row="0" Grid.Column="0" BorderBrush="#C8C8C8" BorderThickness="1"
+
+                        Background="#1E1E1E" Margin="0,0,8,0">
+
+                    <Grid>
+
+                        <Image x:Name="VerifyPreviewImage" Stretch="Uniform" />
+
+                        <TextBlock x:Name="VerifyPreviewHintTextBlock" Text="选择检测源并加载模型后，点击「开始检测」"
+
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+
+                                   Foreground="#AAAAAA" FontSize="14" />
+
+                    </Grid>
+
+                </Border>
+
+                <!-- 右侧：控制面板 -->
+
+                <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+
+                              HorizontalScrollBarVisibility="Disabled">
+
+                    <StackPanel Margin="0,0,0,8">
+
+                        <!-- 检测源：图片 / 视频 / 窗口 -->
+
+                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8">
+
+                            <StackPanel>
+
+                                <TextBlock Text="检测源" Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <StackPanel Orientation="Horizontal">
+
+                                    <RadioButton x:Name="VerifySourceImageRadio" Content="图片"
+
+                                                 GroupName="VerifySource" Margin="0,0,8,0"
+
+                                                 Checked="VerifySource_Changed" />
+
+                                    <RadioButton x:Name="VerifySourceVideoRadio" Content="视频"
+
+                                                 GroupName="VerifySource" Margin="0,0,8,0"
+
+                                                 Checked="VerifySource_Changed" />
+
+                                    <RadioButton x:Name="VerifySourceWindowRadio" Content="窗口"
+
+                                                 GroupName="VerifySource" IsChecked="True"
+
+                                                 Checked="VerifySource_Changed" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 图片检测 -->
+
+                        <Border x:Name="VerifyImageSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                                Background="White" Padding="10,8" Margin="0,4,0,0" Visibility="Collapsed">
+
+                            <StackPanel>
+
+                                <TextBlock Text="检测图片" Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <TextBlock x:Name="VerifyImagePathTextBlock" Text="未选择图片"
+
+                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <Button x:Name="VerifySelectImageButton" Content="选择图片"
+
+                                            MinWidth="76" Padding="8,2" Click="VerifySelectImage_Click" />
+
+                                    <Button x:Name="VerifyRunImageButton" Content="检测图片"
+
+                                            MinWidth="76" Padding="8,2" Margin="6,0,0,0"
+
+                                            IsEnabled="False" Click="VerifyRunImage_Click" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 视频检测 -->
+
+                        <Border x:Name="VerifyVideoSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1"
+
+                                Background="White" Padding="10,8" Margin="0,4,0,0" Visibility="Collapsed">
+
+                            <StackPanel>
+
+                                <TextBlock Text="检测视频" Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <TextBlock x:Name="VerifyVideoPathTextBlock" Text="未选择视频"
+
+                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <Button x:Name="VerifySelectVideoButton" Content="选择视频"
+
+                                            MinWidth="76" Padding="8,2" Click="VerifySelectVideo_Click" />
+
+                                </StackPanel>
+
+                                <Slider x:Name="VerifyVideoSeekSlider" Minimum="0" Maximum="0" Value="0"
+
+                                        IsEnabled="False" Margin="0,4,0,0"
+
+                                        ValueChanged="VerifyVideoSeekSlider_ValueChanged" />
+
+                                <TextBlock x:Name="VerifyVideoProgressTextBlock" Text="00:00 / 00:00"
+
+                                           Foreground="#888888" FontSize="11"
+
+                                           HorizontalAlignment="Right" Margin="0,2,0,0" />
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 窗口绑定 -->
+
+                        <Border x:Name="VerifyWindowSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8" Margin="0,4,0,0">
+
+                            <StackPanel>
+
+                                <TextBlock Text="绑定窗口" Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <TextBlock x:Name="VerifyTargetTextBlock" Text="未绑定窗口"
+
+                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+
+                                    <Button x:Name="VerifySelectWindowButton" Content="选择窗口"
+
+                                            MinWidth="76" Padding="8,2" Click="VerifySelectWindow_Click" />
+
+                                    <Button x:Name="VerifyPickWindowButton" Content="拖拽拾取"
+
+                                            MinWidth="76" Padding="8,2" Margin="6,0,0,0"
+
+                                            PreviewMouseDown="VerifyPickWindow_MouseDown"
+
+                                            PreviewMouseUp="VerifyPickWindow_MouseUp"
+
+                                            ToolTip="按住鼠标拖到目标窗口，松开即绑定" />
+
+                                    <Button x:Name="VerifyUnbindWindowButton" Content="解除"
+
+                                            MinWidth="48" Padding="8,2" Margin="6,0,0,0"
+
+                                            Visibility="Collapsed" Click="VerifyUnbindWindow_Click" />
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 模型（与自动标注页一致：下拉框只显示模型名，来自 yaml 推理配置） -->
+
+                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8" Margin="0,4,0,0">
+
+                            <StackPanel>
+
+                                <TextBlock Text="选择模型" Foreground="#333333"
+
+                                           FontWeight="SemiBold" Margin="0,0,0,6" />
+
+                                <ComboBox x:Name="VerifyModelComboBox"
+
+                                          HorizontalAlignment="Stretch" Height="26"
+
+                                          VerticalContentAlignment="Center"
+
+                                          ToolTip="选择用于检测的 ONNX 模型（X-AnyLabeling 风格 yaml）"
+
+                                          SelectionChanged="VerifyModelComboBox_SelectionChanged" />
+
+                                <TextBlock x:Name="VerifyModelStateTextBlock" Text="未加载模型"
+
+                                           Foreground="#999999" FontSize="11" Margin="0,4,0,0"
+
+                                           TextTrimming="CharacterEllipsis"
+
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 参数 -->
+
+                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8" Margin="0,4,0,0">
+
+                            <StackPanel>
+
+                                <TextBlock Text="参数" Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <Grid>
+
+                                    <Grid.ColumnDefinitions>
+
+                                        <ColumnDefinition Width="72" />
+
+                                        <ColumnDefinition Width="*" />
+
+                                        <ColumnDefinition Width="44" />
+
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="置信度" VerticalAlignment="Center"
+
+                                               Foreground="#555555" />
+
+                                    <Slider Grid.Column="1" x:Name="VerifyConfidenceSlider"
+
+                                            Minimum="0.01" Maximum="1" Value="0.25"
+
+                                            TickFrequency="0.05" IsSnapToTickEnabled="False"
+
+                                            ValueChanged="VerifyConfidenceSlider_ValueChanged" />
+
+                                    <TextBlock Grid.Column="2" x:Name="VerifyConfidenceValueTextBlock"
+
+                                               Text="0.25" VerticalAlignment="Center"
+
+                                               HorizontalAlignment="Right" Foreground="#444444" />
+
+                                </Grid>
+
+                                <Grid Margin="0,3,0,0">
+
+                                    <Grid.ColumnDefinitions>
+
+                                        <ColumnDefinition Width="72" />
+
+                                        <ColumnDefinition Width="*" />
+
+                                        <ColumnDefinition Width="44" />
+
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="IoU 阈值" VerticalAlignment="Center"
+
+                                               Foreground="#555555" />
+
+                                    <Slider Grid.Column="1" x:Name="VerifyIouSlider"
+
+                                            Minimum="0.1" Maximum="1" Value="0.45"
+
+                                            TickFrequency="0.05" IsSnapToTickEnabled="False"
+
+                                            ValueChanged="VerifyIouSlider_ValueChanged" />
+
+                                    <TextBlock Grid.Column="2" x:Name="VerifyIouValueTextBlock"
+
+                                               Text="0.45" VerticalAlignment="Center"
+
+                                               HorizontalAlignment="Right" Foreground="#444444" />
+
+                                </Grid>
+
+                                <Grid Margin="0,3,0,0">
+
+                                    <Grid.ColumnDefinitions>
+
+                                        <ColumnDefinition Width="72" />
+
+                                        <ColumnDefinition Width="80" />
+
+                                        <ColumnDefinition Width="*" />
+
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="帧率" VerticalAlignment="Center"
+
+                                               Foreground="#555555" />
+
+                                    <TextBox Grid.Column="1" x:Name="VerifyFpsTextBox" Text="10"
+
+                                             Width="70" HorizontalAlignment="Left" TextAlignment="Center" />
+
+                                    <TextBlock Grid.Column="2" Text="fps（1–60）" VerticalAlignment="Center"
+
+                                               Foreground="#888888" FontSize="11" Margin="6,0,0,0" />
+
+                                </Grid>
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 控制 -->
+
+                        <Border x:Name="VerifyControlPanel" BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8" Margin="0,4,0,0">
+
+                            <StackPanel>
+
+                                <TextBlock x:Name="VerifyControlTitleTextBlock" Text="实时检测"
+
+                                           Foreground="#333333" FontWeight="SemiBold"
+
+                                           Margin="0,0,0,6" />
+
+                                <StackPanel Orientation="Horizontal">
+
+                                    <Button x:Name="VerifyStartButton" Content="开始检测" MinWidth="80"
+
+                                            Padding="8,3" Background="#1E88E5" Foreground="White"
+
+                                            BorderBrush="#1E88E5" IsEnabled="False"
+
+                                            Click="VerifyStart_Click" />
+
+                                    <Button x:Name="VerifyStopButton" Content="停止" MinWidth="60"
+
+                                            Padding="8,3" Margin="6,0,0,0" IsEnabled="False"
+
+                                            Click="VerifyStop_Click" />
+
+                                    <Button x:Name="VerifySingleFrameButton" Content="单帧检测"
+
+                                            MinWidth="76" Padding="8,3" Margin="6,0,0,0"
+
+                                            IsEnabled="False" Click="VerifySingleFrame_Click" />
+
+                                </StackPanel>
+
+                                <TextBlock x:Name="VerifyStatusTextBlock" Text="就绪"
+
+                                           Foreground="#666666" FontSize="12" Margin="0,4,0,0"
+
+                                           TextTrimming="CharacterEllipsis" />
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 结果 -->
+
+                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+
+                                Padding="10,8" Margin="0,4,0,0">
+
+                            <StackPanel>
+
+                                <Grid>
+
+                                    <TextBlock Text="检测结果" Foreground="#333333" FontWeight="SemiBold" />
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+
+                                        <TextBlock x:Name="VerifyCountTextBlock" Text="目标 0 个"
+
+                                                   Foreground="#666666" FontSize="11" />
+
+                                        <TextBlock x:Name="VerifyElapsedTextBlock" Text="耗时 0 ms"
+
+                                                   Foreground="#888888" FontSize="11" Margin="6,0,0,0" />
+
+                                    </StackPanel>
+
+                                </Grid>
+
+                                <ListBox x:Name="VerifyResultListBox" Height="120" Margin="0,3,0,0"
+
+                                         BorderBrush="#EEEEEE" BorderThickness="1"
+
+                                         FontFamily="Consolas" FontSize="11" />
+
+                            </StackPanel>
+
+                        </Border>
+
+                        <!-- 日志 -->
+
+                        <Border BorderBrush="#EEEEEE" BorderThickness="1" Background="#F7F8FA"
+
+                                Padding="4" Margin="0,4,0,0">
+
+                            <ScrollViewer x:Name="VerifyLogScrollViewer" Height="100"
+
+                                          VerticalScrollBarVisibility="Auto">
+
+                                <TextBlock x:Name="VerifyLogTextBlock" FontFamily="Consolas"
+
+                                           FontSize="11" Foreground="#444444" TextWrapping="NoWrap" />
+
+                            </ScrollViewer>
+
+                        </Border>
+
+                    </StackPanel>
+
+                </ScrollViewer>
+
+                <!-- 底部状态栏 -->
+
+                <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#F0F0F0" Padding="6,4"
+
+                        Margin="0,3,0,0">
+
+                    <Grid>
+
+                        <Grid.ColumnDefinitions>
+
+                            <ColumnDefinition Width="*" />
+
+                            <ColumnDefinition Width="Auto" />
+
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" x:Name="VerifyMainWindowStatusTextBlock"
+
+                                   Text="就绪" Foreground="#444444" FontSize="12" />
+
+                        <TextBlock Grid.Column="1" x:Name="VerifyMainWindowHintTextBlock"
+
+                                   Text="选择检测源 → 选择 ONNX 模型 → 开始检测"
+
+                                   Foreground="#888888" FontSize="11" />
+
+                    </Grid>
+
+                </Border>
+
+            </Grid>
+
+        </TabItem>
+
+        </TabControl>
+
+        <!-- ==================== 底部状态栏 ==================== -->
+
+        <Border Grid.Row="2" Grid.Column="1" Background="{StaticResource StatusBarBackgroundBrush}"
+
+                BorderBrush="#E4E6EA" BorderThickness="0,1,0,0" Height="32">
+
+            <Grid Margin="12,0">
+
+                <Grid.ColumnDefinitions>
+
+                    <ColumnDefinition Width="Auto" />
+
+                    <ColumnDefinition Width="*" />
+
+                    <ColumnDefinition Width="Auto" />
+
+                    <ColumnDefinition Width="Auto" />
+
+                    <ColumnDefinition Width="Auto" />
+
+                </Grid.ColumnDefinitions>
+
+                <!-- 标注页字段 -->
+
+                <StackPanel x:Name="AnnotationStatusItems" Grid.Column="0" Orientation="Horizontal"
+
+                            VerticalAlignment="Center" Visibility="Collapsed">
+
+                    <TextBlock Text="进度" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusProgressTextBlock" Text="0/0" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="当前标签" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCurrentLabelTextBlock" Text="-" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="框数" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusShapeCountTextBlock" Text="0" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="缩放" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusZoomTextBlock" Text="100%" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="坐标" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCoordinateTextBlock" Text="0, 0" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="已自动保存" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusAutoSaveTextBlock" Text="—" Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock x:Name="ImageInfoTextBlock" Foreground="#5A5F68" FontSize="12" MaxWidth="320"
+
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+
+                </StackPanel>
+
+                <!-- 采集页字段 -->
+
+                <StackPanel x:Name="CaptureStatusItems" Grid.Column="0" Orientation="Horizontal"
+
+                            VerticalAlignment="Center" Visibility="Collapsed">
+
+                    <TextBlock Text="来源" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCaptureSourceTextBlock" Text="整个屏幕（未指定窗口）"
+
+                               Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="分辨率" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCaptureResolutionTextBlock" Text="1920×1080"
+
+                               Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="模式" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCaptureModeTextBlock" Text="单张"
+
+                               Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="间隔" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCaptureIntervalTextBlock" Text="5s"
+
+                               Style="{StaticResource StatusValueStyle}" />
+
+                    <TextBlock Text="已保存" Style="{StaticResource StatusLabelStyle}" />
+
+                    <TextBlock x:Name="StatusCaptureSavedTextBlock" Text="0 张"
+
+                               Style="{StaticResource StatusValueStyle}" />
+
+                </StackPanel>
+
+                <!-- 目录（全局，保留但隐藏——已由各页内的浏览按钮覆盖） -->
+
+                <StackPanel x:Name="DirectoryBarPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+
+                    <TextBox x:Name="DirectoryTextBox" Width="240" Height="24" VerticalContentAlignment="Center"
+
+                             TextChanged="DirectoryTextBox_TextChanged"
+
+                             ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                </StackPanel>
+
+                <!-- 全局状态提示 -->
+
+                <TextBlock x:Name="StatusTextBlock" Grid.Column="3" Text="准备就绪"
+
+                           VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0"
+
+                           Foreground="#5A5F68" FontSize="12" TextTrimming="CharacterEllipsis"
+
+                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+
+                <!-- 视图快捷按钮 -->
+
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+
+                    <Button x:Name="StatusOpenDirectoryButton" Content="打开目录" MinWidth="0" Height="24"
+
+                            Padding="8,0" Margin="0,0,4,0" Click="StatusOpenDirectory_Click" />
+
+                </StackPanel>
+
+            </Grid>
+
+        </Border>
+
+    </Grid>
+
+</ui:FluentWindow>
+

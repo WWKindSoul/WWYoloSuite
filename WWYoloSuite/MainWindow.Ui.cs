@@ -1,0 +1,940 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Data;
+using System.Windows.Threading;
+
+namespace WWYoloSuite;
+
+/// <summary>
+/// 界面外壳相关逻辑：顶部导航胶囊、标题栏按页切换、底部状态栏、
+/// 文件列表搜索 / 筛选、标注撤销重做、上下张切换、采集选项。
+/// </summary>
+public partial class MainWindow
+{
+    /// <summary>底部缩略图条的数据源（最近采集的图片）。</summary>
+    public ObservableCollection<CaptureThumbItem> RecentCaptures { get; } = new();
+
+    /// <summary>文件列表当前是否按「全部」显示。</summary>
+    private const string FilterAll = "全部";
+    private const string FilterUnlabeled = "未标注";
+    private const string FilterLabeled = "已标注";
+
+    /// <summary>搜索框与筛选条件（文件列表过滤）。</summary>
+    private string _fileSearchText = "";
+    private string _fileFilterMode = FilterAll;
+
+    /// <summary>标注撤销 / 重做栈。</summary>
+    private readonly Stack<List<ShapeSnapshot>> _undoStack = new();
+    private readonly Stack<List<ShapeSnapshot>> _redoStack = new();
+
+    /// <summary>标注页是否处于「全屏预览」模式（隐藏左右面板）。</summary>
+    private bool _annotationFullScreen;
+
+    /// <summary>采集页预览缩放比例。</summary>
+    private double _capturePreviewScale = 1.0;
+
+    /// <summary>上一次自动保存完成的时间（状态栏显示）。</summary>
+    private string _lastAutoSaveText = "—";
+
+    /// <summary>界面是否已完成初始化（避免 XAML 加载阶段的联动触发空引用）。</summary>
+    private bool _uiReady;
+
+    // ============================================================
+    // 导航胶囊
+    // ============================================================
+
+    /// <summary>标题栏导航胶囊点击：切换主页面。</summary>
+    private void NavRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+        if (_suppressNavPillSync) return;
+        if (sender is not RadioButton radio) return;
+        if (radio.Tag is not string tagText) return;
+        if (!int.TryParse(tagText, out int index)) return;
+
+        if (MainTabControl.SelectedIndex != index)
+            MainTabControl.SelectedIndex = index;
+
+        UpdatePageChrome();
+    }
+
+    private void NavHelp_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new Window
+        {
+            Title = "快捷键",
+            Width = 420,
+            Height = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = System.Windows.ResizeMode.NoResize,
+            Background = System.Windows.Media.Brushes.White,
+            FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI"),
+            FontSize = 13,
+        };
+
+        var grid = new Grid { Margin = new Thickness(16, 12, 16, 16) };
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var header = new TextBlock
+        {
+            Text = "快捷键",
+            FontSize = 16,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#1F2328")),
+            Margin = new Thickness(0, 0, 0, 12),
+        };
+        Grid.SetRow(header, 0);
+        grid.Children.Add(header);
+
+        var items = new[]
+        {
+            new { Key = "Ctrl + Z", Desc = "撤销" },
+            new { Key = "Ctrl + Y", Desc = "重做" },
+            new { Key = "W",       Desc = "标注" },
+            new { Key = "I",       Desc = "模型标注" },
+            new { Key = "空格",    Desc = "下一张" },
+            new { Key = "Del",     Desc = "删除" },
+        };
+
+        var lv = new ListView
+        {
+            ItemsSource = items,
+            BorderThickness = new Thickness(0),
+            Background = System.Windows.Media.Brushes.White,
+            SelectionMode = SelectionMode.Single,
+        };
+
+        var colKey = new GridViewColumn
+        {
+            Header = "按键",
+            Width = 160,
+            DisplayMemberBinding = new System.Windows.Data.Binding("Key"),
+        };
+        var colDesc = new GridViewColumn
+        {
+            Header = "功能",
+            Width = 220,
+            DisplayMemberBinding = new System.Windows.Data.Binding("Desc"),
+        };
+
+        var gv = new GridView();
+        gv.Columns.Add(colKey);
+        gv.Columns.Add(colDesc);
+        lv.View = gv;
+
+        // 样式：交替行背景 + 去掉默认蓝
+        var lvStyle = new Style(typeof(ListViewItem));
+        lvStyle.Setters.Add(new Setter(ListViewItem.BackgroundProperty, System.Windows.Media.Brushes.White));
+        lvStyle.Setters.Add(new Setter(ListViewItem.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+        lvStyle.Setters.Add(new Setter(ListViewItem.VerticalContentAlignmentProperty, VerticalAlignment.Center));
+        lvStyle.Triggers.Add(new Trigger { Property = ListViewItem.IsMouseOverProperty, Value = true, Setters = { new Setter(ListViewItem.BackgroundProperty, new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#F2F3F5"))) } });
+        lv.ItemContainerStyle = lvStyle;
+
+        Grid.SetRow(lv, 1);
+        grid.Children.Add(lv);
+
+        win.Content = grid;
+        win.Show();
+    }
+
+    private bool _suppressNavPillSync;
+
+    /// <summary>把导航胶囊与主页面保持同步（页面被代码切换时调用）。</summary>
+    private void SyncNavPills()
+    {
+        if (MainTabControl == null) return;
+        int index = MainTabControl.SelectedIndex;
+        // 顺序必须和 MainTabControl 的 TabItem 顺序一致
+        RadioButton?[] pills = { NavCaptureRadio, NavVideoRadio, NavAnnotationRadio, NavTrainingRadio, NavVerifyRadio };
+
+        _suppressNavPillSync = true;
+        try
+        {
+            for (int i = 0; i < pills.Length; i++)
+            {
+                RadioButton? pill = pills[i];
+                if (pill == null) continue;
+                bool want = i == index;
+                if (pill.IsChecked != want)
+                    pill.IsChecked = want;
+            }
+
+            // 同步右侧页头标题 / 副标题（仅展示，不参与导航与业务状态）
+            if (HeaderTitleText != null && HeaderSubtitleText != null)
+            {
+                var (title, subtitle) = index switch
+                {
+                    0 => ("截图采集", "屏幕 / 窗口定时截图，自动归入数据集 images 目录"),
+                    1 => ("视频抽帧", "按间隔从视频抽取帧并可选自动标注"),
+                    2 => ("标注工作台", "文件列表 · 画布 · 标签面板三栏协同"),
+                    3 => ("训练", "数据 · 配置 · 训练 三子页签，底部固定主操作栏"),
+                    4 => ("验证", "加载模型进行推理验证，结果叠加在画布并输出日志"),
+                    _ => ("WWYoloSuite", string.Empty),
+                };
+                HeaderTitleText.Text = title;
+                HeaderSubtitleText.Text = subtitle;
+            }
+        }
+        finally
+        {
+            _suppressNavPillSync = false;
+        }
+    }
+
+    /// <summary>目录输入框内容变化：同步标题栏与状态栏里的路径显示。</summary>
+    private void DirectoryTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        UpdateDirectoryTexts();
+    }
+
+    /// <summary>当前标签下拉框切换：刷新画布胶囊与状态栏。</summary>
+    private void CurrentLabelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady) return;
+        UpdateCurrentLabelCaption();
+    }
+
+    // ============================================================
+    // 标题栏 / 状态栏按页切换
+    // ============================================================
+
+    /// <summary>按当前页签切换标题栏操作区与底部状态栏字段。</summary>
+    private void UpdatePageChrome()
+    {
+        // XAML 加载过程中控件可能尚未创建，此时直接跳过
+        if (CaptureTitleActions == null || MainTabControl == null ||
+            AnnotationTitleActions == null || GenericTitleActions == null ||
+            CaptureStatusItems == null || AnnotationStatusItems == null ||
+            StatusOpenDirectoryButton == null) return;
+
+        int index = MainTabControl.SelectedIndex;
+
+        bool capture = index == 0;
+        bool annotation = index == 1;
+
+        CaptureTitleActions.Visibility = capture ? Visibility.Visible : Visibility.Collapsed;
+        AnnotationTitleActions.Visibility = annotation ? Visibility.Visible : Visibility.Collapsed;
+        GenericTitleActions.Visibility = (!capture && !annotation) ? Visibility.Visible : Visibility.Collapsed;
+
+        CaptureStatusItems.Visibility = capture ? Visibility.Visible : Visibility.Collapsed;
+        AnnotationStatusItems.Visibility = annotation ? Visibility.Visible : Visibility.Collapsed;
+
+        StatusOpenDirectoryButton.Visibility = capture ? Visibility.Collapsed : Visibility.Visible;
+
+        UpdateDirectoryTexts();
+        UpdateCaptureSummary();
+    }
+
+    /// <summary>刷新所有展示当前目录路径的文本。</summary>
+    private void UpdateDirectoryTexts()
+    {
+        string dir = DirectoryTextBox.Text.Trim();
+        string display = dir.Length == 0 ? "未选择目录" : dir;
+
+        CaptureSaveDirTextBlock.Text = display;
+        CaptureSaveDirTextBlock.ToolTip = display;
+    }
+
+    /// <summary>刷新底部状态栏里的采集信息。</summary>
+    private void UpdateCaptureSummary()
+    {
+        if (CaptureStatusItems == null) return;
+
+        string source = CaptureSourceWindowRadio?.IsChecked == true
+            ? (TargetWindowTextBlock?.Text ?? "指定窗口")
+            : "整个屏幕";
+        StatusCaptureSourceTextBlock.Text = source;
+
+        int seconds = int.TryParse(IntervalTextBox?.Text.Trim(), out int s) ? s : 0;
+        StatusCaptureIntervalTextBlock.Text = seconds > 0 ? $"{seconds}s" : "—";
+        StatusCaptureModeTextBlock.Text = IntervalModeRadio?.IsChecked == true ? "定时连续" : "单张";
+        StatusCaptureSavedTextBlock.Text = $"{_fileRows.Count} 张";
+        StatusCaptureResolutionTextBlock.Text = CaptureResolutionTextBlock?.Text ?? "—";
+
+        // 采集设置摘要面板已移除，不再更新 CaptureSummary* 字段
+    }
+
+    // ============================================================
+    // 文件列表：搜索与筛选
+    // ============================================================
+
+    /// <summary>搜索框内容变化：立即刷新列表过滤。</summary>
+    private void FileSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _fileSearchText = FileSearchTextBox?.Text.Trim() ?? "";
+        RefreshFileFilter();
+    }
+
+    /// <summary>筛选下拉切换：全部 / 未标注 / 已标注。</summary>
+    private void FileFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FileFilterComboBox?.SelectedItem is ComboBoxItem item && item.Content is string text)
+            _fileFilterMode = text;
+        else
+            _fileFilterMode = FilterAll;
+
+        RefreshFileFilter();
+    }
+
+    /// <summary>重新应用搜索 + 筛选条件。</summary>
+    private void RefreshFileFilter()
+    {
+        if (_fileRows == null) return;
+
+        var view = CollectionViewSource.GetDefaultView(_fileRows);
+        view.Filter = row =>
+        {
+            if (row is not FileTreeRow file) return false;
+
+            if (_fileSearchText.Length > 0 &&
+                !file.Name.Contains(_fileSearchText, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return _fileFilterMode switch
+            {
+                FilterUnlabeled => !file.HasAnnotation,
+                FilterLabeled => file.HasAnnotation,
+                _ => true
+            };
+        };
+    }
+
+    // ============================================================
+    // 上下张切换
+    // ============================================================
+
+    /// <summary>切换到上一张 / 下一张图片。</summary>
+    private void GoToRelativeImage(int offset)
+    {
+        if (_fileRows.Count == 0) return;
+
+        int index = -1;
+        if (FileListBox.SelectedItem is FileTreeRow current)
+            index = _fileRows.IndexOf(current);
+
+        if (index < 0)
+        {
+            // 没有选中项时：向后取第一张，向前取最后一张
+            index = offset > 0 ? -1 : _fileRows.Count;
+        }
+        else
+        {
+            index += offset;
+        }
+
+        if (index < 0 || index >= _fileRows.Count) return;
+
+        var row = _fileRows[index];
+        FileListBox.SelectedItem = row;
+        FileListBox.ScrollIntoView(row);
+    }
+
+    private void AnnotationPrevButton_Click(object sender, RoutedEventArgs e) => GoToRelativeImage(-1);
+
+    private void AnnotationNextButton_Click(object sender, RoutedEventArgs e) => GoToRelativeImage(1);
+
+    // ============================================================
+    // 撤销 / 重做
+    // ============================================================
+
+    /// <summary>一个标注框的快照。</summary>
+    private readonly record struct ShapeSnapshot(string Label, double X, double Y, double Width, double Height, bool Visible);
+
+    /// <summary>在修改标注之前调用：记录当前状态以便撤销。</summary>
+    private void PushUndoSnapshot()
+    {
+        var snapshot = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        _undoStack.Push(snapshot);
+        if (_undoStack.Count > 100) _undoStack.Pop();   // 最多保留 100 步
+        _redoStack.Clear();
+        UpdateUndoRedoButtons();
+    }
+
+    /// <summary>标题栏「保存」：立即把当前标注写盘。</summary>
+    private void AnnotationSaveButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentImagePath == null)
+        {
+            StatusTextBlock.Text = "尚未打开图片，无法保存";
+            return;
+        }
+
+        FlushAutoSave();
+        SaveAnnotationToDisk();
+        StatusTextBlock.Text = $"已保存 {_shapes.Count} 个标注框";
+    }
+
+    /// <summary>撤销一步。</summary>
+    private void AnnotationUndoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_undoStack.Count == 0)
+        {
+            StatusTextBlock.Text = "没有可撤销的操作";
+            return;
+        }
+
+        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        ApplyShapeSnapshot(_undoStack.Pop());
+        _redoStack.Push(current);
+
+        UpdateUndoRedoButtons();
+        StatusTextBlock.Text = "已撤销";
+    }
+
+    /// <summary>重做一步。</summary>
+    private void AnnotationRedoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_redoStack.Count == 0)
+        {
+            StatusTextBlock.Text = "没有可重做的操作";
+            return;
+        }
+
+        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        ApplyShapeSnapshot(_redoStack.Pop());
+        _undoStack.Push(current);
+
+        UpdateUndoRedoButtons();
+        StatusTextBlock.Text = "已重做";
+    }
+
+    /// <summary>把标注框列表替换为给定快照，并刷新界面。</summary>
+    private void ApplyShapeSnapshot(List<ShapeSnapshot> snapshot)
+    {
+        _shapes.Clear();
+        foreach (var s in snapshot)
+        {
+            _shapes.Add(new AnnotationShape
+            {
+                Label = s.Label,
+                X = s.X,
+                Y = s.Y,
+                Width = s.Width,
+                Height = s.Height,
+                Visible = s.Visible
+            });
+        }
+
+        _selectedShape = null;
+        RenderAnnotations();
+        RefreshObjectPanel();
+        UpdateLabelPanelStates();
+        UpdateShapeCount();
+        ScheduleAutoSave();
+    }
+
+    /// <summary>更新撤销 / 重做按钮的可用状态。</summary>
+    private void UpdateUndoRedoButtons()
+    {
+        bool canUndo = _undoStack.Count > 0;
+        bool canRedo = _redoStack.Count > 0;
+
+        if (AnnotationToolUndoButton != null) AnnotationToolUndoButton.IsEnabled = canUndo;
+        if (AnnotationToolRedoButton != null) AnnotationToolRedoButton.IsEnabled = canRedo;
+    }
+
+    // ============================================================
+    // 画布工具
+    // ============================================================
+
+    /// <summary>左侧浮动工具条：选择模式（退出标注）。</summary>
+    private void AnnotationToolSelectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_annotationMode) ToggleAnnotationMode();
+    }
+
+    /// <summary>左侧浮动工具条：矩形标注模式。</summary>
+    private void AnnotationToolRectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_annotationMode) ToggleAnnotationMode();
+    }
+
+    /// <summary>画布放大。</summary>
+    private void AnnotationZoomInButton_Click(object sender, RoutedEventArgs e) => ChangeZoom(1.25);
+
+    /// <summary>画布缩小。</summary>
+    private void AnnotationZoomOutButton_Click(object sender, RoutedEventArgs e) => ChangeZoom(1 / 1.25);
+
+    /// <summary>按倍率调整缩放（1 = 原始大小）。</summary>
+    private void ChangeZoom(double factor)
+    {
+        if (PreviewImage?.Source == null) return;
+
+        _zoomFactor = Math.Clamp(_zoomFactor * factor, 0.1, 8.0);
+        _fitMode = false;
+        ApplyZoom();
+        UpdateZoomStatus();
+    }
+
+    /// <summary>全屏预览：隐藏左右两侧面板。</summary>
+    private void AnnotationFullScreenButton_Click(object sender, RoutedEventArgs e)
+    {
+        _annotationFullScreen = !_annotationFullScreen;
+
+        if (_annotationFullScreen)
+        {
+            AnnotationLeftColumn.Width = new GridLength(0);
+            AnnotationRightColumn.Width = new GridLength(0);
+        }
+        else
+        {
+            AnnotationLeftColumn.Width = new GridLength(252);
+            AnnotationRightColumn.Width = new GridLength(258);
+        }
+
+        ApplyZoomDeferred();
+        StatusTextBlock.Text = _annotationFullScreen ? "已进入全屏预览" : "已退出全屏预览";
+    }
+
+    /// <summary>切换自动标注工具条的显示状态。</summary>
+    private void AutoLabelToggleTitleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AutoLabelToolbar == null) return;
+
+        bool show = AutoLabelToolbar.Visibility != Visibility.Visible;
+        AutoLabelToolbar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        StatusTextBlock.Text = show ? "已展开自动标注工具条" : "已收起自动标注工具条";
+    }
+
+    /// <summary>标题栏「视图」按钮：展开视图菜单。</summary>
+    private void ViewMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        if (button.ContextMenu == null) return;
+
+        button.ContextMenu.PlacementTarget = button;
+        button.ContextMenu.IsOpen = true;
+    }
+
+    /// <summary>右侧「标签 / 对象」页签切换：滚动到对应面板并高亮。</summary>
+    private void AnnotationSideTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+        if (sender is not RadioButton radio) return;
+        if (radio.IsChecked != true) return;
+
+        bool labels = radio == LabelSideTabButton;
+        LabelPanelCard.BorderBrush = labels
+            ? (Brush)FindResource("AccentBrush")
+            : (Brush)FindResource("CardBorderBrush");
+        ObjectPanelCard.BorderBrush = labels
+            ? (Brush)FindResource("CardBorderBrush")
+            : (Brush)FindResource("AccentBrush");
+    }
+
+    // ============================================================
+    // 标注页状态栏
+    // ============================================================
+
+    /// <summary>刷新底部状态栏中与当前标注相关的信息。</summary>
+    public void UpdateAnnotationStatus()
+    {
+        if (StatusShapeCountTextBlock == null) return;
+
+        int total = _fileRows.Count;
+        int index = -1;
+        if (FileListBox?.SelectedItem is FileTreeRow row)
+            index = _fileRows.IndexOf(row);
+
+        StatusProgressTextBlock.Text = total > 0
+            ? $"{Math.Max(index + 1, 0)}/{total}"
+            : "0/0";
+
+        StatusCurrentLabelTextBlock.Text = GetCurrentLabelText();
+        StatusShapeCountTextBlock.Text = _shapes.Count.ToString();
+
+        UpdateZoomStatus();
+    }
+
+    /// <summary>刷新缩放比例显示。</summary>
+    public void UpdateZoomStatus()
+    {
+        if (StatusZoomTextBlock == null) return;
+        StatusZoomTextBlock.Text = $"{_displayScale * 100:0}%";
+    }
+
+    /// <summary>刷新标注框数量显示（工具条、画布胶囊、状态栏）。</summary>
+    public void UpdateShapeCount()
+    {
+        int count = _shapes.Count;
+
+        if (AnnotationCountTextBlock != null)
+            AnnotationCountTextBlock.Text = $"{count} 个框";
+        if (CurrentShapeCountTextBlock != null)
+            CurrentShapeCountTextBlock.Text = $"{count} 个框";
+        if (StatusShapeCountTextBlock != null)
+            StatusShapeCountTextBlock.Text = count.ToString();
+    }
+
+    /// <summary>刷新当前标签显示（画布胶囊 + 状态栏）。</summary>
+    public void UpdateCurrentLabelCaption()
+    {
+        string label = GetCurrentLabelText();
+
+        if (CurrentLabelCaptionTextBlock != null)
+            CurrentLabelCaptionTextBlock.Text = label;
+        if (StatusCurrentLabelTextBlock != null)
+            StatusCurrentLabelTextBlock.Text = label;
+    }
+
+    /// <summary>取得当前选中的标签名。</summary>
+    private string GetCurrentLabelText()
+    {
+        if (CurrentLabelComboBox?.SelectedItem is string s && s.Length > 0) return s;
+        if (CurrentLabelComboBox?.SelectedItem is ComboBoxItem item && item.Content is string c) return c;
+        return "-";
+    }
+
+    /// <summary>记录一次自动保存完成的时间，供状态栏显示。</summary>
+    public void MarkAutoSaved()
+    {
+        _lastAutoSaveText = DateTime.Now.ToString("HH:mm:ss");
+    }
+
+    // ============================================================
+    // 采集页
+    // ============================================================
+
+    /// <summary>采集来源切换：整个屏幕 / 指定窗口。</summary>
+    private void CaptureSourceRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+
+        bool isWindow = CaptureSourceWindowRadio?.IsChecked == true;
+
+        // 切回「整个屏幕」时必须清掉句柄，否则 Capture() 还会截窗口
+        if (!isWindow && _targetHandle != IntPtr.Zero)
+        {
+            _targetHandle = IntPtr.Zero;
+            _targetTitle = "";
+        }
+
+        if (CaptureTargetPanel != null)
+            CaptureTargetPanel.Visibility = isWindow ? Visibility.Visible : Visibility.Collapsed;
+        if (TargetWindowTextBlock != null)
+            TargetWindowTextBlock.Visibility = isWindow ? Visibility.Visible : Visibility.Collapsed;
+        if (ResetTargetButton != null)
+            ResetTargetButton.Visibility = isWindow && _targetHandle != IntPtr.Zero
+                ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateTargetDisplay();
+        UpdateCaptureSummary();
+    }
+
+    /// <summary>保存格式切换（PNG / JPG）。</summary>
+    private void SaveFormatRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+        UpdateCaptureSummary();
+    }
+
+    /// <summary>开始定时截图。</summary>
+    private void StartTimerButton_Click(object sender, RoutedEventArgs e)
+    {
+        IntervalModeRadio.IsChecked = true;
+        if (_timer == null) StartTimer();
+        UpdateCaptureSummary();
+    }
+
+    /// <summary>暂停定时截图。</summary>
+    private void PauseTimerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_timer != null) StopTimer();
+        UpdateCaptureSummary();
+    }
+
+    /// <summary>全屏截图：忽略已绑定窗口，截整个屏幕。</summary>
+    private void CaptureFullScreenButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool hadTarget = _targetHandle != IntPtr.Zero;
+        IntPtr saved = _targetHandle;
+        string savedTitle = _targetTitle;
+
+        _targetHandle = IntPtr.Zero;
+        _targetTitle = "";
+        try
+        {
+            Capture();
+        }
+        finally
+        {
+            if (hadTarget)
+            {
+                _targetHandle = saved;
+                _targetTitle = savedTitle;
+                UpdateTargetDisplay();
+            }
+        }
+    }
+
+    /// <summary>窗口截图：只截已绑定的窗口。</summary>
+    private void CaptureWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_targetHandle == IntPtr.Zero)
+        {
+            StatusTextBlock.Text = "尚未绑定窗口，请先「拾取窗口」或「选择进程」";
+            return;
+        }
+
+        Capture();
+    }
+
+    /// <summary>采集预览缩放：切换原始大小 / 适应窗口。</summary>
+    private void CapturePreviewZoomButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (CapturePreviewImage?.Source == null) return;
+
+        _capturePreviewScale = _capturePreviewScale >= 2.0 ? 1.0 : 2.0;
+        CapturePreviewImage.Stretch = _capturePreviewScale >= 2.0 ? Stretch.None : Stretch.Uniform;
+        StatusTextBlock.Text = _capturePreviewScale >= 2.0 ? "预览：原始大小" : "预览：适应窗口";
+    }
+
+    /// <summary>打开截图保存目录。</summary>
+    private void OpenCaptureDirButton_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = DirectoryTextBox.Text.Trim();
+        if (dir.Length == 0)
+        {
+            StatusTextBlock.Text = "尚未设置目录";
+            return;
+        }
+
+        try
+        {
+            string root = LabelmeIO.ResolveRoot(dir);
+            string images = LabelmeIO.GetImagesDirectory(root);
+            Directory.CreateDirectory(images);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{images}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            StatusTextBlock.Text = "打开目录失败：" + ex.Message;
+        }
+    }
+
+    /// <summary>「全部导出」：把当前目录下的图片复制到同级的 exported 目录。</summary>
+    private void CaptureExportAllButton_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = DirectoryTextBox.Text.Trim();
+        if (dir.Length == 0 || _fileRows.Count == 0)
+        {
+            StatusTextBlock.Text = "没有可导出的图片";
+            return;
+        }
+
+        try
+        {
+            string root = LabelmeIO.ResolveRoot(dir);
+            string images = LabelmeIO.GetImagesDirectory(root);
+            string target = Path.Combine(root, "exported");
+            Directory.CreateDirectory(target);
+
+            int count = 0;
+            foreach (var row in _fileRows)
+            {
+                if (!File.Exists(row.FullPath)) continue;
+                string dest = Path.Combine(target, Path.GetFileName(row.FullPath));
+                File.Copy(row.FullPath, dest, overwrite: true);
+                count++;
+            }
+
+            StatusTextBlock.Text = $"已导出 {count} 张到 {target}";
+        }
+        catch (Exception ex)
+        {
+            StatusTextBlock.Text = "导出失败：" + ex.Message;
+        }
+    }
+
+    /// <summary>「清空」：清空右侧列表（只清界面，不删除文件）。</summary>
+    private void CaptureClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        RecentCaptures.Clear();
+        CaptureThumbStrip.ItemsSource = null;
+        CaptureThumbStrip.ItemsSource = RecentCaptures;
+        CaptureCountTextBlock.Text = "本次已采集 0 张";
+        CaptureListCountTextBlock.Text = "共 0 条";
+        StatusTextBlock.Text = "已清空本次采集列表";
+    }
+
+    /// <summary>底部缩略图条：点击缩略图切换到该图片。</summary>
+    private void CaptureThumb_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        if (button.Tag is not string path) return;
+
+        var row = _fileRows.FirstOrDefault(r => string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        if (row == null) return;
+
+        FileListBox.SelectedItem = row;
+        FileListBox.ScrollIntoView(row);
+    }
+
+    /// <summary>右侧列表行：预览。</summary>
+    private void CaptureRowPreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        if (button.Tag is not string path) return;
+
+        var row = _fileRows.FirstOrDefault(r => string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        if (row == null) return;
+
+        FileListBox.SelectedItem = row;
+        FileListBox.ScrollIntoView(row);
+        MainTabControl.SelectedItem = CaptureTabItem;
+    }
+
+    /// <summary>右侧列表行：去标注（跳到标注页并选中该图片）。</summary>
+    private void CaptureRowAnnotate_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        if (button.Tag is not string path) return;
+
+        var row = _fileRows.FirstOrDefault(r => string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        if (row == null) return;
+
+        MainTabControl.SelectedItem = AnnotationTabItem;
+        FileListBox.SelectedItem = row;
+        FileListBox.ScrollIntoView(row);
+    }
+
+    /// <summary>右侧列表行：删除该图片。</summary>
+    private void CaptureRowDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        if (button.Tag is not string path) return;
+
+        var row = _fileRows.FirstOrDefault(r => string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        if (row == null) return;
+
+        if (MessageBox.Show($"确定要删除「{row.Name}」吗？\n\n此操作不可撤销。",
+                "确认删除", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            return;
+
+        try
+        {
+            File.Delete(row.FullPath);
+            string json = Path.ChangeExtension(row.FullPath, ".json");
+            if (File.Exists(json)) File.Delete(json);
+
+            for (int i = RecentCaptures.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(RecentCaptures[i].FullPath, row.FullPath, StringComparison.OrdinalIgnoreCase))
+                    RecentCaptures.RemoveAt(i);
+            }
+            LoadFileTree();
+            StatusTextBlock.Text = $"已删除 {row.Name}";
+        }
+        catch (Exception ex)
+        {
+            StatusTextBlock.Text = "删除失败：" + ex.Message;
+        }
+    }
+
+    /// <summary>采集页「帮助」：显示使用说明。</summary>
+    private void CaptureHelpButton_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            "截图采集\n\n" +
+            "1. 在「保存目录」中选择数据集根目录，截图会自动存入 <根>\\images。\n" +
+            "2. 「采集来源」选择整个屏幕或指定窗口，拾取窗口按钮需要按住拖动到目标窗口。\n" +
+            "3. 「采集方式」选择单张截图或定时连续，间隔秒数决定定时频率。\n" +
+            "4. 「保存选项」可设置图片格式、命名前缀、自动编号与采集后是否直接进入标注。\n" +
+            "5. 顶部「快捷键」可修改全局截图热键（默认 ALT+E）。",
+            "使用说明", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // ============================================================
+    // 采集文件命名与缩略图条
+    // ============================================================
+
+    /// <summary>
+    /// 按「保存选项」生成截图文件名：
+    /// 命名前缀 +（自动编号时追加序号）+ 时间戳。
+    /// </summary>
+    private string BuildCaptureFilePath(string imagesDir)
+    {
+        string prefix = (CapturePrefixTextBox?.Text ?? "").Trim();
+        if (prefix.Length == 0) prefix = "截图";
+
+        string ext = SaveFormatJpgRadio?.IsChecked == true ? ".jpg" : ".png";
+        string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+
+        if (CaptureAutoNumberSwitch?.IsChecked == true)
+        {
+            int index = 1;
+            string candidate;
+            do
+            {
+                candidate = Path.Combine(imagesDir, $"{prefix}_{index:D3}_{stamp}{ext}");
+                index++;
+            } while (File.Exists(candidate) && index < 10000);
+
+            return candidate;
+        }
+
+        return Path.Combine(imagesDir, $"{prefix}_{stamp}{ext}");
+    }
+
+    /// <summary>把刚采集的图片登记到底部缩略图条（最多保留 40 张）。</summary>
+    private void RegisterRecentCapture(string path, BitmapSource bitmap)
+    {
+        ImageSource? thumb = null;
+        try
+        {
+            var preview = new TransformedBitmap(bitmap, new ScaleTransform
+            {
+                ScaleX = Math.Min(1.0, 86.0 / Math.Max(1, bitmap.PixelWidth)),
+                ScaleY = Math.Min(1.0, 52.0 / Math.Max(1, bitmap.PixelHeight))
+            });
+            preview.Freeze();
+            thumb = preview;
+        }
+        catch
+        {
+            // 缩略图生成失败不影响采集主流程
+        }
+
+        int number = RecentCaptures.Count + 1;
+        var info = new FileInfo(path);
+        var item = new CaptureThumbItem
+        {
+            FullPath = path,
+            Thumbnail = thumb,
+            Caption = $"{number} · {info.CreationTime.ToString("HH:mm:ss")}"
+        };
+
+        RecentCaptures.Insert(0, item);
+        while (RecentCaptures.Count > 40)
+            RecentCaptures.RemoveAt(RecentCaptures.Count - 1);
+
+        // 重新编号，保证序号连续
+        for (int i = 0; i < RecentCaptures.Count; i++)
+            RecentCaptures[i].Caption = $"{i + 1} · {new FileInfo(RecentCaptures[i].FullPath).CreationTime.ToString("HH:mm:ss")}";
+
+        CaptureCountTextBlock.Text = $"本次已采集 {RecentCaptures.Count} 张";
+        CaptureListCountTextBlock.Text = $"共 {RecentCaptures.Count} 条";
+    }
+}
+
+/// <summary>底部缩略图条中的一项。</summary>
+public sealed class CaptureThumbItem
+{
+    /// <summary>图片完整路径。</summary>
+    public string FullPath { get; set; } = "";
+
+    /// <summary>小尺寸预览图。</summary>
+    public ImageSource? Thumbnail { get; set; }
+
+    /// <summary>序号与时间戳文案。</summary>
+    public string Caption { get; set; } = "";
+}
