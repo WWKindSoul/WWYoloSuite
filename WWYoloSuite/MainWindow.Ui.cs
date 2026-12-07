@@ -166,22 +166,6 @@ public partial class MainWindow
                 if (pill.IsChecked != want)
                     pill.IsChecked = want;
             }
-
-            // 同步右侧页头标题 / 副标题（仅展示，不参与导航与业务状态）
-            if (HeaderTitleText != null && HeaderSubtitleText != null)
-            {
-                var (title, subtitle) = index switch
-                {
-                    0 => ("截图采集", "屏幕 / 窗口定时截图，自动归入数据集 images 目录"),
-                    1 => ("视频抽帧", "按间隔从视频抽取帧并可选自动标注"),
-                    2 => ("标注工作台", "文件列表 · 画布 · 标签面板三栏协同"),
-                    3 => ("训练", "数据 · 配置 · 训练 三子页签，底部固定主操作栏"),
-                    4 => ("验证", "加载模型进行推理验证，结果叠加在画布并输出日志"),
-                    _ => ("WWYoloSuite", string.Empty),
-                };
-                HeaderTitleText.Text = title;
-                HeaderSubtitleText.Text = subtitle;
-            }
         }
         finally
         {

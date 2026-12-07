@@ -223,84 +223,6 @@
 
         </Style>
 
-        <!-- 左侧主导航项：圆角浅蓝选中底 + 左侧 3px 指示条（替代原标题栏胶囊） -->
-
-        <Style x:Key="NavRailItemStyle" TargetType="RadioButton">
-
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-
-            <Setter Property="FontSize" Value="13" />
-
-            <Setter Property="Cursor" Value="Hand" />
-
-            <Setter Property="Height" Value="38" />
-
-            <Setter Property="Margin" Value="0,2" />
-
-            <Setter Property="Template">
-
-                <Setter.Value>
-
-                    <ControlTemplate TargetType="RadioButton">
-
-                        <Border x:Name="Root" Background="Transparent" CornerRadius="9"
-                                BorderThickness="1" BorderBrush="Transparent">
-
-                            <Grid>
-
-                                <Grid.ColumnDefinitions>
-
-                                    <ColumnDefinition Width="3" />
-
-                                    <ColumnDefinition Width="*" />
-
-                                </Grid.ColumnDefinitions>
-
-                                <Border x:Name="Indicator" Grid.Column="0" Width="3"
-                                        HorizontalAlignment="Left" Margin="0,9"
-                                        CornerRadius="0,3,3,0" Background="Transparent" />
-
-                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
-                                                  Margin="11,0" RecognizesAccessKey="True" />
-
-                            </Grid>
-
-                        </Border>
-
-                        <ControlTemplate.Triggers>
-
-                            <Trigger Property="IsMouseOver" Value="True">
-
-                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2Brush}" />
-
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-
-                            </Trigger>
-
-                            <Trigger Property="IsChecked" Value="True">
-
-                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Brand50Brush}" />
-
-                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Brand100Brush}" />
-
-                                <Setter TargetName="Indicator" Property="Background" Value="{StaticResource Brand500Brush}" />
-
-                                <Setter Property="Foreground" Value="{StaticResource Brand600Brush}" />
-
-                                <Setter Property="FontWeight" Value="SemiBold" />
-
-                            </Trigger>
-
-                        </ControlTemplate.Triggers>
-
-                    </ControlTemplate>
-
-                </Setter.Value>
-
-            </Setter>
-
-        </Style>
-
         <!-- 侧栏页签：选中时下方蓝色指示条 -->
 
         <Style x:Key="SideTabStyle" TargetType="RadioButton">
@@ -863,14 +785,6 @@
 
     <Grid Background="{StaticResource PageBackgroundBrush}">
 
-        <Grid.ColumnDefinitions>
-
-            <ColumnDefinition Width="216" />
-
-            <ColumnDefinition Width="*" />
-
-        </Grid.ColumnDefinitions>
-
         <Grid.RowDefinitions>
 
             <RowDefinition Height="Auto" />
@@ -883,20 +797,56 @@
 
         <!-- ==================== 顶部集成标题栏 ==================== -->
 
-        <ui:TitleBar Grid.Row="0" Grid.Column="1" Title="" Height="56">
+        <ui:TitleBar Grid.Row="0" Title="" Height="44">
 
             <ui:TitleBar.Header>
 
-                <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="4,0,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
 
-                    <TextBlock x:Name="HeaderTitleText" Text="截图采集" FontSize="15" FontWeight="Bold"
+                    <!-- 品牌 -->
 
-                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <Border Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
 
-                    <TextBlock x:Name="HeaderSubtitleText" Text="屏幕 / 窗口定时截图，自动归入数据集 images 目录"
+                        <Border.Background>
 
-                               FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" Margin="0,2,0,0"
-                               MaxWidth="620" TextTrimming="CharacterEllipsis" />
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+
+                                <GradientStop Color="#529FE3" Offset="0" />
+
+                                <GradientStop Color="#1F518C" Offset="1" />
+
+                            </LinearGradientBrush>
+
+                        </Border.Background>
+
+                        <TextBlock Text="W" Foreground="White" FontWeight="Bold" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                    </Border>
+
+                    <TextBlock Text="WWYoloSuite" FontSize="13" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" Margin="8,0,14,0" />
+
+                    <!-- 模块导航（x:Name / 事件 / Tag 保持不变，后台无需改动） -->
+
+                    <RadioButton x:Name="NavCaptureRadio" Content="截图采集" Style="{StaticResource NavTopPillStyle}"
+                                 IsChecked="True" Checked="NavRadio_Checked" Tag="0" />
+
+                    <RadioButton x:Name="NavVideoRadio" Content="视频抽帧" Style="{StaticResource NavTopPillStyle}"
+                                 Checked="NavRadio_Checked" Tag="1" />
+
+                    <RadioButton x:Name="NavAnnotationRadio" Content="标注" Style="{StaticResource NavTopPillStyle}"
+                                 Checked="NavRadio_Checked" Tag="2" />
+
+                    <RadioButton x:Name="NavTrainingRadio" Content="训练" Style="{StaticResource NavTopPillStyle}"
+                                 Checked="NavRadio_Checked" Tag="3" />
+
+                    <RadioButton x:Name="NavVerifyRadio" Content="验证" Style="{StaticResource NavTopPillStyle}"
+                                 Checked="NavRadio_Checked" Tag="4" />
+
+                    <Button x:Name="NavHelpButton" Content="帮助" Style="{StaticResource NavPillButtonStyle}"
+                            Click="NavHelp_Click" Margin="10,0,0,0" />
 
                 </StackPanel>
 
@@ -926,91 +876,9 @@
 
         </ui:TitleBar>
 
-        <!-- ==================== 左侧导航栏（216px） ==================== -->
-
-        <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="0"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
-
-            <DockPanel>
-
-                <!-- 品牌区 -->
-
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,14,12,10">
-
-                    <Border Width="26" Height="26" CornerRadius="7">
-
-                        <Border.Background>
-
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-
-                                <GradientStop Color="#529FE3" Offset="0" />
-
-                                <GradientStop Color="#1F518C" Offset="1" />
-
-                            </LinearGradientBrush>
-
-                        </Border.Background>
-
-                        <TextBlock Text="W" Foreground="White" FontWeight="Bold" FontSize="13"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-
-                    </Border>
-
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-
-                        <TextBlock Text="WWYoloSuite" FontSize="13" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-
-                        <TextBlock Text="YOLO 标注 · 训练 · 验证" FontSize="10"
-                                   Foreground="{StaticResource TextTertiaryBrush}" Margin="0,1,0,0" />
-
-                    </StackPanel>
-
-                </StackPanel>
-
-                <!-- 底部帮助 -->
-
-                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource BorderBrush}"
-                        BorderThickness="0,1,0,0" Margin="10,0,10,10" Padding="0,8,0,0">
-
-                    <Button x:Name="NavHelpButton" Content="帮助与快捷键" Style="{StaticResource NavPillButtonStyle}"
-                            Click="NavHelp_Click" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Left" Margin="0" />
-
-                </Border>
-
-                <!-- 导航项（x:Name / 事件 / Tag 与原标题栏胶囊保持一致，后台无需改动） -->
-
-                <StackPanel Margin="10,0,10,0">
-
-                    <TextBlock Text="工作区" FontSize="10" FontWeight="Bold"
-                               Foreground="{StaticResource TextTertiaryBrush}" Margin="10,6,0,6" />
-
-                    <RadioButton x:Name="NavCaptureRadio" Content="截图采集" Style="{StaticResource NavRailItemStyle}"
-                                 IsChecked="True" Checked="NavRadio_Checked" Tag="0" />
-
-                    <RadioButton x:Name="NavVideoRadio" Content="视频抽帧" Style="{StaticResource NavRailItemStyle}"
-                                 Checked="NavRadio_Checked" Tag="1" />
-
-                    <RadioButton x:Name="NavAnnotationRadio" Content="标注" Style="{StaticResource NavRailItemStyle}"
-                                 Checked="NavRadio_Checked" Tag="2" />
-
-                    <RadioButton x:Name="NavTrainingRadio" Content="训练" Style="{StaticResource NavRailItemStyle}"
-                                 Checked="NavRadio_Checked" Tag="3" />
-
-                    <RadioButton x:Name="NavVerifyRadio" Content="验证" Style="{StaticResource NavRailItemStyle}"
-                                 Checked="NavRadio_Checked" Tag="4" />
-
-                </StackPanel>
-
-            </DockPanel>
-
-        </Border>
-
         <!-- ==================== 主体页签 ==================== -->
 
-        <TabControl Grid.Row="1" Grid.Column="1" x:Name="MainTabControl" SelectionChanged="MainTabControl_SelectionChanged"
+        <TabControl Grid.Row="1" x:Name="MainTabControl" SelectionChanged="MainTabControl_SelectionChanged"
 
                     Background="Transparent" BorderThickness="0">
 
@@ -4467,7 +4335,7 @@
 
         <!-- ==================== 底部状态栏 ==================== -->
 
-        <Border Grid.Row="2" Grid.Column="1" Background="{StaticResource StatusBarBackgroundBrush}"
+        <Border Grid.Row="2" Background="{StaticResource StatusBarBackgroundBrush}"
 
                 BorderBrush="#E4E6EA" BorderThickness="0,1,0,0" Height="32">
 
