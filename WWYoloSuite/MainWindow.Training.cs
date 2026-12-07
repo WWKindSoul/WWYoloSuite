@@ -261,17 +261,20 @@ public partial class MainWindow
     }
 
     /// <summary>点击「停止训练」：确认后终止训练进程树。</summary>
-    private void StopTraining_Click(object sender, RoutedEventArgs e)
+    private async void StopTraining_Click(object sender, RoutedEventArgs e)
     {
         if (!_trainingInProgress) return;
 
-        var result = MessageBox.Show(
+        bool confirmed = await Feedback.ConfirmAsync(
+            "停止训练",
             "确定要停止当前训练吗？\n已完成 epoch 的权重会保留在输出目录，但当前 epoch 可能尚未保存。",
-            "停止训练", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (result != MessageBoxResult.Yes) return;
+            primaryText: "停止训练", secondaryText: "取消", danger: true);
+        if (!confirmed) return;
 
         StopTraining(userInitiated: true);
         AppendLog("用户已停止训练，训练进程已终止。");
+        Feedback.ShowSnackbar("训练已停止", "已完成 epoch 的权重保留在输出目录。",
+            Wpf.Ui.Controls.ControlAppearance.Caution, 4);
     }
 
     /// <summary>

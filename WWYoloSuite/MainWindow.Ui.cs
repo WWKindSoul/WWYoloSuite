@@ -20,6 +20,12 @@ public partial class MainWindow
     /// <summary>底部缩略图条的数据源（最近采集的图片）。</summary>
     public ObservableCollection<CaptureThumbItem> RecentCaptures { get; } = new();
 
+    private FeedbackService? _feedback;
+
+    /// <summary>统一操作反馈服务（Snackbar / ContentDialog）；懒加载，依赖 XAML 中的宿主控件。</summary>
+    internal FeedbackService Feedback =>
+        _feedback ??= new FeedbackService(this, SnackbarPresenter, ContentDialogHost);
+
     /// <summary>文件列表当前是否按「全部」显示。</summary>
     private const string FilterAll = "全部";
     private const string FilterUnlabeled = "未标注";

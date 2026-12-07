@@ -962,7 +962,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         if (!int.TryParse(IntervalTextBox.Text.Trim(), out int seconds) || seconds < 1)
         {
-            MessageBox.Show("请输入大于 0 的间隔秒数", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            Feedback.ShowSnackbar("间隔无效", "请输入大于 0 的间隔秒数。",
+                Wpf.Ui.Controls.ControlAppearance.Caution, 3);
             return;
         }
 

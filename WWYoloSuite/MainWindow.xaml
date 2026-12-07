@@ -4465,6 +4465,14 @@
 
         </Border>
 
+        <!-- B2 全局反馈宿主：右下角轻提示（Snackbar） -->
+        <ui:SnackbarPresenter x:Name="SnackbarPresenter" Grid.Row="0" Grid.RowSpan="3"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                              Margin="0,0,16,44" />
+
+        <!-- B2 模态对话框宿主（ContentDialog，覆盖整个窗口） -->
+        <ui:ContentDialogHost x:Name="ContentDialogHost" Grid.Row="0" Grid.RowSpan="3" />
+
     </Grid>
 
 </ui:FluentWindow>
