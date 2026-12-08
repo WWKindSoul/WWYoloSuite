@@ -388,14 +388,34 @@ public partial class MainWindow
             return;
         }
 
-        AutoLabelModelItem item = items[0];
+        // 多个模型时优先选 ONNX 修改时间最新的（通常是最近一次训练导出）；
+        // 时间缺失或读取失败时按显示名稳定排序兜底。
+        AutoLabelModelItem item = items
+            .OrderByDescending(i => GetAutoLabelModelTimeUtc(i.Path))
+            .ThenBy(i => i.Display, StringComparer.OrdinalIgnoreCase)
+            .First();
         ApplyAutoLabelModelSelection(item);
 
-        AppendLog($"打开目录已自动加载自动标注模型：{item.Display}\n" +
+        AppendLog($"打开目录已自动加载最新自动标注模型（最新优先）：{item.Display}\n" +
                   $"模型：{item.Path}" +
                   (item.Conf.HasValue ? $"｜置信度 {item.Conf.Value:0.##}" : "") +
                   (item.Iou.HasValue ? $"｜交并比 {item.Iou.Value:0.##}" : "") +
                   (item.Classes != null && item.Classes.Count > 0 ? $"｜类别 {item.Classes.Count} 个" : ""));
+    }
+
+    /// <summary>取模型 ONNX 文件的最后修改时间（UTC）；路径为空、文件不存在或读取失败时返回 DateTime.MinValue。</summary>
+    private static DateTime GetAutoLabelModelTimeUtc(string? modelPath)
+    {
+        try
+        {
+            return !string.IsNullOrWhiteSpace(modelPath) && File.Exists(modelPath)
+                ? File.GetLastWriteTimeUtc(modelPath)
+                : DateTime.MinValue;
+        }
+        catch
+        {
+            return DateTime.MinValue;
+        }
     }
 
     /// <summary>清空自动标注模型选择，工具条按钮恢复为「选择模型」。</summary>
