@@ -3824,11 +3824,13 @@
 
                     <Grid x:Name="TrainPageButtons" Visibility="Collapsed">
 
-                        <Button x:Name="OpenTrainDirButton" Content="打开目录" HorizontalAlignment="Left"
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"><Button x:Name="OpenTrainDirButton" Content="打开目录" HorizontalAlignment="Left"
 
                                 MinWidth="80" Padding="10,5" Style="{StaticResource GhostButtonStyle}"
 
                                 Click="OpenTrainDir_Click" />
+                            <Button x:Name="OpenTrainingEvalButton" Content="训练曲线/评估" MinWidth="96" Padding="10,5" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="OpenTrainingEval_Click" />
+                        </StackPanel>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
 

@@ -1,0 +1,112 @@
+<Window x:Class="WWYoloSuite.TrainingEvalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WWYoloSuite.Controls"
+        Title="训练评估" Height="780" Width="1020"
+        MinWidth="880" MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource AppBackgroundBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部：标题 / 路径 / 操作 -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="训练评估" FontSize="17" FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock x:Name="RunDirTextBlock" Margin="0,4,0,0" FontSize="11"
+                           Foreground="{StaticResource TextTertiaryBrush}"
+                           FontFamily="{StaticResource MonoFontFamily}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SelectCsvButton" Content="选择 results.csv"
+                        Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                        Click="SelectCsv_Click" />
+                <Button x:Name="OpenDirButton" Content="打开输出目录"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Click="OpenDir_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 摘要卡片 -->
+        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
+            <UniformGrid Columns="4">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="训练轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryEpochsText" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="最佳 mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryBestMap50Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="最佳 mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryBestMap5095Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="最佳 mAP50 轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryBestEpochText" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                </StackPanel>
+            </UniformGrid>
+        </Border>
+
+        <!-- 图表区 -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="8,6,10,6" Margin="0,0,0,10">
+                <controls:LineChartControl x:Name="LossChart" Title="训练损失（train loss）"
+                                           YAxisTitle="loss" XAxisTitle="Epoch" />
+            </Border>
+
+            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="8,6,10,6">
+                <controls:LineChartControl x:Name="MapChart" Title="验证指标（mAP / Precision / Recall）"
+                                           YAxisTitle="指标" XAxisTitle="Epoch" YMin="0" YMax="1" />
+            </Border>
+
+            <!-- 空状态覆盖层 -->
+            <Border x:Name="EmptyStatePanel" Grid.RowSpan="2" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="10" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                    <TextBlock x:Name="EmptyStateTitle" Text="未找到训练曲线数据"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyStateHint"
+                               Text="训练完成后会在 detect\&lt;名称&gt;\results.csv 生成曲线；也可点右上角「选择 results.csv」手动加载。"
+                               FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"
+                               TextWrapping="Wrap" MaxWidth="540" TextAlignment="Center" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 底部 -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="关闭" Style="{StaticResource GhostButtonStyle}" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>
