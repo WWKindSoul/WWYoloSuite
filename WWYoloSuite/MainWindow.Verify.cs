@@ -135,14 +135,26 @@ public partial class MainWindow
     /// <summary>worker 的 stdout/stderr 日志缓冲（避免每行都刷 UI）。</summary>
     private readonly List<string> _verifyPendingLogs = new();
 
+    /// <summary>参数滑块调整日志防抖计时器（停手后合并输出一次）。</summary>
+    private DispatcherTimer? _verifyParamLogTimer;
+    private bool _suppressVerifyParamLog;
+    private double _lastLoggedConf = 0.25;
+    private double _lastLoggedIou = 0.45;
+    private string? _lastLoggedFps = "10";
+
     // ---------------- 初始化 ----------------
 
     /// <summary>初始化验证页控件（构造时调用一次）。</summary>
     private void InitVerifyControls()
     {
+        _suppressVerifyParamLog = true;
         VerifyConfidenceSlider.Value = 0.25;
         VerifyIouSlider.Value = 0.45;
         VerifyFpsTextBox.Text = "10";
+        _lastLoggedConf = 0.25;
+        _lastLoggedIou = 0.45;
+        _lastLoggedFps = "10";
+        _suppressVerifyParamLog = false;
         UpdateVerifyConfidenceText();
         UpdateVerifyIouText();
         UpdateVerifyTargetDisplay();
@@ -226,10 +238,77 @@ public partial class MainWindow
     }
 
     private void VerifyConfidenceSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        => UpdateVerifyConfidenceText();
+    {
+        UpdateVerifyConfidenceText();
+        ScheduleVerifyParamLog();
+    }
 
     private void VerifyIouSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        => UpdateVerifyIouText();
+    {
+        UpdateVerifyIouText();
+        ScheduleVerifyParamLog();
+    }
+
+    /// <summary>滑块拖动过程中高频触发，停手 350ms 后合并输出一次参数变更日志。</summary>
+    private void ScheduleVerifyParamLog()
+    {
+        if (_suppressVerifyParamLog || !IsLoaded) return;
+        if (_verifyParamLogTimer == null)
+        {
+            _verifyParamLogTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            _verifyParamLogTimer.Tick += (s, e) => FlushVerifyParamLog();
+        }
+        _verifyParamLogTimer.Stop();
+        _verifyParamLogTimer.Start();
+    }
+
+    private void FlushVerifyParamLog()
+    {
+        _verifyParamLogTimer?.Stop();
+        if (VerifyConfidenceSlider == null || VerifyIouSlider == null) return;
+
+        var parts = new List<string>();
+        double conf = VerifyConfidenceSlider.Value;
+        if (Math.Abs(conf - _lastLoggedConf) > 0.001)
+        {
+            parts.Add($"置信度 {conf:0.00}");
+            _lastLoggedConf = conf;
+        }
+        double iou = VerifyIouSlider.Value;
+        if (Math.Abs(iou - _lastLoggedIou) > 0.001)
+        {
+            parts.Add($"IoU 阈值 {iou:0.00}");
+            _lastLoggedIou = iou;
+        }
+        if (parts.Count > 0)
+            AppendVerifyLog("参数调整：" + string.Join("｜", parts));
+    }
+
+    /// <summary>帧率输入框失焦或回车时提交并记录（仅在合法且变化时）。</summary>
+    private void VerifyFpsTextBox_Commit(object sender, RoutedEventArgs e) => CommitVerifyFps();
+
+    private void VerifyFpsTextBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            CommitVerifyFps();
+            e.Handled = true;
+        }
+    }
+
+    private void CommitVerifyFps()
+    {
+        if (VerifyFpsTextBox == null) return;
+        string raw = VerifyFpsTextBox.Text.Trim();
+        if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double fps) || fps <= 0)
+            return;
+        int rounded = (int)Math.Round(fps);
+        if (rounded < 1 || rounded > 60) return;
+        string normalized = rounded.ToString(CultureInfo.InvariantCulture);
+        if (string.Equals(normalized, _lastLoggedFps, StringComparison.Ordinal)) return;
+        _lastLoggedFps = normalized;
+        AppendVerifyLog($"帧率调整为 {normalized} fps");
+    }
 
     // ---------------- 窗口绑定 ----------------
 
@@ -421,10 +500,18 @@ public partial class MainWindow
         if (string.Equals(_verifyConfigAppliedTo, item.Path, StringComparison.OrdinalIgnoreCase))
             return;
 
+        _suppressVerifyParamLog = true;
         if (item.Conf.HasValue)
+        {
             VerifyConfidenceSlider.Value = item.Conf.Value;
+            _lastLoggedConf = item.Conf.Value;
+        }
         if (item.Iou.HasValue)
+        {
             VerifyIouSlider.Value = item.Iou.Value;
+            _lastLoggedIou = item.Iou.Value;
+        }
+        _suppressVerifyParamLog = false;
         _verifyConfigAppliedTo = item.Path;
 
         if (item.Conf.HasValue || item.Iou.HasValue)

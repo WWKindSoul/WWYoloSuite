@@ -4236,7 +4236,11 @@
 
                                     <TextBox Grid.Column="1" x:Name="VerifyFpsTextBox" Text="10"
 
-                                             Width="70" HorizontalAlignment="Left" TextAlignment="Center" />
+                                             Width="70" HorizontalAlignment="Left" TextAlignment="Center"
+
+                                             LostFocus="VerifyFpsTextBox_Commit"
+
+                                             KeyDown="VerifyFpsTextBox_KeyDown" />
 
                                     <TextBlock Grid.Column="2" Text="fps（1–60）" VerticalAlignment="Center"
 
