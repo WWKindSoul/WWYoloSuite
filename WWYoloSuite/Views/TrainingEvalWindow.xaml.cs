@@ -1,8 +1,12 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using WWYoloSuite.Controls;
 using WWYoloSuite.Models;
@@ -11,19 +15,25 @@ using WWYoloSuite.Services;
 namespace WWYoloSuite;
 
 /// <summary>
-/// 训练评估窗口（M2.1）：解析 results.csv，展示训练损失与 mAP/P/R 曲线及最佳指标摘要。
-/// 混淆矩阵、逐类指标、错例与负样本在 M2.2/M2.4/M2.5 扩展到本窗口。
+/// 训练评估窗口（M2.1 曲线 + M2.2 离线验证）：
+/// 解析 results.csv 展示损失/mAP 曲线与最佳摘要；在「验证评估」页用 best.pt 跑 model.val，
+/// 展示整体/逐类指标与混淆矩阵。错例与负样本在 M2.4/M2.5 扩展。
 /// </summary>
 public partial class TrainingEvalWindow : Window
 {
     private string? _runDir;
     private string? _csvPath;
+    private string? _dataYamlPath;
+    private CancellationTokenSource? _evalCts;
+    private bool _evalRunning;
 
     public TrainingEvalWindow(string? runDir)
     {
         InitializeComponent();
         _runDir = runDir;
+        ClassDataGrid.ItemsSource = new List<ClassMetricRow>();
         LoadRun(runDir);
+        TryLoadExistingEval();
     }
 
     private void LoadRun(string? runDir)
@@ -152,7 +162,158 @@ public partial class TrainingEvalWindow : Window
         }
     }
 
+    // ===================== M2.2 离线验证 =====================
+
+    private void TryLoadExistingEval()
+    {
+        if (string.IsNullOrWhiteSpace(_runDir)) return;
+        TrainingEvalResult? cached = TrainingEvaluator.LoadExistingResult(_runDir);
+        if (cached is { Ok: true })
+            ApplyEvalResult(cached, fromCache: true);
+    }
+
+    private async void RunEval_Click(object sender, RoutedEventArgs e)
+    {
+        if (_evalRunning) return;
+
+        if (string.IsNullOrWhiteSpace(_runDir) || !Directory.Exists(_runDir))
+        {
+            MessageBox.Show(this, "请先选择有效的训练 results.csv，以确定训练输出目录。", "运行验证",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _evalRunning = true;
+        RunEvalButton.IsEnabled = false;
+        CancelEvalButton.Visibility = Visibility.Visible;
+        EvalStatusText.Text = "正在启动验证…";
+        EvalLogBox.Clear();
+        _evalCts = new CancellationTokenSource();
+        var progress = new Progress<string>(AppendEvalLog);
+
+        try
+        {
+            TrainingEvalResult result = await TrainingEvaluator.RunAsync(
+                _runDir, null, _dataYamlPath, progress, _evalCts.Token);
+
+            if (!_evalCts.IsCancellationRequested)
+                ApplyEvalResult(result, fromCache: false);
+        }
+        catch (Exception ex)
+        {
+            AppendEvalLog("验证异常：" + ex.Message);
+            EvalStatusText.Text = "验证异常：" + ex.Message;
+        }
+        finally
+        {
+            _evalRunning = false;
+            if (IsLoaded)
+            {
+                RunEvalButton.IsEnabled = true;
+                CancelEvalButton.Visibility = Visibility.Collapsed;
+                if (_evalCts?.IsCancellationRequested == true)
+                    EvalStatusText.Text = "已取消验证。";
+            }
+            _evalCts?.Dispose();
+            _evalCts = null;
+        }
+    }
+
+    private void CancelEval_Click(object sender, RoutedEventArgs e)
+    {
+        if (_evalRunning && _evalCts != null)
+        {
+            _evalCts.Cancel();
+            EvalStatusText.Text = "正在取消…";
+        }
+    }
+
+    private void SelectData_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选择验证数据集 data.yaml",
+            Filter = "YAML 文件 (*.yaml;*.yml)|*.yaml;*.yml|所有文件 (*.*)|*.*",
+            CheckFileExists = true,
+        };
+        if (!string.IsNullOrWhiteSpace(_runDir) && Directory.Exists(_runDir))
+            dlg.InitialDirectory = Path.Combine(_runDir, "dataset");
+
+        if (dlg.ShowDialog(this) == true)
+        {
+            _dataYamlPath = dlg.FileName;
+            EvalStatusText.Text = "已指定 data.yaml：" + dlg.FileName;
+        }
+    }
+
+    private void ApplyEvalResult(TrainingEvalResult result, bool fromCache)
+    {
+        if (!result.Ok)
+        {
+            if (!fromCache)
+            {
+                EvalStatusText.Text = "验证失败";
+                if (!string.IsNullOrWhiteSpace(result.Error))
+                    AppendEvalLog(result.Error);
+                MessageBox.Show(this, result.Error ?? "验证失败。", "离线验证",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
+        }
+
+        EvalPrecisionText.Text = FormatMetric(result.Precision);
+        EvalRecallText.Text = FormatMetric(result.Recall);
+        EvalMap50Text.Text = FormatMetric(result.Map50);
+        EvalMap5095Text.Text = FormatMetric(result.Map5095);
+        ClassDataGrid.ItemsSource = result.Classes;
+
+        if (!string.IsNullOrWhiteSpace(result.ConfusionMatrixPath) && File.Exists(result.ConfusionMatrixPath))
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(result.ConfusionMatrixPath, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                ConfusionImage.Source = bmp;
+                ConfusionImage.Visibility = Visibility.Visible;
+                ConfusionPlaceholder.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex)
+            {
+                AppendEvalLog("混淆矩阵加载失败：" + ex.Message);
+            }
+        }
+
+        EvalStatusText.Text = fromCache
+            ? "已加载上次验证结果（可重新运行）"
+            : $"验证完成 · mAP50 {FormatMetric(result.Map50)} · mAP50-95 {FormatMetric(result.Map5095)}";
+    }
+
+    private void AppendEvalLog(string? line)
+    {
+        if (string.IsNullOrEmpty(line)) return;
+        // 剥离 ultralytics 进度条/颜色的 ANSI 转义序列与残留回车，避免日志框出现 [K[34m 等乱码
+        line = System.Text.RegularExpressions.Regex.Replace(line, @"\x1b\[[0-9;?]*[ -/]*[@-~]", string.Empty);
+        line = line.Replace('\r', ' ');
+        EvalLogBox.AppendText(line + Environment.NewLine);
+        EvalLogBox.ScrollToEnd();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        try { _evalCts?.Cancel(); } catch { }
+        base.OnClosing(e);
+    }
+
     private static string FormatPercent(double? value)
+        => value.HasValue
+            ? (value.Value * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%"
+            : "—";
+
+    private static string FormatMetric(double? value)
         => value.HasValue
             ? (value.Value * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%"
             : "—";

@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WWYoloSuite.Controls"
-        Title="训练评估" Height="780" Width="1020"
-        MinWidth="880" MinHeight="620"
+        Title="训练评估" Height="840" Width="1120"
+        MinWidth="960" MinHeight="680"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource AppBackgroundBrush}"
         FontFamily="{StaticResource AppFontFamily}">
@@ -39,7 +39,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- 摘要卡片 -->
+        <!-- 摘要卡片（训练曲线最佳指标） -->
         <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
@@ -67,42 +67,224 @@
             </UniformGrid>
         </Border>
 
-        <!-- 图表区 -->
-        <Grid Grid.Row="2">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!-- 选项卡：训练曲线 / 验证评估 -->
+        <TabControl Grid.Row="2" x:Name="EvalTabs" Background="Transparent" BorderThickness="0" Margin="0,2,0,0">
 
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    CornerRadius="10" Padding="8,6,10,6" Margin="0,0,0,10">
-                <controls:LineChartControl x:Name="LossChart" Title="训练损失（train loss）"
-                                           YAxisTitle="loss" XAxisTitle="Epoch" />
-            </Border>
+            <!-- ========== 训练曲线 ========== -->
+            <TabItem Header="训练曲线">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    CornerRadius="10" Padding="8,6,10,6">
-                <controls:LineChartControl x:Name="MapChart" Title="验证指标（mAP / Precision / Recall）"
-                                           YAxisTitle="指标" XAxisTitle="Epoch" YMin="0" YMax="1" />
-            </Border>
+                    <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="8,6,10,6" Margin="0,0,0,10">
+                        <controls:LineChartControl x:Name="LossChart" Title="训练损失（train loss）"
+                                                   YAxisTitle="loss" XAxisTitle="Epoch" />
+                    </Border>
 
-            <!-- 空状态覆盖层 -->
-            <Border x:Name="EmptyStatePanel" Grid.RowSpan="2" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    CornerRadius="10" Visibility="Collapsed">
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
-                    <TextBlock x:Name="EmptyStateTitle" Text="未找到训练曲线数据"
-                               FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
-                    <TextBlock x:Name="EmptyStateHint"
-                               Text="训练完成后会在 detect\&lt;名称&gt;\results.csv 生成曲线；也可点右上角「选择 results.csv」手动加载。"
-                               FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"
-                               TextWrapping="Wrap" MaxWidth="540" TextAlignment="Center" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-        </Grid>
+                    <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="8,6,10,6">
+                        <controls:LineChartControl x:Name="MapChart" Title="验证指标（mAP / Precision / Recall）"
+                                                   YAxisTitle="指标" XAxisTitle="Epoch" YMin="0" YMax="1" />
+                    </Border>
+
+                    <!-- 空状态覆盖层 -->
+                    <Border x:Name="EmptyStatePanel" Grid.RowSpan="2" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Visibility="Collapsed">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                            <TextBlock x:Name="EmptyStateTitle" Text="未找到训练曲线数据"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="EmptyStateHint"
+                                       Text="训练完成后会在 detect\&lt;名称&gt;\results.csv 生成曲线；也可点右上角「选择 results.csv」手动加载。"
+                                       FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"
+                                       TextWrapping="Wrap" MaxWidth="540" TextAlignment="Center" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ========== 验证评估（M2.2） ========== -->
+            <TabItem Header="验证评估">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 操作行 -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="RunEvalButton" Content="运行验证（best.pt）"
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                                    Click="RunEval_Click" />
+                            <Button x:Name="CancelEvalButton" Content="取消"
+                                    Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                                    Visibility="Collapsed" Click="CancelEval_Click" />
+                            <Button x:Name="SelectDataButton" Content="选择 data.yaml"
+                                    Style="{StaticResource GhostButtonStyle}"
+                                    Click="SelectData_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="EvalStatusText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxWidth="430" Text="尚未运行验证" />
+                    </Grid>
+
+                    <!-- 验证整体指标卡 -->
+                    <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="14,10" Margin="0,0,0,10">
+                        <UniformGrid Columns="4">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="验证 Precision" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                <TextBlock x:Name="EvalPrecisionText" Text="—" FontSize="20" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="验证 Recall" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                <TextBlock x:Name="EvalRecallText" Text="—" FontSize="20" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="验证 mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                <TextBlock x:Name="EvalMap50Text" Text="—" FontSize="20" FontWeight="SemiBold"
+                                           Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="验证 mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                <TextBlock x:Name="EvalMap5095Text" Text="—" FontSize="20" FontWeight="SemiBold"
+                                           Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- 混淆矩阵 + 逐类指标 -->
+                    <Grid Grid.Row="2" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="380" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="10" Margin="0,0,10,0">
+                            <Grid>
+                                <Image x:Name="ConfusionImage" Stretch="Uniform" Visibility="Collapsed" />
+                                <StackPanel x:Name="ConfusionPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="混淆矩阵" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="运行验证后，在此显示 best.pt 在验证集上的混淆矩阵"
+                                               FontSize="11" Foreground="{StaticResource TextTertiaryBrush}"
+                                               TextWrapping="Wrap" MaxWidth="300" TextAlignment="Center" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="8">
+                            <DataGrid x:Name="ClassDataGrid" AutoGenerateColumns="False"
+                                      IsReadOnly="True" HeadersVisibility="Column"
+                                      GridLinesVisibility="All" HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                      VerticalGridLinesBrush="{StaticResource BorderBrush}" BorderThickness="0"
+                                      Background="White" RowBackground="{StaticResource Surface2Brush}"
+                                      AlternatingRowBackground="White" AlternationCount="2"
+                                      CanUserResizeRows="False" CanUserSortColumns="False"
+                                      FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                      RowHeaderWidth="0">
+                                <DataGrid.ColumnHeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="Padding" Value="6,8" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                    </Style>
+                                </DataGrid.ColumnHeaderStyle>
+                                <DataGrid.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0" />
+                                        <Setter Property="Padding" Value="6,4" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    </Style>
+                                </DataGrid.CellStyle>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="类别" Binding="{Binding Name}" Width="1.4*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Precision" Binding="{Binding Precision, StringFormat=0.000, TargetNullValue=—}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Recall" Binding="{Binding Recall, StringFormat=0.000, TargetNullValue=—}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="mAP50" Binding="{Binding Map50, StringFormat=0.000, TargetNullValue=—}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="mAP50-95" Binding="{Binding Map5095, StringFormat=0.000, TargetNullValue=—}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </Grid>
+
+                    <!-- 验证日志 -->
+                    <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="8" Height="132">
+                        <TextBox x:Name="EvalLogBox" IsReadOnly="True" AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="{StaticResource MonoFontFamily}" FontSize="11"
+                                 Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextSecondaryBrush}"
+                                 BorderThickness="0" TextWrapping="NoWrap" VerticalContentAlignment="Top" />
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
 
         <!-- 底部 -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
