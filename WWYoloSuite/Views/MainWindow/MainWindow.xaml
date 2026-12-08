@@ -2107,6 +2107,11 @@
 
                                 </ComboBox>
 
+                                <Button x:Name="DatasetHealthButton" Content="数据体检" Height="26" Margin="0,6,0,0"
+                                        Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                        Click="OpenDatasetHealth_Click"
+                                        ToolTip="只读扫描空标注、孤儿标注、标注越界、重复图片与类别不平衡" />
+
                             </StackPanel>
 
                             <!-- 文件列表 -->
