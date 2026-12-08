@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Microsoft.Win32;
 
 namespace WWYoloSuite;
 
@@ -14,6 +15,8 @@ public partial class MainWindow
         string? runDir = ResolveTrainingRunDir();
         var dlg = new TrainingEvalWindow(runDir) { Owner = this };
         dlg.OpenInAnnotationRequested = OpenImageInAnnotation;
+        dlg.ImportNegativeSamplesRequested = ImportNegativeSamples;
+        dlg.UndoNegativeSamplesRequested = UndoNegativeSamples;
         dlg.ShowDialog();
     }
 
@@ -75,5 +78,72 @@ public partial class MainWindow
             dir = Path.GetDirectoryName(dir);
         }
         return Path.GetDirectoryName(imagePath) ?? "";
+    }
+
+    // ===================== M2.5 负样本导入 / 撤销桥接 =====================
+
+    public NegativeImportOutcome ImportNegativeSamples(List<NegativeImageCase> cases)
+    {
+        if (cases == null || cases.Count == 0)
+            return new NegativeImportOutcome { Success = false, Error = "没有选择要导入的误报图片。" };
+
+        string? workspace = ResolveNegativeWorkspace();
+        if (string.IsNullOrEmpty(workspace))
+            return new NegativeImportOutcome { Success = false, Error = "未选择目标标注工作区。" };
+
+        var paths = cases
+            .Select(c => c.ImagePath)
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .ToList();
+        var meta = new Dictionary<string, NegativeImageCase>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in cases)
+        {
+            if (!string.IsNullOrEmpty(c.ImagePath))
+                meta[c.ImagePath] = c;
+        }
+
+        NegativeImportOutcome outcome = NegativeSampleImporter.Import(paths, workspace, _trainRunDir, meta);
+
+        if (outcome.Success && string.Equals(workspace, _datasetRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            try { LoadFileTree(); } catch { /* 列表刷新失败不影响导入结果 */ }
+            StatusTextBlock.Text = outcome.Message;
+        }
+        return outcome;
+    }
+
+    public NegativeImportOutcome UndoNegativeSamples()
+    {
+        string? workspace = ResolveNegativeWorkspace();
+        if (string.IsNullOrEmpty(workspace))
+            return new NegativeImportOutcome { Success = false, Error = "未选择标注工作区。" };
+
+        NegativeImportOutcome outcome = NegativeSampleImporter.Undo(workspace);
+
+        if (outcome.Success && string.Equals(workspace, _datasetRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            try { LoadFileTree(); } catch { }
+            StatusTextBlock.Text = outcome.Message;
+        }
+        return outcome;
+    }
+
+    /// <summary>
+    /// 负样本导入 / 撤销的目标工作区：优先标注页当前工作区（_datasetRoot）；
+    /// 若尚未打开目录，则弹窗让用户选择一个数据集目录（含 images / labels）。
+    /// </summary>
+    private string? ResolveNegativeWorkspace()
+    {
+        if (!string.IsNullOrWhiteSpace(_datasetRoot) && Directory.Exists(_datasetRoot))
+            return _datasetRoot;
+
+        var dlg = new OpenFolderDialog
+        {
+            Title = "选择负样本入库的标注工作区根目录（含 images、labels 文件夹）",
+        };
+        if (dlg.ShowDialog() != true) return null;
+
+        string root = LabelmeIO.ResolveRoot(dlg.FolderName);
+        return Directory.Exists(root) ? root : null;
     }
 }

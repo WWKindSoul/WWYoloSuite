@@ -30,8 +30,20 @@ public partial class TrainingEvalWindow : Window
     private bool _evalRunning;
     private List<TrainingErrorCase> _errors = new();
 
+    // M2.5 负样本测试
+    private List<NegativeImageCase> _negativeCases = new();
+    private CancellationTokenSource? _negativeCts;
+    private bool _negativeRunning;
+    private string? _negativeSourceDir;
+
     /// <summary>点击错例「在标注页打开」时由主窗注入：跳转到标注页并选中图片。</summary>
     public Action<string>? OpenInAnnotationRequested { get; set; }
+
+    /// <summary>M2.5：把选中的误报图片导入标注工作区为负样本（由主窗执行复制/写空标注/刷新文件树）。</summary>
+    public Func<List<NegativeImageCase>, NegativeImportOutcome>? ImportNegativeSamplesRequested { get; set; }
+
+    /// <summary>M2.5：撤销最近的负样本导入（由主窗执行删除与刷新）。</summary>
+    public Func<NegativeImportOutcome>? UndoNegativeSamplesRequested { get; set; }
 
     public TrainingEvalWindow(string? runDir)
     {
@@ -42,6 +54,7 @@ public partial class TrainingEvalWindow : Window
         TryLoadExistingEval();
         TryLoadExistingReport();
         TryLoadExistingErrors();
+        TryLoadExistingNegative();
     }
 
     private void LoadRun(string? runDir)
@@ -473,9 +486,210 @@ public partial class TrainingEvalWindow : Window
         }
     }
 
+    // ===================== M2.5 负样本测试 =====================
+
+    private void TryLoadExistingNegative()
+    {
+        if (string.IsNullOrWhiteSpace(_runDir)) return;
+        NegativeTestResult? cached = NegativeSampleTester.LoadExistingResult(_runDir);
+        ApplyNegativeResult(cached);
+    }
+
+    private void ApplyNegativeResult(NegativeTestResult? result)
+    {
+        _negativeCases = result?.Images ?? new List<NegativeImageCase>();
+        LoadNegativeThumbnails(_negativeCases);
+        NegativeDataGrid.ItemsSource = _negativeCases;
+        NegativeEmptyPanel.Visibility = _negativeCases.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (result == null || !result.Ok)
+        {
+            NegativeStatusText.Text = "选择无目标图片目录后运行误报测试";
+            return;
+        }
+
+        NegativeStatusText.Text =
+            $"测试 {result.TotalImages} 张 · {result.Images.Count} 张有误报 · 共 {result.TotalFalsePositives} 个误报框 · 阈值 {result.Conf:0.00}";
+        if (!string.IsNullOrWhiteSpace(result.SourceDir))
+            NegativeDirText.Text = result.SourceDir;
+    }
+
+    private void LoadNegativeThumbnails(List<NegativeImageCase> cases)
+    {
+        var cache = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in cases)
+        {
+            if (string.IsNullOrEmpty(c.ImagePath)) continue;
+            if (!cache.TryGetValue(c.ImagePath, out var thumb))
+            {
+                thumb = TryLoadThumbnail(c.ImagePath);
+                cache[c.ImagePath] = thumb;
+            }
+            c.Thumbnail = thumb;
+        }
+    }
+
+    private void SelectNegativeDir_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog
+        {
+            Title = "选择【无目标图片】所在文件夹（纯背景 / 空场景截图，勿选训练 run 目录）",
+        };
+        if (!string.IsNullOrWhiteSpace(_negativeSourceDir) && Directory.Exists(_negativeSourceDir))
+            dlg.InitialDirectory = _negativeSourceDir;
+
+        if (dlg.ShowDialog(this) == true)
+        {
+            _negativeSourceDir = dlg.FolderName;
+            NegativeDirText.Text = _negativeSourceDir;
+        }
+    }
+
+    private async void RunNegative_Click(object sender, RoutedEventArgs e)
+    {
+        if (_negativeRunning) return;
+
+        if (string.IsNullOrWhiteSpace(_runDir) || !Directory.Exists(_runDir))
+        {
+            MessageBox.Show(this, "请先选择有效的训练 results.csv，以确定训练输出目录（best.pt）。", "负样本测试",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_negativeSourceDir) || !Directory.Exists(_negativeSourceDir))
+        {
+            MessageBox.Show(this, "请先选择一个确认无目标的图片目录。", "负样本测试",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (!double.TryParse(NegativeConfTextBox.Text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double conf))
+            conf = 0.25;
+        conf = Math.Clamp(conf, 0.01, 0.99);
+
+        _negativeRunning = true;
+        RunNegativeButton.IsEnabled = false;
+        CancelNegativeButton.Visibility = Visibility.Visible;
+        NegativeStatusText.Text = "正在启动误报测试…";
+        _negativeCts = new CancellationTokenSource();
+        var progress = new Progress<string>(line => NegativeStatusText.Text = line);
+
+        try
+        {
+            NegativeTestResult result = await NegativeSampleTester.RunAsync(
+                _runDir, null, _negativeSourceDir, conf, progress, _negativeCts.Token);
+
+            if (!_negativeCts.IsCancellationRequested)
+                ApplyNegativeResult(result);
+            else
+                NegativeStatusText.Text = "已取消误报测试。";
+        }
+        catch (Exception ex)
+        {
+            NegativeStatusText.Text = "误报测试异常：" + ex.Message;
+        }
+        finally
+        {
+            _negativeRunning = false;
+            if (IsLoaded)
+            {
+                RunNegativeButton.IsEnabled = true;
+                CancelNegativeButton.Visibility = Visibility.Collapsed;
+            }
+            _negativeCts?.Dispose();
+            _negativeCts = null;
+        }
+    }
+
+    private void CancelNegative_Click(object sender, RoutedEventArgs e)
+    {
+        if (_negativeRunning && _negativeCts != null)
+        {
+            _negativeCts.Cancel();
+            NegativeStatusText.Text = "正在取消…";
+        }
+    }
+
+    private void ImportNegative_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = NegativeDataGrid.SelectedItems?
+            .Cast<NegativeImageCase>()
+            .Where(c => !string.IsNullOrEmpty(c.ImagePath))
+            .ToList() ?? new List<NegativeImageCase>();
+
+        if (selected.Count == 0)
+        {
+            MessageBox.Show(this, "请先在表格中选择要导入的误报图片（可按住 Ctrl/Shift 多选）。", "导入负样本",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        InvokeImport(selected);
+    }
+
+    private void ImportAllNegative_Click(object sender, RoutedEventArgs e)
+    {
+        if (_negativeCases.Count == 0)
+        {
+            MessageBox.Show(this, "暂无误报结果，请先运行误报测试。", "全部导入",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        InvokeImport(_negativeCases.ToList());
+    }
+
+    private void InvokeImport(List<NegativeImageCase> cases)
+    {
+        if (ImportNegativeSamplesRequested == null)
+        {
+            MessageBox.Show(this, "当前窗口未接入数据集导入。", "导入负样本",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            NegativeImportOutcome outcome = ImportNegativeSamplesRequested.Invoke(cases);
+            NegativeImportStatusText.Text = outcome.Message;
+            if (outcome.Success)
+                MessageBox.Show(this, outcome.Message, "导入负样本", MessageBoxButton.OK, MessageBoxImage.Information);
+            else
+                MessageBox.Show(this, outcome.Error ?? "导入失败。", "导入负样本",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "导入负样本失败：" + ex.Message, "导入负样本",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void UndoNegative_Click(object sender, RoutedEventArgs e)
+    {
+        if (UndoNegativeSamplesRequested == null)
+        {
+            MessageBox.Show(this, "当前窗口未接入撤销。", "撤销导入",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            NegativeImportOutcome outcome = UndoNegativeSamplesRequested.Invoke();
+            NegativeImportStatusText.Text = outcome.Message;
+            if (!outcome.Success)
+                MessageBox.Show(this, outcome.Error ?? "撤销失败。", "撤销导入",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "撤销导入失败：" + ex.Message, "撤销导入",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         try { _evalCts?.Cancel(); } catch { }
+        try { _negativeCts?.Cancel(); } catch { }
         base.OnClosing(e);
     }
 

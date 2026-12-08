@@ -187,7 +187,7 @@ public static class TrainingEvaluator
         }
     }
 
-    private static string? ResolveModel(string runDir)
+    internal static string? ResolveModel(string runDir)
     {
         string weightsDir = Path.Combine(runDir, "weights");
         foreach (string name in new[] { "best.pt", "last.pt", "best.onnx" })

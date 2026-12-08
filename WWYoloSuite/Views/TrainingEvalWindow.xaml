@@ -389,6 +389,152 @@
                     </Grid>
                 </Grid>
             </TabItem>
+
+            <!-- ========== 负样本测试（M2.5） ========== -->
+            <TabItem Header="负样本测试">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Margin="0,0,0,8" Background="{StaticResource Brand50Brush}"
+                            BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                        <StackPanel>
+                            <TextBlock Text="使用步骤" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brand700Brush}" Margin="0,0,0,4" />
+                            <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" LineHeight="18">
+                                ① 选择「无目标图片目录」：放确认不含任何目标的图片（如纯背景、空场景截图），不要选训练 run 目录；② 点「运行误报测试」，模型在这些图上的预测框均计为误报；③ 勾选误报图点「导入选中为负样本」（或「全部导入」），会复制到标注工作区 images/ 并写空标注，训练时作为负样本以降低误报；可用「撤销导入」回退。
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="SelectNegativeDirButton" Content="选择无目标图片目录"
+                                    Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                                    Click="SelectNegativeDir_Click" />
+                            <Button x:Name="RunNegativeButton" Content="运行误报测试"
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                                    Click="RunNegative_Click" />
+                            <Button x:Name="CancelNegativeButton" Content="取消"
+                                    Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                                    Visibility="Collapsed" Click="CancelNegative_Click" />
+                            <TextBlock Text="置信度" VerticalAlignment="Center" Margin="4,0,4,0"
+                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox x:Name="NegativeConfTextBox" Text="0.25" Width="56"
+                                     VerticalAlignment="Center" FontSize="12" />
+                        </StackPanel>
+                        <TextBlock x:Name="NegativeStatusText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxWidth="430"
+                                   Text="选择一个确认无目标的图片目录，用 best.pt 跑误报测试；误报画面可一键加入数据集当负样本" />
+                    </Grid>
+
+                    <Grid Grid.Row="2" Margin="0,0,0,8">
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="8,5">
+                            <TextBlock x:Name="NegativeDirText" Text="尚未选择目录" FontSize="12"
+                                       Foreground="{StaticResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="3">
+                        <Border Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="8">
+                            <DataGrid x:Name="NegativeDataGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                      SelectionMode="Extended" SelectionUnit="FullRow"
+                                      HeadersVisibility="Column" GridLinesVisibility="All"
+                                      HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                      VerticalGridLinesBrush="{StaticResource BorderBrush}" BorderThickness="0"
+                                      Background="White" RowBackground="{StaticResource Surface2Brush}"
+                                      AlternatingRowBackground="White" AlternationCount="2"
+                                      CanUserResizeRows="False" CanUserSortColumns="False"
+                                      FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                      RowHeaderWidth="0">
+                                <DataGrid.ColumnHeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="Padding" Value="6,8" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                    </Style>
+                                </DataGrid.ColumnHeaderStyle>
+                                <DataGrid.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0" />
+                                        <Setter Property="Padding" Value="6,4" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    </Style>
+                                </DataGrid.CellStyle>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="缩略图" Width="104">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Image Source="{Binding Thumbnail}" Stretch="Uniform"
+                                                       Height="60" Width="92" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="图片" Binding="{Binding ImageName}" Width="1.8*" />
+                                    <DataGridTextColumn Header="误报数" Binding="{Binding FalsePositiveCount}" Width="0.7*" />
+                                    <DataGridTextColumn Header="最高置信度" Binding="{Binding MaxConfidence, StringFormat=0.000, TargetNullValue=—}" Width="0.9*" />
+                                    <DataGridTextColumn Header="误报类别" Binding="{Binding ClassSummary}" Width="2.2*" />
+                                    <DataGridTextColumn Header="路径" Binding="{Binding ImagePath}" Width="2.4*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <Border x:Name="NegativeEmptyPanel" Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                                <TextBlock Text="暂无误报测试结果" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="NegativeEmptyHint"
+                                           Text="选择一个确认画面中没有任何目标的图片目录（例如纯场景截图），运行误报测试；模型在这些图上的预测框都会被视为误报，可一键导入数据集作为负样本，降低后续误报。"
+                                           FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"
+                                           TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="4" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="ImportNegativeButton" Content="导入选中为负样本"
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                                    Click="ImportNegative_Click" />
+                            <Button x:Name="ImportAllNegativeButton" Content="全部导入"
+                                    Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                                    Click="ImportAllNegative_Click" />
+                            <Button x:Name="UndoNegativeButton" Content="撤销导入"
+                                    Style="{StaticResource GhostButtonStyle}"
+                                    Click="UndoNegative_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="NegativeImportStatusText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxWidth="430"
+                                   Text="导入到标注页当前工作区 images/，并写空标注作为负样本；可在标注页撤销" />
+                    </Grid>
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <!-- 底部 -->
