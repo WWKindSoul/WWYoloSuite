@@ -1230,10 +1230,7 @@ public partial class MainWindow
         _verifyLastElapsed = root.TryGetProperty("elapsed", out var el) ? el.GetDouble() : 0;
         _verifyFrameIndex++;
 
-        // 结果列表
-        VerifyResultListBox.ItemsSource = _verifyDetections.Select(d => d.Display).ToList();
-        VerifyCountTextBlock.Text = $"目标 {_verifyDetections.Count} 个";
-        VerifyElapsedTextBlock.Text = $"耗时 {_verifyLastElapsed:0} ms";
+        // 悬浮检测输出（右栏结果卡已移除，目标明细由视频右下角悬浮面板呈现）
         UpdateVerifyOverlay();
 
         // 画框
@@ -1336,7 +1333,9 @@ public partial class MainWindow
         if (VerifyOverlayPanel == null || VerifyOverlayTextBlock == null || VerifyOverlayTitleTextBlock == null) return;
 
         int targetCount = _verifyDetections.Count;
-        VerifyOverlayTitleTextBlock.Text = targetCount > 0 ? $"检测输出 · {targetCount} 个目标" : "检测输出";
+        VerifyOverlayTitleTextBlock.Text = targetCount > 0
+            ? $"检测输出 · {targetCount} 个目标 · 耗时 {_verifyLastElapsed:0} ms"
+            : "检测输出";
 
         var sb = new System.Text.StringBuilder();
         if (targetCount > 0)

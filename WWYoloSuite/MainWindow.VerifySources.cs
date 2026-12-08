@@ -39,9 +39,6 @@ public partial class MainWindow
 
         VerifyPreviewImage.Source = null;
         VerifyPreviewHintTextBlock.Visibility = Visibility.Visible;
-        VerifyResultListBox.ItemsSource = null;
-        VerifyCountTextBlock.Text = "目标 0 个";
-        VerifyElapsedTextBlock.Text = "耗时 0 ms";
         _verifyDetections.Clear();
         UpdateVerifyOverlay();
         UpdateVerifyButtons();
