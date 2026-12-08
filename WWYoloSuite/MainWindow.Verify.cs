@@ -1234,6 +1234,7 @@ public partial class MainWindow
         VerifyResultListBox.ItemsSource = _verifyDetections.Select(d => d.Display).ToList();
         VerifyCountTextBlock.Text = $"目标 {_verifyDetections.Count} 个";
         VerifyElapsedTextBlock.Text = $"耗时 {_verifyLastElapsed:0} ms";
+        UpdateVerifyOverlay();
 
         // 画框
         if (_verifyLastRaw != null)
@@ -1326,5 +1327,39 @@ public partial class MainWindow
             VerifyLogTextBlock.Text = VerifyLogTextBlock.Text.Substring(50000);
         VerifyLogTextBlock.Text += "[" + DateTime.Now.ToString("HH:mm:ss") + "] " + line + "\n";
         VerifyLogScrollViewer.ScrollToEnd();
+        UpdateVerifyOverlay();
+    }
+
+    /// <summary>同步视频预览右下角的悬浮检测输出面板（当前帧目标明细 + 最近日志）。</summary>
+    private void UpdateVerifyOverlay()
+    {
+        if (VerifyOverlayPanel == null || VerifyOverlayTextBlock == null || VerifyOverlayTitleTextBlock == null) return;
+
+        int targetCount = _verifyDetections.Count;
+        VerifyOverlayTitleTextBlock.Text = targetCount > 0 ? $"检测输出 · {targetCount} 个目标" : "检测输出";
+
+        var sb = new System.Text.StringBuilder();
+        if (targetCount > 0)
+        {
+            foreach (var d in _verifyDetections)
+                sb.AppendLine(d.Display);
+        }
+
+        var log = VerifyLogTextBlock.Text ?? string.Empty;
+        var lines = log.Split('\n');
+        int tail = targetCount > 0 ? 2 : 6;
+        int start = Math.Max(0, lines.Length - tail);
+        for (int i = start; i < lines.Length; i++)
+        {
+            var l = lines[i].TrimEnd('\r');
+            if (!string.IsNullOrWhiteSpace(l))
+                sb.AppendLine(l);
+        }
+
+        string text = sb.ToString().TrimEnd();
+        VerifyOverlayTextBlock.Text = text;
+        VerifyOverlayPanel.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
+        if (VerifyOverlayScrollViewer != null)
+            VerifyOverlayScrollViewer.ScrollToEnd();
     }
 }

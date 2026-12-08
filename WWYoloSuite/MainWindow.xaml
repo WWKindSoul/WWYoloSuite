@@ -3888,6 +3888,42 @@
 
                                    Foreground="{StaticResource TextTertiaryBrush}" FontSize="14" />
 
+                        <!-- 视频右下角悬浮检测输出 -->
+
+                        <Border x:Name="VerifyOverlayPanel" Grid.Row="0" Grid.Column="0"
+
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+
+                                Margin="12" MaxWidth="340" MaxHeight="248"
+
+                                Background="#B314171C" BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
+
+                                CornerRadius="8" Padding="8,6" Visibility="Collapsed">
+
+                            <StackPanel>
+
+                                <TextBlock x:Name="VerifyOverlayTitleTextBlock" Text="检测输出"
+
+                                           Foreground="{StaticResource LogConsoleTextBrush}" FontSize="10" FontWeight="SemiBold"
+
+                                           Margin="2,0,0,4" />
+
+                                <ScrollViewer x:Name="VerifyOverlayScrollViewer" MaxHeight="196"
+
+                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+
+                                    <TextBlock x:Name="VerifyOverlayTextBlock" FontFamily="{StaticResource MonoFontFamily}"
+
+                                               FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}"
+
+                                               TextWrapping="Wrap" Margin="2,0" />
+
+                                </ScrollViewer>
+
+                            </StackPanel>
+
+                        </Border>
+
                     </Grid>
 
                 </Border>
