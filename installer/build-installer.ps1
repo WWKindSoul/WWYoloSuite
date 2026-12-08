@@ -18,7 +18,7 @@ param(
     [bool]$SelfContained = $true,
     [switch]$SkipPublish,
     [string]$Configuration = 'Release',
-    [string]$Version = '1.0.0'
+    [string]$Version = '1.1.0'
 )
 
 $ErrorActionPreference = 'Stop'
