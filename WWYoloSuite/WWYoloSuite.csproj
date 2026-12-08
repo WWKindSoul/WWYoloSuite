@@ -11,6 +11,8 @@
         <AnalysisLevel>latest-recommended</AnalysisLevel>
         <!-- 警告即错误：已修复并保留为警告的规则一旦回归会阻断构建 -->
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- 可执行文件图标（资源管理器 / 任务栏 / Alt-Tab） -->
+        <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     </PropertyGroup>
 
     <ItemGroup>
@@ -19,6 +21,11 @@
 
     <ItemGroup>
       <None Include="sam3_zh2en.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!-- 窗口图标资源，供 MainWindow.Icon 以 pack URI 引用 -->
+      <Resource Include="Assets\app.ico;Assets\app.png" />
     </ItemGroup>
 
 </Project>

@@ -14,7 +14,7 @@
 
         mc:Ignorable="d"
 
-        Title="WWYoloSuite" Height="760" Width="1240" WindowState="Maximized"
+        Title="WWYoloSuite" Height="760" Width="1240" WindowState="Maximized" Icon="pack://application:,,,/Assets/app.ico"
 
         MinWidth="1000" MinHeight="560"
 
@@ -805,24 +805,9 @@
 
                     <!-- 品牌 -->
 
-                    <Border Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center">
-
-                        <Border.Background>
-
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-
-                                <GradientStop Color="#529FE3" Offset="0" />
-
-                                <GradientStop Color="#1F518C" Offset="1" />
-
-                            </LinearGradientBrush>
-
-                        </Border.Background>
-
-                        <TextBlock Text="W" Foreground="White" FontWeight="Bold" FontSize="12"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-
-                    </Border>
+                    <Image Width="24" Height="24" VerticalAlignment="Center"
+                           Source="pack://application:,,,/Assets/app.png"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
 
                     <TextBlock Text="WWYoloSuite" FontSize="13" FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}"
