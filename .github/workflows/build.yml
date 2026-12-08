@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: dotnet build (Release, windows-latest)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          # 与 global.json 固定的 SDK 版本保持一致（rollForward: latestFeature）
+          dotnet-version: '11.0.100'
+
+      - name: Restore
+        run: dotnet restore WWYoloSuite/WWYoloSuite.csproj
+
+      - name: Build Release
+        run: dotnet build WWYoloSuite/WWYoloSuite.csproj -c Release --no-restore

@@ -1,0 +1,67 @@
+WWYoloSuite
+Copyright 2026 WWKindSoul (https://github.com/WWKindSoul)
+
+本项目（WWYoloSuite）的 C# / WPF 源代码依据 Apache License, Version 2.0 发布，
+详见仓库根目录的 LICENSE 文件。
+
+================================================================================
+第三方组件与依赖声明
+================================================================================
+
+本项目自身的 NuGet 依赖：
+- WPF-UI 4.3.0 .................................... MIT License
+  https://github.com/lepoco/wpfui
+
+以自包含方式发布时，安装包 / 绿色包内还包含 .NET / WPF 运行时（MIT License）：
+- .NET Runtime / WPF .............................. MIT License
+  https://github.com/dotnet/runtime
+
+以下组件不属于本项目分发物，由使用者在本机 Python 环境中自行安装（pip）。
+本项目不包含、不复制、不重新分发其源代码或二进制文件：
+- Ultralytics YOLO ................................. GNU AGPL v3.0
+  https://github.com/ultralytics/ultralytics
+- OpenCV (opencv-python) .......................... Apache License 2.0
+  https://github.com/opencv/opencv
+- PyTorch (torch) ................................. BSD 3-Clause License
+  https://github.com/pytorch/pytorch
+- ONNX Runtime ..................................... MIT License
+  https://github.com/microsoft/onnxruntime
+- NumPy / Matplotlib / Pillow 等 Ultralytics 依赖 .. 各自开源许可（BSD / PSF / HPND 等）
+
+设计与功能参考项目（仅作参考，未复制其源代码）：
+- yolo-trainer- .................................... 许可证以其仓库为准
+  https://github.com/wjjijifujiji-sys/yolo-trainer-
+- X-AnyLabeling ................................... 许可证以其仓库为准
+  https://github.com/CVHub520/X-AnyLabeling
+
+================================================================================
+Ultralytics（AGPL-3.0）依赖边界说明
+================================================================================
+
+1. 本项目是 WPF 桌面外壳（C# / .NET），通过启动独立的 python.exe 子进程、
+   以标准输入 / 输出（JSON 与事件协议）调用使用者自行安装的 Ultralytics；
+   本项目不链接、不嵌入、不打包 Ultralytics。
+
+2. Ultralytics 采用 GNU Affero General Public License v3.0（AGPL-3.0）。
+   使用者自行安装并使用 Ultralytics 时，应遵守其许可条款。
+
+3. 若将 Python 运行时与 Ultralytics 等 AGPL 组件和本应用一起打包、随安装包
+   或绿色包重新分发（内置 Python 环境），该组合可能构成 AGPL 意义上的结合作品，
+   分发者需按 AGPL-3.0 提供对应完整源代码，并以兼容协议开放该组合。
+   当前官方发布的安装包与绿色包均不包含 Python / Ultralytics，故不涉及该等分发。
+
+4. 若修改 Ultralytics 源代码，并通过网络向其他用户提供基于该修改版的服务，
+   须按 AGPL-3.0 第 13 条向服务使用者提供完整对应源代码。
+
+5. YOLO 预训练权重、导出的 ONNX 模型以及数据集的许可可能与代码不同
+   （部分权重 / 模型可能受 AGPL 或其他条款约束）。请在使用、训练、分发前
+   自行确认其许可与来源；由此产生的责任由使用者承担。
+
+================================================================================
+免责声明
+================================================================================
+
+本软件按“现状”提供，不附带任何明示或暗示的担保，包括但不限于适销性、
+特定用途适用性与不侵权的担保。在任何情况下，作者或版权持有人均不对因使用
+本软件而产生的任何直接、间接、偶然、特殊或后果性损害承担责任。
+详见 Apache License 2.0 第 7、8 条。

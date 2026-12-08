@@ -174,6 +174,30 @@ detect/
 
 同时感谢底层开源生态：[Ultralytics YOLO](https://github.com/ultralytics/ultralytics)、[WPF-UI](https://github.com/lepoco/wpfui)、[.NET / WPF](https://dotnet.microsoft.com/)。
 
+## 许可证与第三方依赖
+
+本项目（WWYoloSuite）的 C# / WPF 源代码采用 [Apache License 2.0](LICENSE) 发布，版权所有 © 2026 WWKindSoul。完整第三方许可清单与 AGPL 边界说明见 [NOTICE](NOTICE)。
+
+**本项目自身依赖（随安装包 / 绿色包分发）**
+
+| 组件 | 许可证 | 说明 |
+| --- | --- | --- |
+| [WPF-UI](https://github.com/lepoco/wpfui) 4.3.0 | MIT | WPF 界面控件库 |
+| .NET / WPF 运行时 | MIT | 自包含发布时随包附带 |
+
+**外部 Python 依赖（不随本项目分发，由使用者自行 `pip install`）**
+
+| 组件 | 许可证 | 说明 |
+| --- | --- | --- |
+| [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) | **AGPL-3.0** | 训练 / 自动标注 / 推理核心，以独立子进程调用 |
+| [OpenCV](https://github.com/opencv/opencv) | Apache-2.0 | 视频抽帧 / 图像处理 |
+| [PyTorch](https://github.com/pytorch/pytorch) | BSD-3-Clause | 深度学习后端 |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | ONNX 模型推理 |
+
+> **Ultralytics（AGPL-3.0）边界**：本项目不包含、不复制、不重新分发 Ultralytics，而是通过独立的 `python.exe` 子进程、以标准输入 / 输出（JSON 与事件协议）调用使用者自行安装的版本；当前官方安装包与绿色包均**不内置 Python / Ultralytics**。若未来将 Python + Ultralytics 与本应用一起打包分发，或修改 Ultralytics 后通过网络提供服务，需分别遵守 AGPL-3.0 的源码开放义务与第 13 条网络服务条款；YOLO 权重 / ONNX 模型 / 数据集的许可可能与代码不同，使用前请自行确认。详见 [NOTICE](NOTICE)。
+
+本项目仅参考 [yolo-trainer-](https://github.com/wjjijifujiji-sys/yolo-trainer-) 与 [X-AnyLabeling](https://github.com/CVHub520/X-AnyLabeling) 的设计与流程，未复制其源代码；二者许可证以各自仓库为准。
+
 ## 反馈与交流
 
 如在使用中遇到问题，或有功能建议、数据集 / 模型兼容反馈，欢迎邮件联系：
@@ -182,4 +206,4 @@ detect/
 
 ## 免责声明
 
-本项目仅供学习与交流使用，不提供任何明示或暗示的担保。训练、推理所依赖的 Ultralytics、X-AnyLabeling 等第三方组件版权归原作者所有；请遵守所用数据集、预训练模型及相关软件的许可协议，由此产生的一切后果由使用者自行承担。
+本项目仅供学习与交流使用，按“现状”提供，不附带任何明示或暗示的担保（详见 [LICENSE](LICENSE) 第 7、8 条）。训练、推理所依赖的 Ultralytics、X-AnyLabeling 等第三方组件版权归原作者所有；请遵守所用数据集、预训练模型及相关软件的许可协议，由此产生的一切后果由使用者自行承担。第三方依赖清单与 AGPL 边界见 [NOTICE](NOTICE)。
