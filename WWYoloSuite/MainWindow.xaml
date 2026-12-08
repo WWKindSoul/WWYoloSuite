@@ -3894,9 +3894,19 @@
 
                 <!-- 右侧：控制面板 -->
 
-                <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                <Grid Grid.Row="0" Grid.Column="1">
 
-                              HorizontalScrollBarVisibility="Disabled">
+                    <Grid.RowDefinitions>
+
+                        <RowDefinition Height="*" />
+
+                        <RowDefinition Height="Auto" />
+
+                    </Grid.RowDefinitions>
+
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
+
+                                  HorizontalScrollBarVisibility="Disabled">
 
                     <StackPanel Margin="0,0,0,8">
 
@@ -4284,31 +4294,31 @@
 
                         </Border>
 
-                        <!-- 日志 -->
-
-                        <Border BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
-
-                                Background="{StaticResource LogConsoleBrush}" CornerRadius="8" ClipToBounds="True"
-
-                                Padding="4" Margin="0,8,0,0">
-
-                            <ScrollViewer x:Name="VerifyLogScrollViewer" Height="100"
-
-                                          VerticalScrollBarVisibility="Auto">
-
-                                <TextBlock x:Name="VerifyLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
-
-                                           FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
-
-                                           Margin="6,4" />
-
-                            </ScrollViewer>
-
-                        </Border>
-
                     </StackPanel>
 
                 </ScrollViewer>
+
+                <!-- 日志：常驻右栏底部，不随上方配置/结果区滚动 -->
+
+                <Border Grid.Row="1" BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
+
+                        Background="{StaticResource LogConsoleBrush}" CornerRadius="8" ClipToBounds="True"
+
+                        Padding="4" Margin="0,8,0,0" Height="168">
+
+                    <ScrollViewer x:Name="VerifyLogScrollViewer" VerticalScrollBarVisibility="Auto">
+
+                        <TextBlock x:Name="VerifyLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
+
+                                   FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
+
+                                   Margin="6,4" />
+
+                    </ScrollViewer>
+
+                </Border>
+
+            </Grid>
 
                 <!-- 底部状态栏 -->
 
