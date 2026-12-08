@@ -9,7 +9,7 @@ namespace WWYoloSuite;
 /// <summary>
 /// 标注文件的读写：Labelme JSON（与 labelme 工具兼容）与 YOLO txt。
 /// </summary>
-internal static class LabelmeIO
+internal static partial class LabelmeIO
 {
     /// <summary>数据集图片子目录名（截图与 Labelme JSON 都放在这里）。</summary>
     public const string ImagesFolderName = "images";
