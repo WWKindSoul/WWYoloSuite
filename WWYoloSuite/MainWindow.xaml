@@ -1577,7 +1577,7 @@
 
             <TabItem Header="视频抽帧" x:Name="VideoExtractTabItem">
 
-            <Grid Margin="0,4,0,0">
+            <Grid Margin="8">
 
                 <Grid.RowDefinitions>
 
@@ -1597,7 +1597,9 @@
 
                 <!-- 视频信息 -->
 
-                <StackPanel Grid.Row="0">
+                <Border Grid.Row="0" Style="{StaticResource CardPanelStyle}" Padding="12,10">
+
+                <StackPanel>
 
                     <Grid>
 
@@ -1615,7 +1617,7 @@
 
                         <TextBlock Grid.Column="1" x:Name="VideoPathTextBlock" Text="未选择视频"
 
-                                   VerticalAlignment="Center" Foreground="#444444"
+                                   VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"
 
                                    TextTrimming="CharacterEllipsis"
 
@@ -1625,17 +1627,19 @@
 
                     </Grid>
 
-                    <TextBlock x:Name="VideoInfoTextBlock" Text="" Foreground="#666666"
+                    <TextBlock x:Name="VideoInfoTextBlock" Text="" Foreground="{StaticResource TextSecondaryBrush}"
 
                                FontSize="12" Margin="46,5,0,0" />
 
                 </StackPanel>
 
+                </Border>
+
                 <!-- 预览区 -->
 
-                <Border Grid.Row="1" BorderBrush="#C8C8C8" BorderThickness="1"
+                <Border Grid.Row="1" Style="{StaticResource CardPanelStyle}"
 
-                        Background="#F7F8FA" Margin="0,4,0,0">
+                        Background="{StaticResource Surface2Brush}" Margin="0,8,0,0" ClipToBounds="True">
 
                     <Grid>
 
@@ -1645,7 +1649,7 @@
 
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
 
-                                   Foreground="#999999" />
+                                   Foreground="{StaticResource TextTertiaryBrush}" />
 
                     </Grid>
 
@@ -1653,7 +1657,9 @@
 
                 <!-- 时间轴：单条轨道 + 两个指针（蓝色=当前/起点，灰色=终点） -->
 
-                <Grid Grid.Row="2" Margin="0,4,0,0">
+                <Border Grid.Row="2" Style="{StaticResource CardPanelStyle}" Padding="12,10" Margin="0,8,0,0">
+
+                <Grid>
 
                     <Grid.RowDefinitions>
 
@@ -1687,29 +1693,29 @@
 
                         <TextBlock Grid.Column="0" Text="当前" VerticalAlignment="Center"
 
-                                   Foreground="#666666" />
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
 
                         <TextBlock Grid.Column="1" x:Name="VideoPositionTextBlock" Text="00:00"
 
                                    Width="50" Margin="6,0,0,0" VerticalAlignment="Center"
 
-                                   Foreground="#1E88E5" FontWeight="SemiBold" />
+                                   Foreground="{StaticResource Brand600Brush}" FontWeight="SemiBold" />
 
                         <TextBlock Grid.Column="2" Text="终点" Margin="14,0,0,0"
 
-                                   VerticalAlignment="Center" Foreground="#666666" />
+                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
 
                         <TextBlock Grid.Column="3" x:Name="VideoEndPositionTextBlock" Text="00:00"
 
                                    Width="50" Margin="6,0,0,0" VerticalAlignment="Center"
 
-                                   Foreground="#757575" />
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
 
                         <TextBlock Grid.Column="4" x:Name="VideoRangeFramesTextBlock" Text="共 0 帧"
 
                                    Margin="14,0,0,0" VerticalAlignment="Center"
 
-                                   Foreground="#666666" FontSize="12" />
+                                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
 
                         <StackPanel Grid.Column="5" Orientation="Horizontal">
 
@@ -1753,7 +1759,7 @@
 
                                    Width="50" Margin="6,0,0,0" HorizontalAlignment="Right"
 
-                                   VerticalAlignment="Center" Foreground="#444444" />
+                                   VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
 
                     </Grid>
 
@@ -1761,11 +1767,13 @@
 
                     <TextBlock Grid.Row="2" x:Name="VideoRangeTextBlock"
 
-                               Text="抽帧区间：00:00 → 00:00" FontSize="12" Foreground="#666666"
+                               Text="抽帧区间：00:00 → 00:00" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
 
                                Margin="0,4,0,0" />
 
                 </Grid>
+
+                </Border>
 
                 <!-- 模式 / 参数 / 输出 -->
 
@@ -1783,13 +1791,13 @@
 
                     <!-- 抽帧模式 -->
 
-                    <Border Grid.Column="0" BorderBrush="#DDDDDD" BorderThickness="1"
+                    <Border Grid.Column="0" Style="{StaticResource CardPanelStyle}"
 
-                            Background="White" Padding="12,8" MinWidth="120">
+                            Padding="12,10" MinWidth="120">
 
                         <StackPanel>
 
-                            <TextBlock Text="抽帧模式" Foreground="#333333" FontWeight="SemiBold"
+                            <TextBlock Text="抽帧模式" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                        Margin="0,0,0,6" />
 
@@ -1815,19 +1823,19 @@
 
                     <!-- 参数（随模式联动） -->
 
-                    <Border Grid.Column="1" BorderBrush="#DDDDDD" BorderThickness="1"
+                    <Border Grid.Column="1" Style="{StaticResource CardPanelStyle}"
 
-                            Background="White" Padding="12,8" MinWidth="230" Margin="10,0,0,0">
+                            Padding="12,10" MinWidth="230" Margin="10,0,0,0">
 
                         <StackPanel>
 
-                            <TextBlock Text="参数" Foreground="#333333" FontWeight="SemiBold"
+                            <TextBlock Text="参数" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                        Margin="0,0,0,6" />
 
                             <StackPanel x:Name="VideoFpsPanel">
 
-                                <TextBlock Text="每秒提取" Foreground="#555555" Margin="0,4,0,0" />
+                                <TextBlock Text="每秒提取" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
@@ -1835,7 +1843,7 @@
 
                                              TextAlignment="Center" />
 
-                                    <TextBlock Text="帧" Foreground="#555555" Margin="6,0,0,0"
+                                    <TextBlock Text="帧" Foreground="{StaticResource TextSecondaryBrush}" Margin="6,0,0,0"
 
                                                VerticalAlignment="Center" />
 
@@ -1845,7 +1853,7 @@
 
                             <StackPanel x:Name="VideoIntervalPanel" Visibility="Collapsed">
 
-                                <TextBlock Text="每隔" Foreground="#555555" Margin="0,4,0,0" />
+                                <TextBlock Text="每隔" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
@@ -1853,7 +1861,7 @@
 
                                              TextAlignment="Center" />
 
-                                    <TextBlock Text="秒取一帧" Foreground="#555555" Margin="6,0,0,0"
+                                    <TextBlock Text="秒取一帧" Foreground="{StaticResource TextSecondaryBrush}" Margin="6,0,0,0"
 
                                                VerticalAlignment="Center" />
 
@@ -1863,7 +1871,7 @@
 
                             <StackPanel x:Name="VideoScenePanel" Visibility="Collapsed">
 
-                                <TextBlock Text="变化阈值" Foreground="#555555" Margin="0,4,0,0" />
+                                <TextBlock Text="变化阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
@@ -1871,7 +1879,7 @@
 
                                              TextAlignment="Center" />
 
-                                    <TextBlock Text="越大越严格" Foreground="#555555" Margin="6,0,0,0"
+                                    <TextBlock Text="越大越严格" Foreground="{StaticResource TextSecondaryBrush}" Margin="6,0,0,0"
 
                                                VerticalAlignment="Center" />
 
@@ -1881,7 +1889,7 @@
 
                             <StackPanel x:Name="VideoMotionPanel" Visibility="Collapsed">
 
-                                <TextBlock Text="像素差阈值" Foreground="#555555" Margin="0,4,0,0" />
+                                <TextBlock Text="像素差阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
@@ -1889,7 +1897,7 @@
 
                                              TextAlignment="Center" />
 
-                                    <TextBlock Text="越小越敏感" Foreground="#555555" Margin="6,0,0,0"
+                                    <TextBlock Text="越小越敏感" Foreground="{StaticResource TextSecondaryBrush}" Margin="6,0,0,0"
 
                                                VerticalAlignment="Center" />
 
@@ -1903,19 +1911,19 @@
 
                     <!-- 输出 -->
 
-                    <Border Grid.Column="2" BorderBrush="#DDDDDD" BorderThickness="1"
+                    <Border Grid.Column="2" Style="{StaticResource CardPanelStyle}"
 
-                            Background="White" Padding="12,8" Margin="10,0,0,0">
+                            Padding="12,10" Margin="10,0,0,0">
 
                         <StackPanel>
 
-                            <TextBlock Text="输出" Foreground="#333333" FontWeight="SemiBold"
+                            <TextBlock Text="输出" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                        Margin="0,0,0,6" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
-                                <TextBlock Text="格式" Foreground="#555555" VerticalAlignment="Center" />
+                                <TextBlock Text="格式" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
 
                                 <ComboBox x:Name="VideoFormatComboBox" Width="70" Height="24"
 
@@ -1929,7 +1937,7 @@
 
                                 </ComboBox>
 
-                                <TextBlock Text="质量" Foreground="#555555" VerticalAlignment="Center"
+                                <TextBlock Text="质量" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
 
                                            Margin="16,0,0,0" />
 
@@ -1941,7 +1949,7 @@
 
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
 
-                                <TextBlock Text="目录" Foreground="#555555" VerticalAlignment="Center" />
+                                <TextBlock Text="目录" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
 
                                 <TextBox x:Name="VideoOutputTextBox" Width="320" Margin="6,0,0,0"
 
@@ -1963,7 +1971,7 @@
 
                             <TextBlock x:Name="VideoOutputHintTextBlock" Text="默认输出到数据集的 images 目录"
 
-                                       FontSize="11" Foreground="#888888" Margin="46,3,0,0" />
+                                       FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" Margin="46,3,0,0" />
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
 
@@ -1971,7 +1979,7 @@
 
                                 <Button x:Name="ExtractSingleFrameButton" Content="抽取单帧" MinWidth="84"
 
-                                        Padding="10,4" IsEnabled="False"
+                                        Style="{StaticResource GhostButtonStyle}" IsEnabled="False"
 
                                         ToolTip="只把当前指针所在的那一帧保存到输出目录"
 
@@ -1979,9 +1987,7 @@
 
                                 <Button x:Name="StartExtractButton" Content="开始抽帧" MinWidth="84"
 
-                                        Padding="10,4" Margin="6,0,0,0" Background="#1E88E5" Foreground="White"
-
-                                        BorderBrush="#1E88E5" IsEnabled="False"
+                                        Style="{StaticResource PrimaryButtonStyle}" Margin="6,0,0,0" IsEnabled="False"
 
                                         ToolTip="从当前指针抽到结束指针"
 
@@ -1989,7 +1995,7 @@
 
                                 <Button x:Name="StopExtractButton" Content="停止" MinWidth="60"
 
-                                        Padding="10,4" Margin="6,0,0,0" IsEnabled="False"
+                                        Style="{StaticResource DangerButtonStyle}" Margin="6,0,0,0" IsEnabled="False"
 
                                         Click="StopExtract_Click" />
 
@@ -2009,19 +2015,21 @@
 
                                  Maximum="100" Minimum="0"
 
-                                 Foreground="#90CAF9" />
+                                 Foreground="{StaticResource Brand500Brush}" />
 
                     <TextBlock x:Name="VideoExtractStatusTextBlock" Text="就绪" FontSize="12"
 
-                               Foreground="#333333" Margin="0,5,0,0" />
+                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,5,0,0" />
 
                 </StackPanel>
 
                 <!-- 日志 -->
 
-                <Border Grid.Row="5" Height="130" Background="#F7F8FA"
+                <Border Grid.Row="5" Height="130" Background="{StaticResource LogConsoleBrush}"
 
-                        BorderThickness="1" Margin="0,4,0,0">
+                        BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
+
+                        CornerRadius="8" ClipToBounds="True" Margin="0,8,0,0">
 
                     <ScrollViewer x:Name="VideoExtractLogScrollViewer"
 
@@ -2029,11 +2037,11 @@
 
                                   HorizontalScrollBarVisibility="Auto">
 
-                        <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="Consolas"
+                        <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
 
-                                   FontSize="11" Foreground="#444444" TextWrapping="NoWrap"
+                                   FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
 
-                                   Margin="6,4" />
+                                   Margin="8,6" />
 
                     </ScrollViewer>
 
