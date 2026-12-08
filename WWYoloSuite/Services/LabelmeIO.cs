@@ -333,13 +333,19 @@ internal static class LabelmeIO
     // ---------------- YOLO txt ----------------
 
     /// <summary>
-    /// YOLO 标签目录：统一放在「数据集根目录 / labels」下。
+    /// YOLO 标签目录：统一放在「数据集根目录 / labels」下，并保留图片相对 images 的子目录，
+    /// 例如 images/val/x.png → labels/val（支持训练集 train/val 分层布局）；
+    /// 图片直接位于 images 根时映射到 labels 根（兼容扁平截图工作区）。
     /// 未给出根目录时，退回旧的推导规则（images 同级 labels，否则图片目录下 labels）。
     /// </summary>
     public static string GetYoloDirectory(string imagePath, string? datasetRoot = null)
     {
         if (!string.IsNullOrWhiteSpace(datasetRoot))
-            return Path.Combine(datasetRoot, LabelsFolderName);
+        {
+            string labelsRoot = GetLabelsDirectory(datasetRoot);
+            string? subDir = TryGetRelativeImageSubDir(imagePath, GetImagesDirectory(datasetRoot));
+            return string.IsNullOrEmpty(subDir) ? labelsRoot : Path.Combine(labelsRoot, subDir);
+        }
 
         string imgDir = Path.GetDirectoryName(imagePath) ?? "";
         string parent = Path.GetDirectoryName(imgDir.TrimEnd(Path.DirectorySeparatorChar,
@@ -350,6 +356,35 @@ internal static class LabelmeIO
             return Path.Combine(parent, LabelsFolderName);
 
         return Path.Combine(imgDir, LabelsFolderName);
+    }
+
+    /// <summary>
+    /// 返回 imagePath 所在目录相对 imagesRoot 的子目录（images/val/x.png → "val"；images/x.png → ""）。
+    /// 图片不在 imagesRoot 之下时返回 null，调用方据此回退到扁平 labels 目录。
+    /// </summary>
+    private static string? TryGetRelativeImageSubDir(string imagePath, string imagesRoot)
+    {
+        try
+        {
+            string? fullImgDir = Path.GetDirectoryName(Path.GetFullPath(imagePath));
+            string fullRoot = Path.GetFullPath(imagesRoot)
+                                      .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.IsNullOrEmpty(fullImgDir)) return null;
+
+            if (string.Equals(fullImgDir, fullRoot, StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
+
+            string prefix = fullRoot + Path.DirectorySeparatorChar;
+            if (!fullImgDir.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            string rel = Path.GetRelativePath(fullRoot, fullImgDir);
+            return rel == "." ? string.Empty : rel;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

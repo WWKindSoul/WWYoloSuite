@@ -38,6 +38,9 @@ public sealed class TrainingEvalResult
 
     /// <summary>逐类指标（按 ultralytics ap_class_index 顺序）。</summary>
     public List<ClassMetricRow> Classes { get; set; } = new();
+
+    /// <summary>Top-N 错例（M2.4：漏检 / 误检 / 分类错误 / 定位偏差），由 worker 采集。</summary>
+    public List<TrainingErrorCase> Errors { get; set; } = new();
 }
 
 /// <summary>单个类别的验证指标行（M2.2 逐类 DataGrid 绑定）。</summary>

@@ -1161,8 +1161,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         if (!string.IsNullOrEmpty(keep))
         {
+            // 规范化后比较：评估 worker 等外部来源可能写入混合斜杠（images/val\x.png），
+            // 逐字符 OrdinalIgnoreCase 会失配，导致无法选中/滚动/载入目标图
+            string keepNorm = NormalizePathForCompare(keep);
             var target = _fileRows.FirstOrDefault(r =>
-                string.Equals(r.FullPath, keep, StringComparison.OrdinalIgnoreCase));
+                string.Equals(NormalizePathForCompare(r.FullPath), keepNorm, StringComparison.OrdinalIgnoreCase));
             if (target != null)
             {
                 FileListBox.SelectedItem = target;
@@ -1180,6 +1183,20 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     _syncingFileSelection = false;
                 }
             }
+        }
+    }
+
+    /// <summary>路径比较前规范化：统一斜杠、解析相对段与尾部分隔符，避免混合斜杠/相对路径导致选中失配。</summary>
+    private static string NormalizePathForCompare(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        try
+        {
+            return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch
+        {
+            return path.Replace('/', '\\').TrimEnd('\\');
         }
     }
 

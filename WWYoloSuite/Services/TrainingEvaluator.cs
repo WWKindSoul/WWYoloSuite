@@ -295,6 +295,225 @@ def emit(event, **data):
     except Exception:
         pass
 
+def collect_errors(model, args, result, names):
+    # M2.4：在验证集上额外推理一次，按 IoU 匹配 GT，采集漏检/误检/分类错/定位偏差 Top-N。
+    result["errors"] = []
+    try:
+        import yaml
+        from PIL import Image
+    except Exception:
+        return
+
+    data = {}
+    try:
+        with open(args.data, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+    except Exception:
+        data = {}
+
+    data_dir = os.path.dirname(os.path.abspath(args.data))
+    val_spec = data.get("val") or data.get("validation")
+    if isinstance(val_spec, list):
+        val_spec = val_spec[0] if val_spec else None
+    val_dir = val_spec
+    if val_dir and not os.path.isabs(val_dir):
+        val_dir = os.path.join(data_dir, val_dir)
+    if not val_dir or not os.path.isdir(val_dir):
+        cand = os.path.join(data_dir, "images", "val")
+        if os.path.isdir(cand):
+            val_dir = cand
+    if not val_dir or not os.path.isdir(val_dir):
+        return
+    # 统一为绝对规范路径：Windows 下 data.yaml 的相对 val 经 join 可能拼出 images/val 混合斜杠，
+    # 会导致 GT 标签路径字面替换失配、imagePath 输出不规范
+    val_dir = os.path.normpath(os.path.abspath(val_dir))
+
+    gt_names = data.get("names")
+    if isinstance(gt_names, dict):
+        try:
+            name_list = [str(gt_names[k]) for k in sorted(gt_names.keys(), key=lambda x: int(x))]
+        except Exception:
+            name_list = [str(v) for _, v in sorted(gt_names.items())]
+    elif isinstance(gt_names, list):
+        name_list = [str(n) for n in gt_names]
+    elif names:
+        name_list = [str(names.get(i, str(i))) for i in range(len(names))]
+    else:
+        name_list = []
+
+    def cname(cid):
+        try:
+            return name_list[int(cid)] if 0 <= int(cid) < len(name_list) else str(cid)
+        except Exception:
+            return str(cid)
+
+    img_exts = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    images = []
+    for root, _, files in os.walk(val_dir):
+        for fn in files:
+            if os.path.splitext(fn)[1].lower() in img_exts:
+                images.append(os.path.join(root, fn))
+    images.sort()
+
+    preds_by_img = {}
+    try:
+        pred_results = model.predict(
+            source=val_dir, stream=True, conf=0.001, iou=0.6,
+            device=(None if args.device == "auto" else args.device),
+            verbose=False, save=False,
+        )
+        for r in pred_results:
+            boxes = []
+            try:
+                xyxy = r.boxes.xyxy.cpu().numpy()
+                conf = r.boxes.conf.cpu().numpy()
+                cls = r.boxes.cls.cpu().numpy()
+                for i in range(len(xyxy)):
+                    boxes.append({
+                        "xyxy": [float(v) for v in xyxy[i]],
+                        "conf": float(conf[i]),
+                        "cls": int(cls[i]),
+                    })
+            except Exception:
+                boxes = []
+            preds_by_img[os.path.abspath(r.path)] = boxes
+    except Exception:
+        return
+
+    def box_iou(a, b):
+        ax1, ay1, ax2, ay2 = a
+        bx1, by1, bx2, by2 = b
+        ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+        ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+        iw, ih = max(0.0, ix2 - ix1), max(0.0, iy2 - iy1)
+        inter = iw * ih
+        aa = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+        ba = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+        union = aa + ba - inter
+        return inter / union if union > 0 else 0.0
+
+    def gt_label_path(img_path):
+        # 按路径段把 images 替换为 labels（保留 val/train 子目录），避免混合斜杠/大小写导致字面替换失配
+        p = os.path.normpath(img_path)
+        parts = p.split(os.sep)
+        idx = next((i for i, seg in enumerate(parts) if seg.lower() == "images"), -1)
+        if idx >= 0:
+            parts[idx] = "labels"
+            p = os.sep.join(parts)
+        else:
+            d = os.path.dirname(p)
+            p = os.path.join(os.path.dirname(d), "labels", os.path.basename(p))
+        return os.path.splitext(p)[0] + ".txt"
+
+    def read_gt(img_path, w, h):
+        lp = gt_label_path(img_path)
+        gts = []
+        if not os.path.exists(lp):
+            return gts
+        try:
+            with open(lp, "r", encoding="utf-8") as f:
+                for line in f:
+                    parts = line.strip().split()
+                    if len(parts) < 5:
+                        continue
+                    cid = int(float(parts[0]))
+                    cx, cy, bw, bh = map(float, parts[1:5])
+                    gts.append({
+                        "cls": cid,
+                        "xyxy": [(cx - bw / 2) * w, (cy - bh / 2) * h,
+                                 (cx + bw / 2) * w, (cy + bh / 2) * h],
+                    })
+        except Exception:
+            pass
+        return gts
+
+    errors = []
+    for img in images:
+        img = os.path.normpath(os.path.abspath(img))
+        try:
+            with Image.open(img) as im:
+                w, h = im.size
+        except Exception:
+            continue
+        gts = read_gt(img, w, h)
+        preds = preds_by_img.get(os.path.abspath(img), [])
+        gt_used = [False] * len(gts)
+        order = sorted(range(len(preds)), key=lambda i: -preds[i]["conf"])
+
+        for pi in order:
+            pr = preds[pi]
+            best_g, best_iou = -1, 0.0
+            for gi, g in enumerate(gts):
+                if gt_used[gi]:
+                    continue
+                v = box_iou(pr["xyxy"], g["xyxy"])
+                if v > best_iou:
+                    best_iou, best_g = v, gi
+
+            if best_g >= 0 and best_iou >= 0.5:
+                gt = gts[best_g]
+                gt_used[best_g] = True
+                if pr["cls"] != gt["cls"]:
+                    errors.append({
+                        "imagePath": img, "imageName": os.path.basename(img),
+                        "errorType": "分类错误",
+                        "className": cname(pr["cls"]),
+                        "predClassName": cname(pr["cls"]),
+                        "gtClassName": cname(gt["cls"]),
+                        "confidence": pr["conf"], "iou": best_iou,
+                        "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
+                        "imageWidth": w, "imageHeight": h,
+                    })
+            elif best_g >= 0 and best_iou >= 0.3 and pr["cls"] == gts[best_g]["cls"]:
+                gt = gts[best_g]
+                gt_used[best_g] = True
+                errors.append({
+                    "imagePath": img, "imageName": os.path.basename(img),
+                    "errorType": "定位偏差",
+                    "className": cname(pr["cls"]),
+                    "predClassName": cname(pr["cls"]),
+                    "gtClassName": cname(gt["cls"]),
+                    "confidence": pr["conf"], "iou": best_iou,
+                    "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
+                    "imageWidth": w, "imageHeight": h,
+                })
+            else:
+                # 未匹配 pred：仅保留置信度 >=0.15 的误检，过滤低置信度候选噪声
+                if pr["conf"] >= 0.15:
+                    errors.append({
+                        "imagePath": img, "imageName": os.path.basename(img),
+                        "errorType": "误检",
+                        "className": cname(pr["cls"]),
+                        "predClassName": cname(pr["cls"]),
+                        "gtClassName": None,
+                        "confidence": pr["conf"], "iou": None,
+                        "predBox": pr["xyxy"], "gtBox": None,
+                        "imageWidth": w, "imageHeight": h,
+                    })
+
+        for gi, g in enumerate(gts):
+            if not gt_used[gi]:
+                errors.append({
+                    "imagePath": img, "imageName": os.path.basename(img),
+                    "errorType": "漏检",
+                    "className": cname(g["cls"]),
+                    "predClassName": None,
+                    "gtClassName": cname(g["cls"]),
+                    "confidence": None, "iou": None,
+                    "predBox": None, "gtBox": g["xyxy"],
+                    "imageWidth": w, "imageHeight": h,
+                })
+
+    type_rank = {"漏检": 0, "误检": 1, "分类错误": 2, "定位偏差": 3}
+
+    def sort_key(e):
+        rank = type_rank.get(e.get("errorType"), 9)
+        conf = e.get("confidence")
+        return (rank, -(conf if conf is not None else 0.0))
+
+    errors.sort(key=sort_key)
+    result["errors"] = errors[:50]
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", required=True)
@@ -398,6 +617,14 @@ def main():
         cm = os.path.join(args.out_dir, "val", "confusion_matrix.png")
         if os.path.exists(cm):
             result["confusionMatrixPath"] = cm
+
+        # M2.4：采集 Top-N 错例（失败不影响整体指标与混淆矩阵）
+        try:
+            collect_errors(model, args, result, names)
+        except Exception as ce:
+            result["errors"] = []
+            result["errorCollectWarning"] = str(ce)
+
         result["ok"] = True
         emit("eval_completed", map50=result["map50"], map5095=result["map5095"])
     except Exception as ex:

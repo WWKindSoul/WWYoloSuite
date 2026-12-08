@@ -1,0 +1,49 @@
+using System.Text.Json.Serialization;
+using System.Windows.Media;
+
+namespace WWYoloSuite;
+
+/// <summary>
+/// 验证错例（M2.4）：worker 对验证集做 IoU 匹配后产出的漏检 / 误检 / 分类错误 / 定位偏差条目。
+/// 缩略图不参与 JSON 反序列化，由评估窗加载图片后回填。
+/// </summary>
+public sealed class TrainingErrorCase
+{
+    /// <summary>错例图片绝对路径（验证集）。</summary>
+    public string? ImagePath { get; set; }
+
+    /// <summary>图片文件名。</summary>
+    public string? ImageName { get; set; }
+
+    /// <summary>错误类型：漏检 / 误检 / 分类错误 / 定位偏差。</summary>
+    public string? ErrorType { get; set; }
+
+    /// <summary>涉及类别名（预测或 GT 的主类别）。</summary>
+    public string? ClassName { get; set; }
+
+    /// <summary>预测类别名（误检 / 分类错误时有值）。</summary>
+    public string? PredClassName { get; set; }
+
+    /// <summary>真实类别名（漏检 / 分类错误时有值）。</summary>
+    public string? GtClassName { get; set; }
+
+    /// <summary>预测置信度（0–1）；漏检为 null。</summary>
+    public double? Confidence { get; set; }
+
+    /// <summary>匹配 IoU（分类错误 / 定位偏差时有值）。</summary>
+    public double? IoU { get; set; }
+
+    /// <summary>GT 框 xyxy 像素坐标。</summary>
+    public double[]? GtBox { get; set; }
+
+    /// <summary>预测框 xyxy 像素坐标。</summary>
+    public double[]? PredBox { get; set; }
+
+    public int ImageWidth { get; set; }
+
+    public int ImageHeight { get; set; }
+
+    /// <summary>列表缩略图（UI 加载，不序列化）。</summary>
+    [JsonIgnore]
+    public ImageSource? Thumbnail { get; set; }
+}

@@ -290,6 +290,105 @@
                     </Border>
                 </Grid>
             </TabItem>
+
+            <!-- ========== 错例分析（M2.4） ========== -->
+            <TabItem Header="错例分析">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="OpenInAnnotationButton" Content="在标注页打开选中错例"
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                                    Click="OpenInAnnotation_Click" />
+                            <Button x:Name="ReloadErrorsButton" Content="重新加载错例"
+                                    Style="{StaticResource GhostButtonStyle}"
+                                    Click="ReloadErrors_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="ErrorStatusText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxWidth="460"
+                                   Text="运行验证后自动列出 Top-N 错例；双击行可跳转标注页修正" />
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <Border Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="8">
+                            <DataGrid x:Name="ErrorDataGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" GridLinesVisibility="All"
+                                      HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                      VerticalGridLinesBrush="{StaticResource BorderBrush}" BorderThickness="0"
+                                      Background="White" RowBackground="{StaticResource Surface2Brush}"
+                                      AlternatingRowBackground="White" AlternationCount="2"
+                                      CanUserResizeRows="False" CanUserSortColumns="False"
+                                      FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                      RowHeaderWidth="0" MouseDoubleClick="ErrorDataGrid_MouseDoubleClick">
+                                <DataGrid.ColumnHeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="Padding" Value="6,8" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                    </Style>
+                                </DataGrid.ColumnHeaderStyle>
+                                <DataGrid.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0" />
+                                        <Setter Property="Padding" Value="6,4" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    </Style>
+                                </DataGrid.CellStyle>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="缩略图" Width="104">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Image Source="{Binding Thumbnail}" Stretch="Uniform"
+                                                       Height="60" Width="92" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="类型" Binding="{Binding ErrorType}" Width="0.8*" />
+                                    <DataGridTextColumn Header="图片" Binding="{Binding ImageName}" Width="1.8*" />
+                                    <DataGridTextColumn Header="类别" Binding="{Binding ClassName}" Width="0.9*" />
+                                    <DataGridTextColumn Header="预测类别" Binding="{Binding PredClassName, TargetNullValue=—}" Width="0.9*" />
+                                    <DataGridTextColumn Header="真实类别" Binding="{Binding GtClassName, TargetNullValue=—}" Width="0.9*" />
+                                    <DataGridTextColumn Header="置信度" Binding="{Binding Confidence, StringFormat=0.000, TargetNullValue=—}" Width="0.8*" />
+                                    <DataGridTextColumn Header="IoU" Binding="{Binding IoU, StringFormat=0.000, TargetNullValue=—}" Width="0.7*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <Border x:Name="ErrorEmptyPanel" Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                                <TextBlock Text="暂无错例" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="ErrorEmptyHint"
+                                           Text="在「验证评估」页运行 best.pt 验证后，这里会列出漏检、误检、分类错误与定位偏差 Top-N；双击任意行可跳回标注页修正。"
+                                           FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"
+                                           TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <!-- 底部 -->

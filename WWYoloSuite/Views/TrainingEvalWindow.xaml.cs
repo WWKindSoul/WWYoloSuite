@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
@@ -27,6 +28,10 @@ public partial class TrainingEvalWindow : Window
     private string? _reportPath;
     private CancellationTokenSource? _evalCts;
     private bool _evalRunning;
+    private List<TrainingErrorCase> _errors = new();
+
+    /// <summary>点击错例「在标注页打开」时由主窗注入：跳转到标注页并选中图片。</summary>
+    public Action<string>? OpenInAnnotationRequested { get; set; }
 
     public TrainingEvalWindow(string? runDir)
     {
@@ -36,6 +41,7 @@ public partial class TrainingEvalWindow : Window
         LoadRun(runDir);
         TryLoadExistingEval();
         TryLoadExistingReport();
+        TryLoadExistingErrors();
     }
 
     private void LoadRun(string? runDir)
@@ -317,6 +323,7 @@ public partial class TrainingEvalWindow : Window
         EvalMap50Text.Text = FormatMetric(result.Map50);
         EvalMap5095Text.Text = FormatMetric(result.Map5095);
         ClassDataGrid.ItemsSource = result.Classes;
+        ApplyErrors(result.Errors);
 
         if (!string.IsNullOrWhiteSpace(result.ConfusionMatrixPath) && File.Exists(result.ConfusionMatrixPath))
         {
@@ -351,6 +358,119 @@ public partial class TrainingEvalWindow : Window
         line = line.Replace('\r', ' ');
         EvalLogBox.AppendText(line + Environment.NewLine);
         EvalLogBox.ScrollToEnd();
+    }
+
+    // ===================== M2.4 错例分析 =====================
+
+    private void TryLoadExistingErrors()
+    {
+        if (string.IsNullOrWhiteSpace(_runDir)) return;
+        TrainingEvalResult? cached = TrainingEvaluator.LoadExistingResult(_runDir);
+        if (cached != null)
+            ApplyErrors(cached.Errors);
+    }
+
+    private void ApplyErrors(List<TrainingErrorCase>? errors)
+    {
+        _errors = errors ?? new List<TrainingErrorCase>();
+        LoadErrorThumbnails(_errors);
+        ErrorDataGrid.ItemsSource = _errors;
+        ErrorEmptyPanel.Visibility = _errors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ErrorStatusText.Text = _errors.Count == 0
+            ? "本次验证未采集到错例（或尚未运行验证）"
+            : $"共 {_errors.Count} 条错例（Top-N）；双击行或点「在标注页打开选中错例」跳转修正";
+    }
+
+    private void LoadErrorThumbnails(List<TrainingErrorCase> errors)
+    {
+        var cache = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in errors)
+        {
+            if (string.IsNullOrEmpty(e.ImagePath)) continue;
+            if (!cache.TryGetValue(e.ImagePath, out var thumb))
+            {
+                thumb = TryLoadThumbnail(e.ImagePath);
+                cache[e.ImagePath] = thumb;
+            }
+            e.Thumbnail = thumb;
+        }
+    }
+
+    private static ImageSource? TryLoadThumbnail(string path)
+    {
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 160;
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void ReloadErrors_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_runDir))
+        {
+            MessageBox.Show(this, "请先选择有效的训练 results.csv。", "重新加载错例",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        TrainingEvalResult? cached = TrainingEvaluator.LoadExistingResult(_runDir);
+        if (cached == null)
+        {
+            MessageBox.Show(this, "尚未找到验证结果，请先在「验证评估」页运行 best.pt 验证。", "重新加载错例",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        ApplyErrors(cached.Errors);
+    }
+
+    private void OpenInAnnotation_Click(object sender, RoutedEventArgs e) => OpenSelectedErrorInAnnotation();
+
+    private void ErrorDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e) => OpenSelectedErrorInAnnotation();
+
+    private void OpenSelectedErrorInAnnotation()
+    {
+        if (ErrorDataGrid.SelectedItem is not TrainingErrorCase error || string.IsNullOrEmpty(error.ImagePath))
+        {
+            MessageBox.Show(this, "请先选择一条错例。", "在标注页打开",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (!File.Exists(error.ImagePath))
+        {
+            MessageBox.Show(this, "错例图片不存在：" + error.ImagePath, "在标注页打开",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (OpenInAnnotationRequested == null)
+        {
+            MessageBox.Show(this, "当前窗口未接入标注页跳转。", "在标注页打开",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            OpenInAnnotationRequested.Invoke(error.ImagePath);
+            Close();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "跳转标注页失败：" + ex.Message, "在标注页打开",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     protected override void OnClosing(CancelEventArgs e)
