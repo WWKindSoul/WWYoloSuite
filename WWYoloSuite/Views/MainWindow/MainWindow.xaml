@@ -2318,7 +2318,7 @@
 
                                     <TextBlock Text="置信度" VerticalAlignment="Center" Margin="14,0,5,0" Foreground="#5A5F68" />
 
-                                    <TextBox x:Name="AutoLabelConfTextBox" Text="0.25" Width="54" Height="26"
+                                    <TextBox x:Name="AutoLabelConfTextBox" Text="0.45" Width="54" Height="26"
 
                                              VerticalContentAlignment="Center" Margin="0,0,8,0"
 

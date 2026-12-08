@@ -590,7 +590,7 @@ public partial class MainWindow
             return;
         }
 
-        double conf = ParseDouble(AutoLabelConfTextBox.Text, 0.25, 0.01, 1.0);
+        double conf = ParseDouble(AutoLabelConfTextBox.Text, 0.45, 0.01, 1.0);
         double iou = ParseDouble(AutoLabelIouTextBox.Text, 0.45, 0.0, 1.0);
 
         // ① 优先走常驻服务：模型常驻显存，第二次起每次只要几十毫秒
