@@ -1158,9 +1158,12 @@ public partial class MainWindow
             // 兜底：标签面板未加载时，从生成的 data.yaml 读取 names.{index}
             AppendClassesFromDataYaml(sb, Path.Combine(runDir, "dataset", "data.yaml"));
         }
-        sb.AppendLine("conf_threshold: 0.25");
+        // 推理阈值取训练配置页当前值（非法/为空回退 0.45，并钳制到合法区间）
+        double inferConf = ParseDouble(TrainInferConfTextBox.Text, 0.45, 0.01, 1.0);
+        double inferIou = ParseDouble(TrainInferIouTextBox.Text, 0.45, 0.0, 1.0);
+        sb.AppendLine($"conf_threshold: {inferConf.ToString("0.##", CultureInfo.InvariantCulture)}");
         sb.AppendLine($"display_name: {YamlScalar(name)}");
-        sb.AppendLine("iou_threshold: 0.45");
+        sb.AppendLine($"iou_threshold: {inferIou.ToString("0.##", CultureInfo.InvariantCulture)}");
         sb.AppendLine("max_det: 300");
         sb.AppendLine("model_path: weights/best.onnx");
         sb.AppendLine($"name: {YamlScalar(name)}");

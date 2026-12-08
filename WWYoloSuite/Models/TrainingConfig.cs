@@ -65,6 +65,12 @@ public class BasicConfig
     public string? DeviceGpus { get; set; }
 
     public double? DatasetRatio { get; set; }
+
+    /// <summary>训练完成后生成的自动标注推理配置默认置信度阈值（0.01–1）。</summary>
+    public double? InferConf { get; set; }
+
+    /// <summary>训练完成后生成的自动标注推理配置默认 NMS IoU 阈值（0–1）。</summary>
+    public double? InferIou { get; set; }
 }
 
 /// <summary>训练设置。</summary>

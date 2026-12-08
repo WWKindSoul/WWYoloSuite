@@ -3014,6 +3014,8 @@
 
                                             <RowDefinition Height="Auto" />
 
+                                            <RowDefinition Height="Auto" />
+
                                         </Grid.RowDefinitions>
 
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Project:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
@@ -3125,6 +3127,29 @@
                                                    HorizontalAlignment="Right" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                    Text="{Binding Value, ElementName=DatasetRatioSlider, StringFormat={}{0:F1}}" />
+
+                                        <TextBlock Grid.Row="9" Grid.Column="0" Text="推理阈值:" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   HorizontalAlignment="Right" Margin="0,0,8,0" />
+
+                                        <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal"
+                                                    Margin="0,4,6,4" VerticalAlignment="Center">
+
+                                            <TextBlock Text="置信度" VerticalAlignment="Center" Margin="0,0,5,0"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+
+                                            <TextBox x:Name="TrainInferConfTextBox" Text="0.45" Width="64" Height="28"
+                                                     VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,14,0"
+                                                     ToolTip="训练完成后生成的自动标注推理配置默认置信度阈值（0.01–1）；加载模型后仍可在标注页临时调整" />
+
+                                            <TextBlock Text="IoU" VerticalAlignment="Center" Margin="0,0,5,0"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+
+                                            <TextBox x:Name="TrainInferIouTextBox" Text="0.45" Width="64" Height="28"
+                                                     VerticalContentAlignment="Center" Padding="6,0"
+                                                     ToolTip="训练完成后生成的自动标注推理配置默认 NMS IoU 阈值（0–1）" />
+
+                                        </StackPanel>
 
                                     </Grid>
 

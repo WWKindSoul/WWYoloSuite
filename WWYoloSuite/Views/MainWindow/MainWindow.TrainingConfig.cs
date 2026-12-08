@@ -142,6 +142,8 @@ public partial class MainWindow
                 Device = GetSelectedDeviceText(),
                 DeviceGpus = GetDeviceSelectionText(),
                 DatasetRatio = DatasetRatioSlider.Value,
+                InferConf = DecText(TrainInferConfTextBox.Text, 0.45),
+                InferIou = DecText(TrainInferIouTextBox.Text, 0.45),
             },
             Train = new TrainConfig
             {
@@ -209,6 +211,10 @@ public partial class MainWindow
             RestoreDeviceSelection(basic.Device ?? "", basic.DeviceGpus ?? "");
             if (basic.DatasetRatio.HasValue)
                 DatasetRatioSlider.Value = Math.Clamp(basic.DatasetRatio.Value, 0, 1);
+            if (basic.InferConf.HasValue)
+                SetDec(TrainInferConfTextBox, basic.InferConf, 2);
+            if (basic.InferIou.HasValue)
+                SetDec(TrainInferIouTextBox, basic.InferIou, 2);
         }
 
         var train = config.Train;
