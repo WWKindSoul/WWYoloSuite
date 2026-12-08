@@ -304,29 +304,114 @@ public partial class MainWindow
             return;
         }
 
-        // 记住选中的模型与配置
-        _autoLabelSelectedModelPath = onnxPath;
-        _autoLabelSelectedConfigPath = yamlPath;
-        _autoLabelSelectedConf = cfg.ConfThreshold;
-        _autoLabelSelectedIou = cfg.IouThreshold;
-        _autoLabelSelectedClasses = cfg.Classes.Count > 0 ? cfg.Classes : null;
-
-        // 按钮 Content 显示模型名，ToolTip 显示完整路径
-        string displayName = cfg.DisplayName.Length > 0
-            ? cfg.DisplayName
-            : Path.GetFileNameWithoutExtension(yamlPath);
-        BrowseAutoLabelModelButton.Content = displayName;
-        BrowseAutoLabelModelButton.ToolTip = $"配置：{yamlPath}\n模型：{onnxPath}";
-
-        // 把 yaml 里的阈值套到界面上
-        ApplySelectedConfigToUi();
-        OnAutoLabelModelChanged();
-        UpdateAutoLabelFilterButton();
-        UpdateAutoLabelStatus();
+        // 构造模型项并复用统一的选中应用逻辑（手动选择与目录自动加载一致）
+        var selectedItem = new AutoLabelModelItem
+        {
+            Path = onnxPath,
+            ConfigPath = yamlPath,
+            Display = cfg.DisplayName.Length > 0
+                ? cfg.DisplayName
+                : Path.GetFileNameWithoutExtension(yamlPath),
+            Detail = $"配置：{yamlPath}\n模型：{onnxPath}",
+            Conf = cfg.ConfThreshold,
+            Iou = cfg.IouThreshold,
+            Classes = cfg.Classes.Count > 0 ? cfg.Classes : null,
+        };
+        ApplyAutoLabelModelSelection(selectedItem);
 
         AppendLog($"自动标注模型配置已选择：{yamlPath}\n" +
                   $"模型：{onnxPath}｜置信度 {cfg.ConfThreshold:0.##}｜交并比 {cfg.IouThreshold:0.##}" +
                   (cfg.Classes.Count > 0 ? $"｜类别 {cfg.Classes.Count} 个" : ""));
+    }
+
+    // ------------------------------------------------------------------
+    // 目录打开后的模型自动加载
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// 把一个模型项写入自动标注选中状态并刷新工具条（不含日志）。
+    /// 手动「选择模型」与打开目录自动加载共用同一套状态写入，保证行为一致。
+    /// </summary>
+    private void ApplyAutoLabelModelSelection(AutoLabelModelItem item)
+    {
+        if (item == null || string.IsNullOrWhiteSpace(item.Path)) return;
+
+        _autoLabelSelectedModelPath = item.Path;
+        _autoLabelSelectedConfigPath = item.ConfigPath ?? "";
+        _autoLabelSelectedConf = item.Conf;
+        _autoLabelSelectedIou = item.Iou;
+        _autoLabelSelectedClasses = item.Classes;
+
+        BrowseAutoLabelModelButton.Content = string.IsNullOrWhiteSpace(item.Display)
+            ? Path.GetFileName(item.Path)
+            : item.Display;
+        BrowseAutoLabelModelButton.ToolTip = string.IsNullOrWhiteSpace(item.Detail)
+            ? item.Path
+            : item.Detail;
+
+        ApplySelectedConfigToUi();
+        OnAutoLabelModelChanged();
+        UpdateAutoLabelFilterButton();
+        UpdateAutoLabelStatus();
+        UpdateAutoLabelButtons();
+    }
+
+    /// <summary>
+    /// 打开数据集目录后，自动扫描并加载该目录下第一个可用 ONNX 模型到自动标注工具条。
+    /// 与验证页 RefreshVerifyModels 共用 AutoLabelModelCatalog.Build；
+    /// 目录无效或没有可用模型时清空旧选择（静默，不弹框），避免指向旧目录。
+    /// </summary>
+    private void AutoLoadAutoLabelModelOnDirectoryChanged()
+    {
+        if (BrowseAutoLabelModelButton == null) return;
+
+        if (string.IsNullOrWhiteSpace(_datasetRoot) || !Directory.Exists(_datasetRoot))
+        {
+            ClearAutoLabelModelSelection();
+            return;
+        }
+
+        List<AutoLabelModelItem> items;
+        try
+        {
+            items = AutoLabelModelCatalog.Build(_datasetRoot, null);
+        }
+        catch (Exception ex)
+        {
+            App.LogError("AutoLabel.AutoLoadModel", ex);
+            return;
+        }
+
+        if (items.Count == 0)
+        {
+            ClearAutoLabelModelSelection();
+            return;
+        }
+
+        AutoLabelModelItem item = items[0];
+        ApplyAutoLabelModelSelection(item);
+
+        AppendLog($"打开目录已自动加载自动标注模型：{item.Display}\n" +
+                  $"模型：{item.Path}" +
+                  (item.Conf.HasValue ? $"｜置信度 {item.Conf.Value:0.##}" : "") +
+                  (item.Iou.HasValue ? $"｜交并比 {item.Iou.Value:0.##}" : "") +
+                  (item.Classes != null && item.Classes.Count > 0 ? $"｜类别 {item.Classes.Count} 个" : ""));
+    }
+
+    /// <summary>清空自动标注模型选择，工具条按钮恢复为「选择模型」。</summary>
+    private void ClearAutoLabelModelSelection()
+    {
+        _autoLabelSelectedModelPath = "";
+        _autoLabelSelectedConfigPath = "";
+        _autoLabelSelectedConf = null;
+        _autoLabelSelectedIou = null;
+        _autoLabelSelectedClasses = null;
+
+        BrowseAutoLabelModelButton.Content = "选择模型";
+        BrowseAutoLabelModelButton.ToolTip = "选择 X-AnyLabeling 风格的推理配置 yaml（内含 ONNX 模型路径、阈值与类别）";
+
+        OnAutoLabelModelChanged();
+        UpdateAutoLabelStatus();
         UpdateAutoLabelButtons();
     }
 

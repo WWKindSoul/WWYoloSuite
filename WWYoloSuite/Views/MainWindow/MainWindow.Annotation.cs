@@ -1177,8 +1177,11 @@ public partial class MainWindow
         RefreshLabelPanel();
         RefreshObjectPanel();
 
-        // 3) 刷新验证页的模型列表（自动标注页不再自动扫描，用户手动选）
+        // 3) 刷新验证页的模型列表
         RefreshVerifyModels();
+
+        // 4) 自动标注工具条自动加载当前目录下的模型（无需手动点「选择模型」）
+        AutoLoadAutoLabelModelOnDirectoryChanged();
 
         if (!string.IsNullOrWhiteSpace(_datasetRoot) && Directory.Exists(_datasetRoot))
         {
