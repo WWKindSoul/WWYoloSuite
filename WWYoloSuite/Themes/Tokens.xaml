@@ -36,6 +36,7 @@
     <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#E7F6EF" />
     <SolidColorBrush x:Key="WarningBrush"          Color="#D9820B" />
     <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FDF3E2" />
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#9A6200" />
     <SolidColorBrush x:Key="DangerBrush"           Color="#D64545" />
     <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#FCEBEB" />
     <SolidColorBrush x:Key="InfoBrush"             Color="#2F7DD1" />

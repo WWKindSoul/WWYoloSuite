@@ -2802,17 +2802,17 @@
 
                             <TextBlock x:Name="TrainingValidImageTextBlock" Grid.Row="0" Text="有效图片：0，要求：0"
 
-                                       Foreground="#43A047" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"
 
                                        Margin="0,2,0,16" />
 
                             <TextBlock Grid.Row="1" Text="数据集概要：" Margin="0,0,0,10"
 
-                                       Foreground="#333333" />
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
 
                             <!-- 数据集概要表格 -->
 
-                            <Border Grid.Row="2" BorderBrush="#DDDDDD" BorderThickness="1"
+                            <Border Grid.Row="2" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
 
                                     Background="White">
 
@@ -2820,17 +2820,17 @@
 
                                           IsReadOnly="True" HeadersVisibility="Column"
 
-                                          GridLinesVisibility="All" HorizontalGridLinesBrush="#EEEEEE"
+                                          GridLinesVisibility="All" HorizontalGridLinesBrush="{StaticResource BorderBrush}"
 
-                                          VerticalGridLinesBrush="#EEEEEE" BorderThickness="0"
+                                          VerticalGridLinesBrush="{StaticResource BorderBrush}" BorderThickness="0"
 
-                                          Background="White" RowBackground="#FAFAFA"
+                                          Background="White" RowBackground="{StaticResource Surface2Brush}"
 
                                           AlternatingRowBackground="White" AlternationCount="2"
 
                                           CanUserResizeRows="False" CanUserSortColumns="False"
 
-                                          FontSize="12" Foreground="#555555"
+                                          FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
 
                                           RowHeaderWidth="0">
 
@@ -2838,9 +2838,9 @@
 
                                         <Style TargetType="DataGridColumnHeader">
 
-                                            <Setter Property="Background" Value="#EEEEEE" />
+                                            <Setter Property="Background" Value="{StaticResource BorderBrush}" />
 
-                                            <Setter Property="Foreground" Value="#555555" />
+                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
 
                                             <Setter Property="FontWeight" Value="SemiBold" />
 
@@ -2850,7 +2850,7 @@
 
                                             <Setter Property="Padding" Value="6,8" />
 
-                                            <Setter Property="BorderBrush" Value="#DDDDDD" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
 
                                             <Setter Property="BorderThickness" Value="0,0,1,1" />
 
@@ -2862,7 +2862,7 @@
 
                                         <Style TargetType="DataGridCell">
 
-                                            <Setter Property="BorderBrush" Value="#EEEEEE" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
 
                                             <Setter Property="BorderThickness" Value="0" />
 
@@ -2880,7 +2880,7 @@
 
                                         <Style TargetType="DataGridRow">
 
-                                            <Setter Property="BorderBrush" Value="#EEEEEE" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
 
                                             <Setter Property="BorderThickness" Value="0,0,0,1" />
 
@@ -2890,7 +2890,7 @@
 
                                                     <Setter Property="FontWeight" Value="SemiBold" />
 
-                                                    <Setter Property="Background" Value="#F5F5F5" />
+                                                    <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
 
                                                 </DataTrigger>
 
@@ -2972,7 +2972,7 @@
 
                                            Margin="0,0,0,10" Padding="10,7"
 
-                                           Background="#FFF7E6" Foreground="#8A5A00"
+                                           Background="{StaticResource WarningBackgroundBrush}" Foreground="{StaticResource WarningTextBrush}"
 
                                            FontSize="12" TextWrapping="Wrap" />
 
@@ -3016,7 +3016,7 @@
 
                                         </Grid.RowDefinitions>
 
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Project:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <TextBox x:Name="TrainingProjectTextBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
@@ -3025,7 +3025,7 @@
 
                                                  IsReadOnly="True" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Name:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Name:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <TextBox x:Name="TrainingNameTextBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
@@ -3034,7 +3034,7 @@
 
                                                  TextChanged="TrainingNameTextBox_TextChanged" />
 
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Env:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Env:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <TextBox x:Name="TrainingEnvTextBox" Grid.Row="2" Grid.Column="1"
@@ -3055,11 +3055,11 @@
 
                                                    x:Name="PythonHintTextBlock" FontSize="11"
 
-                                                   Foreground="#777777" Margin="0,0,0,4" TextWrapping="Wrap"
+                                                   Foreground="{StaticResource TextTertiaryBrush}" Margin="0,0,0,4" TextWrapping="Wrap"
 
                                                    Text="正在检测环境变量中的 Python…" />
 
-                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Model:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Model:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <TextBox x:Name="TrainingModelTextBox" Grid.Row="4" Grid.Column="1"
@@ -3072,7 +3072,7 @@
 
                                                 Click="BrowseModel_Click" />
 
-                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Data:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Data:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <TextBox x:Name="TrainingDataTextBox" Grid.Row="5" Grid.Column="1"
@@ -3085,7 +3085,7 @@
 
                                                 Click="BrowseData_Click" />
 
-                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Device:" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Device:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Right" Margin="0,0,8,0" />
 
                                         <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,4,6,4" VerticalAlignment="Center">
@@ -3110,9 +3110,9 @@
 
                                                    x:Name="DeviceStatusTextBlock" FontSize="11"
 
-                                                   Foreground="#777777" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                                   Foreground="{StaticResource TextTertiaryBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
 
-                                        <TextBlock Grid.Row="8" Grid.Column="0" Text="Dataset Ratio:" VerticalAlignment="Center" Foreground="#555555" />
+                                        <TextBlock Grid.Row="8" Grid.Column="0" Text="Dataset Ratio:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                         <Slider x:Name="DatasetRatioSlider" Grid.Row="8" Grid.Column="1"
 
@@ -3122,7 +3122,7 @@
 
                                         <TextBlock Grid.Row="8" Grid.Column="2" VerticalAlignment="Center"
 
-                                                   HorizontalAlignment="Right" Margin="0,0,6,0" Foreground="#555555"
+                                                   HorizontalAlignment="Right" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                    Text="{Binding Value, ElementName=DatasetRatioSlider, StringFormat={}{0:F1}}" />
 
@@ -3138,13 +3138,13 @@
 
                                     <StackPanel>
 
-                                        <TextBlock Text="基础" FontWeight="SemiBold" Foreground="#555555" Margin="0,0,0,10" />
+                                        <TextBlock Text="基础" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
 
                                         <StackPanel Orientation="Horizontal">
 
                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
 
-                                                <TextBlock Text="Epochs:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+                                                <TextBlock Text="Epochs:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="EpochsTextBox" Text="150" Width="70" Height="26" VerticalContentAlignment="Center" />
 
@@ -3152,7 +3152,7 @@
 
                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
 
-                                                <TextBlock Text="Batch:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+                                                <TextBlock Text="Batch:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="BatchTextBox" Text="8" Width="70" Height="26" VerticalContentAlignment="Center" />
 
@@ -3160,7 +3160,7 @@
 
                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
 
-                                                <TextBlock Text="Image Size:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+                                                <TextBlock Text="Image Size:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="ImageSizeTextBox" Text="640" Width="70" Height="26" VerticalContentAlignment="Center" />
 
@@ -3168,7 +3168,7 @@
 
                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
 
-                                                <TextBlock Text="Workers:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+                                                <TextBlock Text="Workers:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="WorkersTextBox" Text="2" Width="70" Height="26" VerticalContentAlignment="Center" />
 
@@ -3176,17 +3176,17 @@
 
                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
 
-                                                <TextBlock Text="Classes:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555555" />
+                                                <TextBlock Text="Classes:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="ClassesTextBox" Text="类别索引（例如：0,1,2）..." Width="180" Height="26"
 
                                                          VerticalContentAlignment="Center"
 
-                                                         Foreground="#AAAAAA" />
+                                                         Foreground="{StaticResource TextTertiaryBrush}" />
 
                                             </StackPanel>
 
-                                            <CheckBox x:Name="SingleClassCheckBox" Content="Single Class" VerticalAlignment="Center" Foreground="#555555" />
+                                            <CheckBox x:Name="SingleClassCheckBox" Content="Single Class" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                         </StackPanel>
 
@@ -3204,11 +3204,11 @@
 
                                         <!-- 训练策略 -->
 
-                                        <TextBlock Text="训练策略" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="训练策略" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
@@ -3216,7 +3216,7 @@
 
                                                 <StackPanel Orientation="Horizontal">
 
-                                                <TextBlock Text="时间 (h):" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="时间 (h):" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <ComboBox x:Name="TimeComboBox" Width="68" SelectedIndex="0" VerticalContentAlignment="Center" Height="24" Margin="0,0,8,0">
 
@@ -3230,19 +3230,19 @@
 
                                                 </ComboBox>
 
-                                                <TextBlock Text="耐心值:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="耐心值:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="PatienceTextBox" Text="100" Width="72" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0" />
 
-                                                <TextBlock Text="关闭马赛克:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="关闭马赛克:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="CloseMosaicTextBox" Text="10" Width="68" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0" />
 
-                                                <TextBlock Text="优化器:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="优化器:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <ComboBox x:Name="OptimizerComboBox" Width="78" SelectedIndex="0" VerticalContentAlignment="Center" Height="24" Margin="0,0,8,0"
 
@@ -3270,13 +3270,13 @@
 
                                                 </ComboBox>
 
-                                                <CheckBox x:Name="CosLrCheckBox" Content="余弦学习率" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#555555" />
+                                                <CheckBox x:Name="CosLrCheckBox" Content="余弦学习率" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <CheckBox x:Name="AmpCheckBox" Content="AMP" VerticalAlignment="Center" IsChecked="True"
 
-                                                          Margin="0,0,8,0" Foreground="#555555" />
+                                                          Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
-                                                <TextBlock Text="多尺度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="多尺度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="多尺度训练：训练图片尺寸在 imgsz 的 ±比例 范围内随机。&#10;0.000 = 关闭；0.500 = 尺寸在 imgsz/2 ~ imgsz*1.5 之间随机。&#10;（Ultralytics 8.4 起该参数为比例值，不再是开关）" />
 
@@ -3302,7 +3302,7 @@
 
                                                 <TextBlock x:Name="OptimizerAutoHintTextBlock" Visibility="Collapsed" Margin="0,3,0,0"
 
-                                                           Foreground="#B06A00" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{StaticResource WarningTextBrush}" FontSize="12" TextWrapping="Wrap"
 
                                                            Text="优化器为 auto：Ultralytics 会忽略下方 LR0 / 动量 / 预热偏置学习率，自动推算最优值（lr_fit = 0.002×5÷(4+类别数)），并把预热偏置学习率置为 0。需手动指定请改选具体优化器。" />
 
@@ -3312,51 +3312,51 @@
 
                                         <!-- 学习率 -->
 
-                                        <TextBlock Text="学习率" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="学习率" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
                                             <StackPanel Orientation="Horizontal">
 
-                                                <TextBlock Text="LR0:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="LR0:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="初始学习率。优化器为 auto 时会被 Ultralytics 忽略并自动推算。" />
 
                                                 <TextBox x:Name="Lr0TextBox" Text="0.010000" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0"
 
                                                          ToolTip="初始学习率。优化器为 auto 时会被 Ultralytics 忽略并自动推算。" />
 
-                                                <TextBlock Text="LRF:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="LRF:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="最终学习率系数：最终学习率 = LR0 × LRF。" />
 
                                                 <TextBox x:Name="LrfTextBox" Text="0.010000" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0"
 
                                                          ToolTip="最终学习率系数：最终学习率 = LR0 × LRF。" />
 
-                                                <TextBlock Text="动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="SGD 的动量 / Adam 系列的 beta1。优化器为 auto 时固定为 0.9。" />
 
                                                 <TextBox x:Name="MomentumTextBox" Text="0.937" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0"
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0"
 
                                                          ToolTip="SGD 的动量 / Adam 系列的 beta1。优化器为 auto 时固定为 0.9。" />
 
-                                                <TextBlock Text="权重衰减:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="权重衰减:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="WeightDecayTextBox" Text="0.000500" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" />
 
                                             </StackPanel>
 
@@ -3364,35 +3364,35 @@
 
                                         <!-- 预热参数 -->
 
-                                        <TextBlock Text="预热参数" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="预热参数" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
                                             <StackPanel Orientation="Horizontal">
 
-                                                <TextBlock Text="预热轮数:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="预热轮数:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="WarmupEpochsTextBox" Text="3.0" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0" />
 
-                                                <TextBlock Text="预热动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="预热动量:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="WarmupMomentumTextBox" Text="0.800" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,8,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,8,0" />
 
-                                                <TextBlock Text="预热偏置学习率:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="预热偏置学习率:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="预热阶段的偏置层学习率。优化器为 auto 时会被 Ultralytics 强制置 0。" />
 
                                                 <TextBox x:Name="WarmupBiasLrTextBox" Text="0.100" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC"
+                                                         BorderBrush="{StaticResource BorderStrongBrush}"
 
                                                          ToolTip="预热阶段的偏置层学习率。优化器为 auto 时会被 Ultralytics 强制置 0。" />
 
@@ -3402,11 +3402,11 @@
 
                                         <!-- 数据增强设置 -->
 
-                                        <TextBlock Text="数据增强设置" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="数据增强设置" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
@@ -3414,57 +3414,57 @@
 
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
 
-                                                    <TextBlock Text="HSV 色调:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="HSV 色调:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="HsvHTextBox" Text="0.015" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                    <TextBlock Text="HSV 饱和度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="HSV 饱和度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="HsvSTextBox" Text="0.700" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                    <TextBlock Text="HSV 明度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="HSV 明度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="HsvVTextBox" Text="0.400" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                    <TextBlock Text="旋转角度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="旋转角度:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="DegreesTextBox" Text="0.0" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" />
 
                                                 </StackPanel>
 
                                                 <StackPanel Orientation="Horizontal">
 
-                                                    <TextBlock Text="平移:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="平移:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="TranslateTextBox" Text="0.100" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,48,0" />
 
-                                                    <TextBlock Text="缩放:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="缩放:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="ScaleTextBox" Text="0.500" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,48,0" />
 
-                                                    <TextBlock Text="剪切:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="剪切:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="ShearTextBox" Text="0.0" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" Margin="0,0,48,0" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,48,0" />
 
-                                                    <TextBlock Text="透视:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                    <TextBlock Text="透视:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                     <TextBox x:Name="PerspectiveTextBox" Text="0.000000" Width="104" Height="26" VerticalContentAlignment="Center"
 
-                                                             BorderBrush="#CCCCCC" />
+                                                             BorderBrush="{StaticResource BorderStrongBrush}" />
 
                                                 </StackPanel>
 
@@ -3474,37 +3474,37 @@
 
                                         <!-- 正则化 -->
 
-                                        <TextBlock Text="正则化" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="正则化" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
                                             <StackPanel Orientation="Horizontal">
 
-                                                <TextBlock Text="Dropout:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+                                                <TextBlock Text="Dropout:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextTertiaryBrush}"
 
                                                            ToolTip="分类头 Dropout 比例。仅分类任务（classify）生效，检测训练不会使用。" />
 
                                                 <TextBox x:Name="DropoutTextBox" Text="0.000" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         Margin="0,0,18,0" Foreground="#AAAAAA"
+                                                         Margin="0,0,18,0" Foreground="{StaticResource TextTertiaryBrush}"
 
                                                          ToolTip="分类头 Dropout 比例。仅分类任务（classify）生效，检测训练不会使用。" />
 
-                                                <TextBlock Text="比例:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555"
+                                                <TextBlock Text="比例:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                            ToolTip="训练集使用比例（0~1）。只作用于 train 划分，val 始终使用全部。" />
 
                                                 <TextBox x:Name="FractionTextBox" Text="1.000" Width="92" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0"
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0"
 
                                                          ToolTip="训练集使用比例（0~1）。只作用于 train 划分，val 始终使用全部。" />
 
-                                                <CheckBox x:Name="RectCheckBox" Content="矩形训练" VerticalAlignment="Center" Foreground="#555555"
+                                                <CheckBox x:Name="RectCheckBox" Content="矩形训练" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                           ToolTip="按长宽比分批，减少填充。⚠ 开启后 Ultralytics 会同时关闭 mosaic 增强。" />
 
@@ -3514,51 +3514,51 @@
 
                                         <!-- 损失权重 -->
 
-                                        <TextBlock Text="损失权重" Foreground="#555555" FontWeight="SemiBold"
+                                        <TextBlock Text="损失权重" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
 
                                                    Margin="0,0,0,5" />
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Padding="10,8"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="10,8"
 
                                                 Margin="0,0,0,10">
 
                                             <StackPanel Orientation="Horizontal">
 
-                                                <TextBlock Text="Box:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="Box:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="BoxLossTextBox" Text="7.50" Width="76" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                <TextBlock Text="Cls:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="Cls:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="ClsLossTextBox" Text="0.50" Width="76" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                <TextBlock Text="DFL:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#555555" />
+                                                <TextBlock Text="DFL:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextSecondaryBrush}" />
 
                                                 <TextBox x:Name="DflLossTextBox" Text="1.50" Width="76" Height="26" VerticalContentAlignment="Center"
 
-                                                         BorderBrush="#CCCCCC" Margin="0,0,18,0" />
+                                                         BorderBrush="{StaticResource BorderStrongBrush}" Margin="0,0,18,0" />
 
-                                                <TextBlock Text="Pose:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+                                                <TextBlock Text="Pose:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextTertiaryBrush}"
 
                                                            ToolTip="姿态损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
 
                                                 <TextBox x:Name="PoseLossTextBox" Text="12.00" Width="76" Height="26" VerticalContentAlignment="Center"
 
-                                                         Margin="0,0,18,0" Foreground="#AAAAAA"
+                                                         Margin="0,0,18,0" Foreground="{StaticResource TextTertiaryBrush}"
 
                                                          ToolTip="姿态损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
 
-                                                <TextBlock Text="Kobj:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#AAAAAA"
+                                                <TextBlock Text="Kobj:" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource TextTertiaryBrush}"
 
                                                            ToolTip="关键点 objectness 损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
 
                                                 <TextBox x:Name="KobjLossTextBox" Text="2.00" Width="76" Height="26" VerticalContentAlignment="Center"
 
-                                                         Foreground="#AAAAAA"
+                                                         Foreground="{StaticResource TextTertiaryBrush}"
 
                                                          ToolTip="关键点 objectness 损失权重。仅姿态任务（pose）生效，检测训练不会使用。" />
 
@@ -3592,11 +3592,11 @@
 
                                     <TextBlock x:Name="TrainingStateTextBlock" Text="准备训练"
 
-                                               Foreground="#555555" Margin="0,0,0,10" />
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
 
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
 
-                                        <TextBlock Text="进度：" VerticalAlignment="Center" Foreground="#555555"
+                                        <TextBlock Text="进度：" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
 
                                                    Margin="0,0,6,0" />
 
@@ -3652,7 +3652,7 @@
 
                                     <UniformGrid Columns="6" x:Name="TrainingImagesPanel">
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120" Margin="0,0,6,0">
 
@@ -3660,7 +3660,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
@@ -3668,7 +3668,7 @@
 
                                         </Border>
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120" Margin="0,0,6,0">
 
@@ -3676,7 +3676,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
@@ -3684,7 +3684,7 @@
 
                                         </Border>
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120" Margin="0,0,6,0">
 
@@ -3692,7 +3692,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
@@ -3700,7 +3700,7 @@
 
                                         </Border>
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120" Margin="0,0,6,0">
 
@@ -3708,7 +3708,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
@@ -3716,7 +3716,7 @@
 
                                         </Border>
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120" Margin="0,0,6,0">
 
@@ -3724,7 +3724,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
@@ -3732,7 +3732,7 @@
 
                                         </Border>
 
-                                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="#FAFAFA"
+                                        <Border BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Background="{StaticResource Surface2Brush}"
 
                                                 Height="120">
 
@@ -3740,7 +3740,7 @@
 
                                                 <TextBlock Text="无图像" HorizontalAlignment="Center"
 
-                                                           VerticalAlignment="Center" Foreground="#888888" />
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" />
 
                                                 <Image Stretch="Uniform" />
 
