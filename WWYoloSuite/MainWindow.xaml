@@ -976,7 +976,7 @@
 
                                         <TextBlock x:Name="CaptureSaveDirTextBlock" Grid.Column="0" Text=""
 
-                                                   Foreground="#3A3F47" FontSize="12" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"
 
                                                    TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
 
@@ -1037,7 +1037,7 @@
 
                                                VerticalAlignment="Center" Margin="0,4,0,0" FontSize="12"
 
-                                               Foreground="#5A5F68" TextWrapping="Wrap"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
 
                                                ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
 
@@ -1097,7 +1097,7 @@
 
                                                Style="{StaticResource CardTitleStyle}" Margin="0,4,0,0"
 
-                                               FontWeight="Normal" Foreground="#2F7DD1" />
+                                               FontWeight="Normal" Foreground="{StaticResource Brand500Brush}" />
 
                                 </StackPanel>
 
@@ -1188,9 +1188,8 @@
                             </ui:CardExpander>
 
                             <Button x:Name="CaptureButton" Content="开始采集"
-                                    Margin="0,4,0,0" Height="30" Width="140" HorizontalAlignment="Center"
-                                    FontWeight="SemiBold" FontSize="12" Foreground="#FFFFFF"
-                                    Background="{StaticResource AccentBrush}" BorderThickness="0"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Margin="0,4,0,0" Width="140" HorizontalAlignment="Center"
                                     Click="CaptureButton_Click" />
 
                         </StackPanel>
@@ -1205,7 +1204,7 @@
 
                     <Border Grid.Column="2" Style="{StaticResource CardPanelStyle}" ClipToBounds="True">
 
-                        <Grid Background="#2B2E33">
+                        <Grid Background="{StaticResource CanvasDarkBrush}">
 
                             <Grid.RowDefinitions>
 
@@ -1227,7 +1226,7 @@
 
                                            VerticalAlignment="Center" />
 
-                                <Ellipse Width="7" Height="7" Fill="#E8453C" Margin="6,0,0,0"
+                                <Ellipse Width="7" Height="7" Fill="{StaticResource DangerBrush}" Margin="6,0,0,0"
 
                                          VerticalAlignment="Center" />
 
@@ -1347,7 +1346,7 @@
 
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
 
-                                           Foreground="#8A8F98" FontSize="14" />
+                                           Foreground="{StaticResource TextTertiaryBrush}" FontSize="14" />
 
                                 <Image x:Name="CapturePreviewImage" Stretch="Uniform"
 
@@ -1487,7 +1486,7 @@
 
                                                 <Border Grid.Column="0" Width="52" Height="34" CornerRadius="4"
 
-                                                        Background="#EFF1F4" Margin="0,0,8,0">
+                                                        Background="{StaticResource Surface2Brush}" Margin="0,0,8,0">
 
                                                     <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
 
@@ -1495,7 +1494,7 @@
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
 
-                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#20242A"
+                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
 
                                                                TextTrimming="CharacterEllipsis"
 
