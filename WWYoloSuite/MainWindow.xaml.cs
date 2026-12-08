@@ -1374,7 +1374,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     /// <summary>右键菜单「删除图片」：删除图片及其对应的标注文件。</summary>
-    private void DeleteImageMenuItem_Click(object sender, RoutedEventArgs e)
+    private async void DeleteImageMenuItem_Click(object sender, RoutedEventArgs e)
     {
         var row = GetMenuTargetRow(sender);
         if (row == null)
@@ -1405,9 +1405,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         string detail = string.Join("\n", targets.Select(t => "· " + t));
-        if (MessageBox.Show(
+        if (!await Feedback.ConfirmAsync(
+                "确认删除",
                 $"确定要删除以下文件吗？\n\n{detail}\n\n此操作不可撤销。",
-                "确认删除", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                primaryText: "删除", secondaryText: "取消", danger: true))
             return;
 
         // 若删掉的正是当前显示的图片，先清空预览与标注状态

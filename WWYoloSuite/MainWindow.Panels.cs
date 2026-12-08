@@ -249,7 +249,7 @@ public partial class MainWindow
     }
 
     /// <summary>右键菜单：删除（二次确认）。</summary>
-    private void DeleteLabelMenu_Click(object sender, RoutedEventArgs e)
+    private async void DeleteLabelMenu_Click(object sender, RoutedEventArgs e)
     {
         if (LabelPanelListBox.SelectedItem is not LabelPanelItem item) return;
 
@@ -258,9 +258,10 @@ public partial class MainWindow
               "确定要删除该标签吗？\n这会从所有已标注文件中移除该标签的框。"
             : $"确定要删除标签「{item.Name}」吗？";
 
-        var result = MessageBox.Show(this, msg, "删除标签",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (result != MessageBoxResult.Yes) return;
+        if (!await Feedback.ConfirmAsync(
+                "删除标签", msg,
+                primaryText: "删除标签", secondaryText: "取消", danger: true))
+            return;
 
         // 1. 先从标签管理器里删除 — 拿到剩余标签列表（不含被删标签），YOLO 重写要用
         _labelManager.Remove(item.Name);

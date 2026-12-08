@@ -798,7 +798,7 @@ public partial class MainWindow
     }
 
     /// <summary>右侧列表行：删除该图片。</summary>
-    private void CaptureRowDelete_Click(object sender, RoutedEventArgs e)
+    private async void CaptureRowDelete_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button) return;
         if (button.Tag is not string path) return;
@@ -806,8 +806,10 @@ public partial class MainWindow
         var row = _fileRows.FirstOrDefault(r => string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase));
         if (row == null) return;
 
-        if (MessageBox.Show($"确定要删除「{row.Name}」吗？\n\n此操作不可撤销。",
-                "确认删除", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+        if (!await Feedback.ConfirmAsync(
+                "确认删除",
+                $"确定要删除「{row.Name}」吗？\n\n此操作不可撤销。",
+                primaryText: "删除", secondaryText: "取消", danger: true))
             return;
 
         try
