@@ -24,6 +24,7 @@ public partial class TrainingEvalWindow : Window
     private string? _runDir;
     private string? _csvPath;
     private string? _dataYamlPath;
+    private string? _reportPath;
     private CancellationTokenSource? _evalCts;
     private bool _evalRunning;
 
@@ -34,6 +35,7 @@ public partial class TrainingEvalWindow : Window
         ClassDataGrid.ItemsSource = new List<ClassMetricRow>();
         LoadRun(runDir);
         TryLoadExistingEval();
+        TryLoadExistingReport();
     }
 
     private void LoadRun(string? runDir)
@@ -158,6 +160,55 @@ public partial class TrainingEvalWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show("打开目录失败：" + ex.Message, "打开输出目录",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    // ===================== M2.3 训练报告 =====================
+
+    private void TryLoadExistingReport()
+    {
+        if (string.IsNullOrWhiteSpace(_runDir)) return;
+        string reportPath = Path.Combine(_runDir, "report", "training-report.md");
+        if (File.Exists(reportPath))
+        {
+            _reportPath = reportPath;
+            OpenReportButton.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void GenerateReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_runDir) || !Directory.Exists(_runDir))
+        {
+            MessageBox.Show(this, "请先选择有效的训练 results.csv，以确定训练输出目录。", "生成训练报告",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            _reportPath = TrainingReportBuilder.Build(_runDir);
+            OpenReportButton.Visibility = Visibility.Visible;
+            GenerateReportButton.Content = "重新生成报告";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "生成训练报告失败：" + ex.Message, "生成训练报告",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_reportPath) || !File.Exists(_reportPath)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(_reportPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "打开报告失败：" + ex.Message, "打开报告",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

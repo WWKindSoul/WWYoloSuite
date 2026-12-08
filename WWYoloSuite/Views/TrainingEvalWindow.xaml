@@ -33,6 +33,12 @@
                 <Button x:Name="SelectCsvButton" Content="选择 results.csv"
                         Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
                         Click="SelectCsv_Click" />
+                <Button x:Name="GenerateReportButton" Content="生成训练报告"
+                        Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                        Click="GenerateReport_Click" />
+                <Button x:Name="OpenReportButton" Content="打开报告"
+                        Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0"
+                        Visibility="Collapsed" Click="OpenReport_Click" />
                 <Button x:Name="OpenDirButton" Content="打开输出目录"
                         Style="{StaticResource GhostButtonStyle}"
                         Click="OpenDir_Click" />

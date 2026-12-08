@@ -1082,17 +1082,30 @@ public partial class MainWindow
         StopTrainingButton.IsEnabled = false;
         FinalizeLogFile(runDir, logStatus);
 
+        // M2.3：训练成功后自动生成 Markdown 训练报告；失败只记录日志，不阻断完成流程
+        string? reportPath = null;
+        try
+        {
+            reportPath = TrainingReportBuilder.Build(runDir);
+            AppendLog("训练报告已生成：" + reportPath);
+        }
+        catch (Exception ex)
+        {
+            App.LogError("TrainingReportBuilder.Build", ex);
+            AppendLog("训练报告生成失败：" + ex.Message);
+        }
+
         // 训练（含导出）完成后弹窗告知用户结果
         if (stateText.StartsWith("训练完成", StringComparison.Ordinal))
-            ShowTrainingCompletedDialog(runDir, stateText);
+            ShowTrainingCompletedDialog(runDir, stateText, reportPath);
     }
 
     /// <summary>
     /// 训练完成后弹出的结果对话框：列出权重、导出的 ONNX 与推理配置的位置。
     /// </summary>
-    private void ShowTrainingCompletedDialog(string runDir, string stateText)
+    private void ShowTrainingCompletedDialog(string runDir, string stateText, string? reportPath = null)
     {
-        string message = BuildTrainingCompletedMessage(runDir, stateText);
+        string message = BuildTrainingCompletedMessage(runDir, stateText, reportPath);
 
         void Show()
         {
@@ -1112,7 +1125,7 @@ public partial class MainWindow
     }
 
     /// <summary>拼出训练完成提示框的正文。</summary>
-    private string BuildTrainingCompletedMessage(string runDir, string stateText)
+    private string BuildTrainingCompletedMessage(string runDir, string stateText, string? reportPath = null)
     {
         string bestPt = Path.Combine(runDir, "weights", "best.pt");
         string onnx = Path.Combine(runDir, "weights", "best.onnx");
@@ -1128,6 +1141,8 @@ public partial class MainWindow
             sb.AppendLine($"ONNX 模型：{onnx}");
         if (File.Exists(yaml))
             sb.AppendLine($"推理配置：{yaml}");
+        if (!string.IsNullOrEmpty(reportPath) && File.Exists(reportPath))
+            sb.AppendLine($"训练报告：{reportPath}");
         sb.AppendLine();
         sb.AppendLine("可直接在「截图 / 标注」页用「选择模型」挑这个 yaml 做自动标注。");
         return sb.ToString();
