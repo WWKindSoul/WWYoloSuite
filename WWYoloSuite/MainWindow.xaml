@@ -2269,7 +2269,9 @@
 
                     <!-- 中间：画布 -->
 
-                    <Grid Grid.Column="2">
+                    <Border Grid.Column="2" Style="{StaticResource CardPanelStyle}" ClipToBounds="True">
+
+                    <Grid>
 
                         <Grid.RowDefinitions>
 
@@ -2283,9 +2285,9 @@
 
                         <!-- 自动标注工具条：模型 / 运行 / 置信度 / 交并比 / 标签覆盖 / 标签过滤 -->
 
-                        <Border x:Name="AutoLabelToolbar" Grid.Row="0" Background="#F7F9FC"
+                        <Border x:Name="AutoLabelToolbar" Grid.Row="0" Background="{StaticResource Surface2Brush}"
 
-                                BorderBrush="#E4E6EA" BorderThickness="0,0,0,1">
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
 
                             <WrapPanel Margin="8,4" VerticalAlignment="Center">
 
@@ -2353,9 +2355,9 @@
 
                         <!-- 标注工具条：仅在标注模式显示 -->
 
-                        <Border x:Name="AnnotationToolbar" Grid.Row="1" Background="#FAFBFC"
+                        <Border x:Name="AnnotationToolbar" Grid.Row="1" Background="{StaticResource Surface2Brush}"
 
-                                BorderBrush="#E4E6EA" BorderThickness="0,0,0,1">
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
 
                             <WrapPanel Margin="8,4" VerticalAlignment="Center">
 
@@ -2418,7 +2420,7 @@
 
                         <!-- 画布 -->
 
-                        <Grid Grid.Row="2" Background="#2B2E33" ClipToBounds="True">
+                        <Grid Grid.Row="2" Background="{StaticResource CanvasDarkBrush}" ClipToBounds="True">
 
                             <TextBlock x:Name="EmptyHintTextBlock"
 
@@ -2426,7 +2428,7 @@
 
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
 
-                                       Foreground="#8A8F98" FontSize="14" />
+                                       Foreground="{StaticResource TextTertiaryBrush}" FontSize="14" />
 
                             <ScrollViewer x:Name="ImageScrollViewer" Visibility="Collapsed"
 
@@ -2506,6 +2508,8 @@
 
                     </Grid>
 
+                    </Border>
+
                     <!-- 右侧：标签 / 对象面板 -->
 
                     <Border Grid.Column="4" Style="{StaticResource CardPanelStyle}">
@@ -2546,8 +2550,8 @@
 
                             <!-- 标签面板 -->
 
-                            <Border x:Name="LabelPanelCard" Grid.Row="1" Margin="8,8,8,6" CornerRadius="6"
-                                    Background="#FFFFFF" BorderBrush="#E4E6EA" BorderThickness="1">
+                            <Border x:Name="LabelPanelCard" Grid.Row="1" Margin="8,4,8,4" CornerRadius="6"
+                                    Background="Transparent" BorderThickness="0">
 
                                 <Grid>
 
@@ -2639,9 +2643,9 @@
 
                             <!-- 对象面板 -->
 
-                            <Border x:Name="ObjectPanelCard" Grid.Row="2" Margin="8,0,8,8" CornerRadius="6"
+                            <Border x:Name="ObjectPanelCard" Grid.Row="2" Margin="8,4,8,8" CornerRadius="6"
 
-                                    Background="#FFFFFF" BorderBrush="#E4E6EA" BorderThickness="1">
+                                    Background="Transparent" BorderThickness="0">
 
                                 <Grid>
 
