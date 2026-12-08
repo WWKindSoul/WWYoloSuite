@@ -3855,7 +3855,7 @@
 
             <TabItem Header="验证" x:Name="VerifyTabItem">
 
-            <Grid Margin="0,4,0,0">
+            <Grid Margin="8">
 
                 <Grid.RowDefinitions>
 
@@ -3875,9 +3875,9 @@
 
                 <!-- 左侧：实时预览 -->
 
-                <Border Grid.Row="0" Grid.Column="0" BorderBrush="#C8C8C8" BorderThickness="1"
+                <Border Grid.Row="0" Grid.Column="0" BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
 
-                        Background="#1E1E1E" Margin="0,0,8,0">
+                        Background="{StaticResource CanvasDarkBrush}" CornerRadius="8" ClipToBounds="True" Margin="0,0,8,0">
 
                     <Grid>
 
@@ -3887,7 +3887,7 @@
 
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
 
-                                   Foreground="#AAAAAA" FontSize="14" />
+                                   Foreground="{StaticResource TextTertiaryBrush}" FontSize="14" />
 
                     </Grid>
 
@@ -3903,13 +3903,13 @@
 
                         <!-- 检测源：图片 / 视频 / 窗口 -->
 
-                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8">
+                                Padding="12,10">
 
                             <StackPanel>
 
-                                <TextBlock Text="检测源" Foreground="#333333" FontWeight="SemiBold"
+                                <TextBlock Text="检测源" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
@@ -3941,19 +3941,19 @@
 
                         <!-- 图片检测 -->
 
-                        <Border x:Name="VerifyImageSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1"
+                        <Border x:Name="VerifyImageSourcePanel" Style="{StaticResource CardPanelStyle}"
 
-                                Background="White" Padding="10,8" Margin="0,4,0,0" Visibility="Collapsed">
+                                Padding="12,10" Margin="0,8,0,0" Visibility="Collapsed">
 
                             <StackPanel>
 
-                                <TextBlock Text="检测图片" Foreground="#333333" FontWeight="SemiBold"
+                                <TextBlock Text="检测图片" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
                                 <TextBlock x:Name="VerifyImagePathTextBlock" Text="未选择图片"
 
-                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"
 
                                            ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
 
@@ -3977,19 +3977,19 @@
 
                         <!-- 视频检测 -->
 
-                        <Border x:Name="VerifyVideoSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1"
+                        <Border x:Name="VerifyVideoSourcePanel" Style="{StaticResource CardPanelStyle}"
 
-                                Background="White" Padding="10,8" Margin="0,4,0,0" Visibility="Collapsed">
+                                Padding="12,10" Margin="0,8,0,0" Visibility="Collapsed">
 
                             <StackPanel>
 
-                                <TextBlock Text="检测视频" Foreground="#333333" FontWeight="SemiBold"
+                                <TextBlock Text="检测视频" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
                                 <TextBlock x:Name="VerifyVideoPathTextBlock" Text="未选择视频"
 
-                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"
 
                                            ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
 
@@ -4009,7 +4009,7 @@
 
                                 <TextBlock x:Name="VerifyVideoProgressTextBlock" Text="00:00 / 00:00"
 
-                                           Foreground="#888888" FontSize="11"
+                                           Foreground="{StaticResource TextTertiaryBrush}" FontSize="11"
 
                                            HorizontalAlignment="Right" Margin="0,2,0,0" />
 
@@ -4019,19 +4019,19 @@
 
                         <!-- 窗口绑定 -->
 
-                        <Border x:Name="VerifyWindowSourcePanel" BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border x:Name="VerifyWindowSourcePanel" Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8" Margin="0,4,0,0">
+                                Padding="12,10" Margin="0,8,0,0">
 
                             <StackPanel>
 
-                                <TextBlock Text="绑定窗口" Foreground="#333333" FontWeight="SemiBold"
+                                <TextBlock Text="绑定窗口" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
                                 <TextBlock x:Name="VerifyTargetTextBlock" Text="未绑定窗口"
 
-                                           Foreground="#444444" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"
 
                                            ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
 
@@ -4065,13 +4065,13 @@
 
                         <!-- 模型（与自动标注页一致：下拉框只显示模型名，来自 yaml 推理配置） -->
 
-                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8" Margin="0,4,0,0">
+                                Padding="12,10" Margin="0,8,0,0">
 
                             <StackPanel>
 
-                                <TextBlock Text="选择模型" Foreground="#333333"
+                                <TextBlock Text="选择模型" Foreground="{StaticResource TextPrimaryBrush}"
 
                                            FontWeight="SemiBold" Margin="0,0,0,6" />
 
@@ -4087,7 +4087,7 @@
 
                                 <TextBlock x:Name="VerifyModelStateTextBlock" Text="未加载模型"
 
-                                           Foreground="#999999" FontSize="11" Margin="0,4,0,0"
+                                           Foreground="{StaticResource TextTertiaryBrush}" FontSize="11" Margin="0,4,0,0"
 
                                            TextTrimming="CharacterEllipsis"
 
@@ -4099,13 +4099,13 @@
 
                         <!-- 参数 -->
 
-                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8" Margin="0,4,0,0">
+                                Padding="12,10" Margin="0,8,0,0">
 
                             <StackPanel>
 
-                                <TextBlock Text="参数" Foreground="#333333" FontWeight="SemiBold"
+                                <TextBlock Text="参数" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
@@ -4123,7 +4123,7 @@
 
                                     <TextBlock Grid.Column="0" Text="置信度" VerticalAlignment="Center"
 
-                                               Foreground="#555555" />
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
 
                                     <Slider Grid.Column="1" x:Name="VerifyConfidenceSlider"
 
@@ -4137,7 +4137,7 @@
 
                                                Text="0.25" VerticalAlignment="Center"
 
-                                               HorizontalAlignment="Right" Foreground="#444444" />
+                                               HorizontalAlignment="Right" Foreground="{StaticResource TextPrimaryBrush}" />
 
                                 </Grid>
 
@@ -4155,7 +4155,7 @@
 
                                     <TextBlock Grid.Column="0" Text="IoU 阈值" VerticalAlignment="Center"
 
-                                               Foreground="#555555" />
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
 
                                     <Slider Grid.Column="1" x:Name="VerifyIouSlider"
 
@@ -4169,7 +4169,7 @@
 
                                                Text="0.45" VerticalAlignment="Center"
 
-                                               HorizontalAlignment="Right" Foreground="#444444" />
+                                               HorizontalAlignment="Right" Foreground="{StaticResource TextPrimaryBrush}" />
 
                                 </Grid>
 
@@ -4187,7 +4187,7 @@
 
                                     <TextBlock Grid.Column="0" Text="帧率" VerticalAlignment="Center"
 
-                                               Foreground="#555555" />
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
 
                                     <TextBox Grid.Column="1" x:Name="VerifyFpsTextBox" Text="10"
 
@@ -4195,7 +4195,7 @@
 
                                     <TextBlock Grid.Column="2" Text="fps（1–60）" VerticalAlignment="Center"
 
-                                               Foreground="#888888" FontSize="11" Margin="6,0,0,0" />
+                                               Foreground="{StaticResource TextTertiaryBrush}" FontSize="11" Margin="6,0,0,0" />
 
                                 </Grid>
 
@@ -4205,15 +4205,15 @@
 
                         <!-- 控制 -->
 
-                        <Border x:Name="VerifyControlPanel" BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border x:Name="VerifyControlPanel" Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8" Margin="0,4,0,0">
+                                Padding="12,10" Margin="0,8,0,0">
 
                             <StackPanel>
 
                                 <TextBlock x:Name="VerifyControlTitleTextBlock" Text="实时检测"
 
-                                           Foreground="#333333" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
                                            Margin="0,0,0,6" />
 
@@ -4221,21 +4221,19 @@
 
                                     <Button x:Name="VerifyStartButton" Content="开始检测" MinWidth="80"
 
-                                            Padding="8,3" Background="#1E88E5" Foreground="White"
-
-                                            BorderBrush="#1E88E5" IsEnabled="False"
+                                            Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False"
 
                                             Click="VerifyStart_Click" />
 
                                     <Button x:Name="VerifyStopButton" Content="停止" MinWidth="60"
 
-                                            Padding="8,3" Margin="6,0,0,0" IsEnabled="False"
+                                            Style="{StaticResource DangerButtonStyle}" Margin="6,0,0,0" IsEnabled="False"
 
                                             Click="VerifyStop_Click" />
 
                                     <Button x:Name="VerifySingleFrameButton" Content="单帧检测"
 
-                                            MinWidth="76" Padding="8,3" Margin="6,0,0,0"
+                                            MinWidth="76" Style="{StaticResource GhostButtonStyle}" Margin="6,0,0,0"
 
                                             IsEnabled="False" Click="VerifySingleFrame_Click" />
 
@@ -4243,7 +4241,7 @@
 
                                 <TextBlock x:Name="VerifyStatusTextBlock" Text="就绪"
 
-                                           Foreground="#666666" FontSize="12" Margin="0,4,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"
 
                                            TextTrimming="CharacterEllipsis" />
 
@@ -4253,25 +4251,25 @@
 
                         <!-- 结果 -->
 
-                        <Border BorderBrush="#DDDDDD" BorderThickness="1" Background="White"
+                        <Border Style="{StaticResource CardPanelStyle}"
 
-                                Padding="10,8" Margin="0,4,0,0">
+                                Padding="12,10" Margin="0,8,0,0">
 
                             <StackPanel>
 
                                 <Grid>
 
-                                    <TextBlock Text="检测结果" Foreground="#333333" FontWeight="SemiBold" />
+                                    <TextBlock Text="检测结果" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" />
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
 
                                         <TextBlock x:Name="VerifyCountTextBlock" Text="目标 0 个"
 
-                                                   Foreground="#666666" FontSize="11" />
+                                                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" />
 
                                         <TextBlock x:Name="VerifyElapsedTextBlock" Text="耗时 0 ms"
 
-                                                   Foreground="#888888" FontSize="11" Margin="6,0,0,0" />
+                                                   Foreground="{StaticResource TextTertiaryBrush}" FontSize="11" Margin="6,0,0,0" />
 
                                     </StackPanel>
 
@@ -4279,9 +4277,9 @@
 
                                 <ListBox x:Name="VerifyResultListBox" Height="120" Margin="0,3,0,0"
 
-                                         BorderBrush="#EEEEEE" BorderThickness="1"
+                                         BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
 
-                                         FontFamily="Consolas" FontSize="11" />
+                                         FontFamily="{StaticResource MonoFontFamily}" FontSize="11" />
 
                             </StackPanel>
 
@@ -4289,17 +4287,21 @@
 
                         <!-- 日志 -->
 
-                        <Border BorderBrush="#EEEEEE" BorderThickness="1" Background="#F7F8FA"
+                        <Border BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
 
-                                Padding="4" Margin="0,4,0,0">
+                                Background="{StaticResource LogConsoleBrush}" CornerRadius="8" ClipToBounds="True"
+
+                                Padding="4" Margin="0,8,0,0">
 
                             <ScrollViewer x:Name="VerifyLogScrollViewer" Height="100"
 
                                           VerticalScrollBarVisibility="Auto">
 
-                                <TextBlock x:Name="VerifyLogTextBlock" FontFamily="Consolas"
+                                <TextBlock x:Name="VerifyLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
 
-                                           FontSize="11" Foreground="#444444" TextWrapping="NoWrap" />
+                                           FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
+
+                                           Margin="6,4" />
 
                             </ScrollViewer>
 
@@ -4311,9 +4313,11 @@
 
                 <!-- 底部状态栏 -->
 
-                <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#F0F0F0" Padding="6,4"
+                <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{StaticResource Surface2Brush}"
 
-                        Margin="0,3,0,0">
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+
+                        Padding="10,6" Margin="0,8,0,0">
 
                     <Grid>
 
@@ -4327,13 +4331,13 @@
 
                         <TextBlock Grid.Column="0" x:Name="VerifyMainWindowStatusTextBlock"
 
-                                   Text="就绪" Foreground="#444444" FontSize="12" />
+                                   Text="就绪" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" />
 
                         <TextBlock Grid.Column="1" x:Name="VerifyMainWindowHintTextBlock"
 
                                    Text="选择检测源 → 选择 ONNX 模型 → 开始检测"
 
-                                   Foreground="#888888" FontSize="11" />
+                                   Foreground="{StaticResource TextTertiaryBrush}" FontSize="11" />
 
                     </Grid>
 
