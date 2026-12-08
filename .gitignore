@@ -24,6 +24,7 @@ obj/
 # ---- 散落的自动化临时日志 ----
 @AutomationLog.txt
 
-# ---- 安装程序构建产物（Inno Setup publish / output） ----
+# ---- 安装程序 / 绿色包构建产物（publish、portable 暂存、output 成品） ----
 installer/publish/
+installer/portable/
 installer/output/
