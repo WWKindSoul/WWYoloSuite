@@ -14,7 +14,7 @@
 
         mc:Ignorable="d"
 
-        Title="WWYoloSuite" Height="760" Width="1240"
+        Title="WWYoloSuite" Height="760" Width="1240" WindowState="Maximized"
 
         MinWidth="1000" MinHeight="560"
 
