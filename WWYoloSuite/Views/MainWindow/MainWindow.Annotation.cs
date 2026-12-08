@@ -47,6 +47,15 @@ public partial class MainWindow
     /// <summary>手动缩放倍率：1.0 表示原始大小（与适应窗口模式叠加使用）。</summary>
     private double _zoomFactor = 1.0;
 
+    // M2.4 错例跳转高亮：待绘制的模型误报框（原图 xyxy 像素坐标）与标签
+    private string? _errorHighlightPath;
+    private double[]? _errorHighlightBox;
+    private string _errorHighlightLabel = "模型误报框";
+
+    /// <summary>跳转高亮待激活：从评估错例跳转后、目标图真正载入前，
+    /// 目录切换/列表重置会先清空预览或载入中间图，此时不能提前清掉高亮；目标图匹配载入后激活。</summary>
+    private bool _errorHighlightPending;
+
     // ---------------- 平移（Pan：右键拖动） ----------------
 
     /// <summary>是否正在用右键拖动平移图片。</summary>
@@ -287,6 +296,15 @@ public partial class MainWindow
         // 切换图片前先把上一张的改动落盘，避免写错文件
         FlushAutoSave();
 
+        // 已激活的高亮：切换到非目标图片时清除；跳转加载过程中（pending）目录切换/列表重置
+        // 可能先载入中间图，此时保留待激活高亮，等目标图匹配后再激活。
+        if (!_errorHighlightPending &&
+            !string.IsNullOrEmpty(_errorHighlightPath) &&
+            !string.Equals(_errorHighlightPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            ClearErrorHighlight();
+        }
+
         _currentImagePath = path;
         _imagePixelWidth = pixelWidth;
         _imagePixelHeight = pixelHeight;
@@ -309,6 +327,15 @@ public partial class MainWindow
         ApplyZoomDeferred();
         RenderAnnotations();
 
+        // M2.4：从错例跳转而来时，目标图载入后激活高亮并聚焦到模型误报框
+        if (_errorHighlightBox != null &&
+            string.Equals(_errorHighlightPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            _errorHighlightPending = false;
+            Dispatcher.BeginInvoke(new Action(FocusErrorHighlight),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         UpdateShapeCount();
         UpdateCurrentLabelCaption();
         UpdateAnnotationStatus();
@@ -326,6 +353,10 @@ public partial class MainWindow
         AnnotationCanvas.Children.Clear();
         _visuals.Clear();
         HideOverlay();
+        // 跳转加载流程中 SwitchDirectory 会先清空预览，pending 期间保留待激活高亮；
+        // 仅在非跳转状态（用户手动清空/切目录）时清除。
+        if (!_errorHighlightPending)
+            ClearErrorHighlight();
 
         // 清空「对象」面板
         _objectPanelItems.Clear();
@@ -393,10 +424,14 @@ public partial class MainWindow
         OverlayCanvas.Width = w;
         OverlayCanvas.Height = h;
 
+        ErrorHighlightCanvas.Width = w;
+        ErrorHighlightCanvas.Height = h;
+
         ImageCanvas.Width = w;
         ImageCanvas.Height = h;
 
         RenderAnnotations();
+        RenderErrorHighlight();
     }
 
     /// <summary>
@@ -514,6 +549,93 @@ public partial class MainWindow
         }
 
         AnnotationCountTextBlock.Text = $"{_shapes.Count} 个框";
+    }
+
+    // ---------------- M2.4 错例跳转：模型误报框高亮 ----------------
+
+    /// <summary>按当前缩放把跳转携带的误报框画到独立高亮层（缩放/适应窗口时随 ApplyZoom 重绘）。</summary>
+    private void RenderErrorHighlight()
+    {
+        ErrorHighlightCanvas.Children.Clear();
+        if (_errorHighlightBox == null || _errorHighlightBox.Length < 4) return;
+        if (!string.Equals(_errorHighlightPath, _currentImagePath, StringComparison.OrdinalIgnoreCase)) return;
+
+        double s = _displayScale;
+        double x1 = _errorHighlightBox[0] * s, y1 = _errorHighlightBox[1] * s;
+        double x2 = _errorHighlightBox[2] * s, y2 = _errorHighlightBox[3] * s;
+        double w = Math.Max(2, x2 - x1), h = Math.Max(2, y2 - y1);
+
+        var brush = new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
+        var rect = new Rectangle
+        {
+            Width = w,
+            Height = h,
+            Stroke = brush,
+            StrokeThickness = 3,
+            Fill = new SolidColorBrush(Color.FromArgb(46, 0xE5, 0x48, 0x4D)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(rect, x1);
+        Canvas.SetTop(rect, y1);
+        ErrorHighlightCanvas.Children.Add(rect);
+
+        var tag = new Border
+        {
+            Background = brush,
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(6, 2, 6, 2),
+            IsHitTestVisible = false
+        };
+        tag.Child = new TextBlock
+        {
+            Text = _errorHighlightLabel,
+            Foreground = Brushes.White,
+            FontSize = 13,
+            FontWeight = FontWeights.Bold
+        };
+        Canvas.SetLeft(tag, x1);
+        Canvas.SetTop(tag, y1 >= 24 ? y1 - 24 : y1 + 2);
+        ErrorHighlightCanvas.Children.Add(tag);
+    }
+
+    /// <summary>跳转后把视口聚焦到误报框：必要时放大，并滚动使框居中。</summary>
+    private void FocusErrorHighlight()
+    {
+        if (_errorHighlightBox == null || _errorHighlightBox.Length < 4 || _imagePixelWidth <= 0) return;
+        if (!string.Equals(_errorHighlightPath, _currentImagePath, StringComparison.OrdinalIgnoreCase)) return;
+
+        double x1 = _errorHighlightBox[0], y1 = _errorHighlightBox[1];
+        double x2 = _errorHighlightBox[2], y2 = _errorHighlightBox[3];
+        double bw = Math.Max(1, x2 - x1), bh = Math.Max(1, y2 - y1);
+
+        double vw = ImageScrollViewer.ViewportWidth, vh = ImageScrollViewer.ViewportHeight;
+        if (vw <= 0) vw = ImageScrollViewer.ActualWidth;
+        if (vh <= 0) vh = ImageScrollViewer.ActualHeight;
+        if (vw <= 0 || vh <= 0) return;
+
+        double fitBase = Math.Max(0.02, Math.Min(Math.Min(vw / _imagePixelWidth, vh / _imagePixelHeight), 1.0));
+        double target = Math.Clamp(Math.Min(vw * 0.45 / bw, vh * 0.45 / bh), fitBase, 4.0);
+        if (target > _displayScale + 0.02)
+        {
+            _fitMode = false;
+            _zoomFactor = target; // 非适应模式下 _displayScale = 1.0 * _zoomFactor
+            ApplyZoom();
+        }
+
+        double cx = (x1 + x2) / 2.0 * _displayScale;
+        double cy = (y1 + y2) / 2.0 * _displayScale;
+        ImageScrollViewer.ScrollToHorizontalOffset(Math.Max(0, cx - vw / 2.0));
+        ImageScrollViewer.ScrollToVerticalOffset(Math.Max(0, cy - vh / 2.0));
+    }
+
+    /// <summary>清除误报高亮（切换图片/清空预览时调用）。</summary>
+    private void ClearErrorHighlight()
+    {
+        _errorHighlightPending = false;
+        _errorHighlightPath = null;
+        _errorHighlightBox = null;
+        _errorHighlightLabel = "模型误报框";
+        ErrorHighlightCanvas.Children.Clear();
     }
 
     /// <summary>把类别色压暗一档，用作选中框的描边/标签底色，保证在浅色图片上也有对比度。</summary>

@@ -2460,6 +2460,9 @@
 
                                     <!-- 覆盖层：只画「正在拖拽的框」和十字辅助线，不参与命中测试 -->
 
+                                    <!-- M2.4 错例跳转：模型误报框高亮层（不参与命中测试，不被标注重绘清空） -->
+                                    <Canvas x:Name="ErrorHighlightCanvas" Background="Transparent" IsHitTestVisible="False" />
+
                                     <Canvas x:Name="OverlayCanvas" Background="Transparent"
 
                                             IsHitTestVisible="False" />

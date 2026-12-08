@@ -296,10 +296,11 @@
                 <Grid Margin="0,10,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="OpenInAnnotationButton" Content="在标注页打开选中错例"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
@@ -314,7 +315,14 @@
                                    Text="运行验证后自动列出 Top-N 错例；双击行可跳转标注页修正" />
                     </Grid>
 
-                    <Grid Grid.Row="1">
+                    <Border Grid.Row="1" Margin="0,0,0,8" Background="{StaticResource Brand50Brush}"
+                            BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                        <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" LineHeight="18"
+                                   Text="误检 = 模型在没有标注目标的位置多画了框（假阳性）；正确检出的目标不会列出。点「框对比」查看预测框（红）与标注框（绿），或双击行跳转标注页修正。" />
+                    </Border>
+
+                    <Grid Grid.Row="2">
                         <Border Background="{StaticResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                                 CornerRadius="10" Padding="8">
@@ -363,11 +371,20 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="框对比" Width="64">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="查看" Style="{StaticResource GhostButtonStyle}"
+                                                        Padding="8,2" Margin="2,0" Click="ViewErrorDetail_Click"
+                                                        ToolTip="叠加显示预测框（红）与标注框（绿）" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="类型" Binding="{Binding ErrorType}" Width="0.8*" />
                                     <DataGridTextColumn Header="图片" Binding="{Binding ImageName}" Width="1.8*" />
                                     <DataGridTextColumn Header="类别" Binding="{Binding ClassName}" Width="0.9*" />
-                                    <DataGridTextColumn Header="预测类别" Binding="{Binding PredClassName, TargetNullValue=—}" Width="0.9*" />
-                                    <DataGridTextColumn Header="真实类别" Binding="{Binding GtClassName, TargetNullValue=—}" Width="0.9*" />
+                                    <DataGridTextColumn Header="预测类别" Binding="{Binding PredDisplay}" Width="0.9*" />
+                                    <DataGridTextColumn Header="真实类别" Binding="{Binding GtDisplay}" Width="1.15*" />
                                     <DataGridTextColumn Header="置信度" Binding="{Binding Confidence, StringFormat=0.000, TargetNullValue=—}" Width="0.8*" />
                                     <DataGridTextColumn Header="IoU" Binding="{Binding IoU, StringFormat=0.000, TargetNullValue=—}" Width="0.7*" />
                                 </DataGrid.Columns>

@@ -33,6 +33,17 @@ public sealed class TrainingErrorCase
     /// <summary>匹配 IoU（分类错误 / 定位偏差时有值）。</summary>
     public double? IoU { get; set; }
 
+    /// <summary>表格「真实类别」显示文本：误检无 GT 时明确提示为多报，其余缺失显示 —。</summary>
+    [JsonIgnore]
+    public string GtDisplay =>
+        !string.IsNullOrWhiteSpace(GtClassName) ? GtClassName!
+        : ErrorType == "误检" ? "无匹配标注（多报）" : "—";
+
+    /// <summary>表格「预测类别」显示文本：漏检无预测时显示 —。</summary>
+    [JsonIgnore]
+    public string PredDisplay =>
+        !string.IsNullOrWhiteSpace(PredClassName) ? PredClassName! : "—";
+
     /// <summary>GT 框 xyxy 像素坐标。</summary>
     public double[]? GtBox { get; set; }
 

@@ -36,8 +36,8 @@ public partial class TrainingEvalWindow : Window
     private bool _negativeRunning;
     private string? _negativeSourceDir;
 
-    /// <summary>点击错例「在标注页打开」时由主窗注入：跳转到标注页并选中图片。</summary>
-    public Action<string>? OpenInAnnotationRequested { get; set; }
+    /// <summary>点击错例「在标注页打开」时由主窗注入：跳转到标注页、选中图片并高亮该误报框。</summary>
+    public Action<TrainingErrorCase>? OpenInAnnotationRequested { get; set; }
 
     /// <summary>M2.5：把选中的误报图片导入标注工作区为负样本（由主窗执行复制/写空标注/刷新文件树）。</summary>
     public Func<List<NegativeImageCase>, NegativeImportOutcome>? ImportNegativeSamplesRequested { get; set; }
@@ -447,6 +447,21 @@ public partial class TrainingEvalWindow : Window
         ApplyErrors(cached.Errors);
     }
 
+    private void ViewErrorDetail_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is TrainingErrorCase error)
+        {
+            // 详情窗内「在标注页打开」：执行主窗跳转并关闭评估窗（Owner 关闭连带关闭详情窗）
+            var dlg = new ErrorDetailWindow(error, err =>
+            {
+                OpenInAnnotationRequested?.Invoke(err);
+                Close();
+            })
+            { Owner = this };
+            dlg.ShowDialog();
+        }
+    }
+
     private void OpenInAnnotation_Click(object sender, RoutedEventArgs e) => OpenSelectedErrorInAnnotation();
 
     private void ErrorDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e) => OpenSelectedErrorInAnnotation();
@@ -476,7 +491,7 @@ public partial class TrainingEvalWindow : Window
 
         try
         {
-            OpenInAnnotationRequested.Invoke(error.ImagePath);
+            OpenInAnnotationRequested.Invoke(error);
             Close();
         }
         catch (Exception ex)

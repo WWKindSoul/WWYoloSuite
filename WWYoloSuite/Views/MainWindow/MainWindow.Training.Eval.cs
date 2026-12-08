@@ -37,22 +37,31 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// M2.4：从训练评估错例跳回标注页并选中该图片。
+    /// M2.4：从训练评估错例跳回标注页并选中该图片，同时在画布上高亮该条模型误报框。
     /// 先切到标注 Tab（实例化画布/列表控件），再把目录切到图片所属数据集根，
-    /// 异步加载文件树；LoadFileTree(selectPath) 完成后自动选中并 ShowImage 载入标注。
+    /// 异步加载文件树；LoadFileTree(selectPath) 完成后自动选中并 ShowImage 载入标注，
+    /// OnImageLoaded 后由 ErrorHighlightCanvas 绘制红框并聚焦居中。
     /// </summary>
-    public void OpenImageInAnnotation(string imagePath)
+    public void OpenImageInAnnotation(TrainingErrorCase error)
     {
-        if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+        if (error == null || string.IsNullOrWhiteSpace(error.ImagePath) || !File.Exists(error.ImagePath))
         {
-            MessageBox.Show(this, "错例图片不存在：" + imagePath, "跳转标注页",
+            MessageBox.Show(this, "错例图片不存在：" + error?.ImagePath, "跳转标注页",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         // 规范化为绝对路径（worker JSON 可能含混合斜杠），后续选中匹配与状态栏展示都用规范形式
-        imagePath = Path.GetFullPath(imagePath);
+        string imagePath = Path.GetFullPath(error.ImagePath);
         string root = ResolveDatasetRootFromImage(imagePath);
+
+        // 待图片载入后由标注画布绘制高亮（PredBox 为原图 xyxy 像素坐标）
+        _errorHighlightPath = imagePath;
+        _errorHighlightBox = error.PredBox;
+        _errorHighlightPending = true;
+        _errorHighlightLabel = !string.IsNullOrWhiteSpace(error.PredClassName)
+            ? $"模型误报 · {error.PredClassName} {error.Confidence:0.00}"
+            : "模型误报框";
 
         // 先切到标注页，确保 AnnotationCanvas / FileListBox 等控件已实例化
         MainTabControl.SelectedItem = AnnotationTabItem;
@@ -63,7 +72,7 @@ public partial class MainWindow
             DirectoryTextBox.Text = root;
             SwitchDirectory(root);
             LoadFileTree(selectPath: imagePath);
-            StatusTextBlock.Text = "已从评估错例跳转到标注页：" + imagePath;
+            StatusTextBlock.Text = "已从评估错例跳转到标注页（红框为模型误报位置）：" + imagePath;
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
