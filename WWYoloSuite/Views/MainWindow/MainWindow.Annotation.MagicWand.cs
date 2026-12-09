@@ -92,7 +92,7 @@ public partial class MainWindow
             CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Visible;
             ImageCanvas.Cursor = Cursors.Cross;
-            StatusTextBlock.Text = "魔棒：左键单击选色，按住拖动微调容差（拖回可减小）；松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
+            StatusTextBlock.Text = "魔棒：左键单击选色，滚轮调节容差（Shift 加速，Ctrl+滚轮缩放画布），按住拖动也可微调；右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
         }
         else
         {

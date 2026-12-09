@@ -437,4 +437,18 @@ public static class MagicWandSelector
             if (mask[i] == 1) count++;
         return (double)count / mask.Length;
     }
+
+    /// <summary>魔棒滚轮调容差的普通步长（每格）。</summary>
+    public const int WheelStepNormal = 5;
+
+    /// <summary>按住 Shift 时的滚轮步长（加速）。</summary>
+    public const int WheelStepShift = 10;
+
+    /// <summary>按滚轮增量计算新容差：上滚（Delta&gt;0）增大、下滚减小；Shift 加速；结果钳制在 0..255。</summary>
+    public static int ComputeWheelThreshold(int current, int wheelDelta, bool shift)
+    {
+        int step = shift ? WheelStepShift : WheelStepNormal;
+        int direction = wheelDelta > 0 ? 1 : -1;
+        return Math.Clamp(current + direction * step, 0, 255);
+    }
 }

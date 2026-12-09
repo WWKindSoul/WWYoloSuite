@@ -1930,6 +1930,23 @@ public partial class MainWindow
     {
         if (PreviewImage?.Source == null || ImageScrollViewer == null) return;
 
+        // 魔棒工具：普通滚轮直接调节容差（拦截原生滚动）；Ctrl+滚轮仍保留画布缩放；鼠标拖拽调容差中不重复处理。
+        if (_annotationTool == AnnotationTool.MagicWand &&
+            (Keyboard.Modifiers & ModifierKeys.Control) != ModifierKeys.Control)
+        {
+            e.Handled = true;
+            if (!_magicWandActive)
+            {
+                int next = MagicWandSelector.ComputeWheelThreshold(
+                    (int)Math.Round(MagicWandThresholdSlider.Value), e.Delta,
+                    Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                if (next != (int)Math.Round(MagicWandThresholdSlider.Value))
+                    MagicWandThresholdSlider.Value = next; // 触发 ValueChanged：同步数值/文本，并按已有种子实时重算预览
+                StatusTextBlock.Text = $"魔棒：容差 {(int)Math.Round(MagicWandThresholdSlider.Value)}（滚轮调节，Shift 加速；Ctrl+滚轮缩放画布）；单击选色，右键/回车确认";
+            }
+            return;
+        }
+
         if ((Keyboard.Modifiers & ModifierKeys.Control) != ModifierKeys.Control)
             return; // 非 Ctrl → 让 ScrollViewer 正常滚动
 
