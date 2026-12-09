@@ -90,6 +90,8 @@ public partial class DatasetHealthWindow : Window
         SummaryImagesText.Text = report.ImageCount.ToString();
         SummaryAnnotatedText.Text = report.AnnotatedImageCount.ToString();
         SummaryEmptyText.Text = report.EmptyImageCount.ToString();
+        SummaryApprovedText.Text = report.ApprovedImageCount.ToString();
+        SummaryPendingText.Text = report.PendingReviewCount.ToString();
         SummaryErrorText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Error).ToString();
         SummaryWarningText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Warning).ToString();
         SummaryInfoText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Info).ToString();
@@ -111,6 +113,7 @@ public partial class DatasetHealthWindow : Window
         foreach (var tb in new[]
                  {
                      SummaryImagesText, SummaryAnnotatedText, SummaryEmptyText,
+                     SummaryApprovedText, SummaryPendingText,
                      SummaryErrorText, SummaryWarningText, SummaryInfoText
                  })
         {
@@ -159,6 +162,7 @@ public partial class DatasetHealthWindow : Window
         DatasetIssueType.DuplicateImage => "重复图片",
         DatasetIssueType.ClassImbalance => "类别不平衡",
         DatasetIssueType.UnmappedLabel => "未登记标签",
+        DatasetIssueType.PendingReview => "待复核",
         _ => type.ToString()
     };
 

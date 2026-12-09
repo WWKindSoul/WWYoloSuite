@@ -42,6 +42,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="源数据集" VerticalAlignment="Center"
@@ -73,6 +74,11 @@
                 <CheckBox Grid.Row="3" Grid.Column="1" x:Name="OpenAfterCheckBox"
                           Content="导出完成后自动打开输出目录" Margin="0,10,0,0"
                           IsChecked="True" VerticalAlignment="Center" />
+
+                <CheckBox Grid.Row="4" Grid.Column="1" x:Name="OnlyApprovedCheckBox"
+                          Content="仅导出已通过审核的图片（跳过待复核；不勾选则全量导出）"
+                          Margin="0,10,0,0" IsChecked="False" VerticalAlignment="Center"
+                          ToolTip="勾选后只导出 LabelMe JSON 中 checked=true（已通过）的图片；不勾选则导出全部图片。审核状态在标注页工具栏「标记已通过」设置。" />
             </Grid>
         </Border>
 

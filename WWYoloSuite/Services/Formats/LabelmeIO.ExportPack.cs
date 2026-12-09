@@ -26,6 +26,12 @@ internal sealed class DatasetExportResult
     /// <summary>未登记到类别表的标签（YOLO/COCO/VOC 中被跳过；LabelMe 中按原名保留）。</summary>
     public List<string> SkippedLabels = new();
 
+    /// <summary>仅导出已通过审核时，因 checked!=true 被跳过的图片数（M4.4c）。</summary>
+    public int SkippedReviewCount;
+
+    /// <summary>本次导出是否启用了「仅导出已通过审核」（M4.4c）。</summary>
+    public bool OnlyApproved;
+
     public List<string> Warnings = new();
     public string Message = "";
 }
@@ -46,9 +52,10 @@ internal static partial class LabelmeIO
                                                      IReadOnlyList<string>? labels,
                                                      IReadOnlyList<string> imageExtensions,
                                                      IProgress<string>? progress = null,
+                                                     bool onlyApproved = false,
                                                      CancellationToken ct = default)
     {
-        var result = new DatasetExportResult { Format = format.ToString() };
+        var result = new DatasetExportResult { Format = format.ToString(), OnlyApproved = onlyApproved };
 
         string imagesDir = GetImagesDirectory(datasetRoot ?? "");
         if (!Directory.Exists(imagesDir))
@@ -71,15 +78,24 @@ internal static partial class LabelmeIO
 
         DatasetExportResult r = format switch
         {
-            DatasetExportFormat.LabelMe => ExportLabelMe(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, ct),
-            DatasetExportFormat.Yolo => ExportYolo(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, ct),
-            DatasetExportFormat.Coco => MapCoco(ExportCoco(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, ct)),
-            DatasetExportFormat.Voc => MapVoc(ExportVoc(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, ct)),
+            DatasetExportFormat.LabelMe => ExportLabelMe(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, onlyApproved, ct),
+            DatasetExportFormat.Yolo => ExportYolo(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, onlyApproved, ct),
+            DatasetExportFormat.Coco => MapCoco(ExportCoco(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, onlyApproved, ct)),
+            DatasetExportFormat.Voc => MapVoc(ExportVoc(datasetRoot!, outDir, effectiveLabels, imageExtensions, progress, onlyApproved, ct)),
             _ => new DatasetExportResult { Message = "未知导出格式" }
         };
+        r.OnlyApproved = onlyApproved;
 
         if (!r.Success)
+        {
+            // 仅导出已通过但一张都没导出：给出可操作提示，避免误以为导出为空是 bug
+            if (onlyApproved && r.ImageCount == 0 && r.SkippedReviewCount > 0)
+                r.Message = $"没有已通过审核的图片可导出（{r.SkippedReviewCount} 张待复核/未审核图片被跳过）。可取消「仅导出已通过审核」以全量导出。";
             return r;
+        }
+
+        if (onlyApproved && r.SkippedReviewCount > 0)
+            r.Message += $"；审核过滤跳过 {r.SkippedReviewCount} 张待复核/未审核图片";
 
         ct.ThrowIfCancellationRequested();
 
@@ -105,6 +121,7 @@ internal static partial class LabelmeIO
                                                      IReadOnlyList<string> labels,
                                                      IReadOnlyList<string> imageExtensions,
                                                      IProgress<string>? progress = null,
+                                                     bool onlyApproved = false,
                                                      CancellationToken ct = default)
     {
         var result = new DatasetExportResult { Format = nameof(DatasetExportFormat.LabelMe) };
@@ -129,6 +146,12 @@ internal static partial class LabelmeIO
         foreach (string imagePath in images)
         {
             ct.ThrowIfCancellationRequested();
+
+            if (!PassesReviewFilter(imagePath, datasetRoot, onlyApproved))
+            {
+                result.SkippedReviewCount++;
+                continue;
+            }
 
             if (!TryReadLabelmeImageSize(imagePath, datasetRoot, out int w, out int h))
             {
@@ -187,6 +210,7 @@ internal static partial class LabelmeIO
                                                   IReadOnlyList<string> labels,
                                                   IReadOnlyList<string> imageExtensions,
                                                   IProgress<string>? progress = null,
+                                                  bool onlyApproved = false,
                                                   CancellationToken ct = default)
     {
         var result = new DatasetExportResult { Format = nameof(DatasetExportFormat.Yolo) };
@@ -209,6 +233,11 @@ internal static partial class LabelmeIO
         foreach (string imagePath in images)
         {
             ct.ThrowIfCancellationRequested();
+            if (!PassesReviewFilter(imagePath, datasetRoot, onlyApproved))
+            {
+                result.SkippedReviewCount++;
+                continue;
+            }
             if (!TryReadLabelmeImageSize(imagePath, datasetRoot, out int w, out int h))
             {
                 result.Warnings.Add($"跳过（缺少 LabelMe JSON 或尺寸）：{Path.GetFileName(imagePath)}");
@@ -320,6 +349,13 @@ internal static partial class LabelmeIO
         return skipped;
     }
 
+    /// <summary>
+    /// 审核过滤（M4.4c）：onlyApproved=true 时仅保留 LabelMe JSON 顶层 checked=true 的图片；
+    /// onlyApproved=false 时直接放行，保持 M4.3 全量导出行为不变。
+    /// </summary>
+    private static bool PassesReviewFilter(string imagePath, string datasetRoot, bool onlyApproved)
+        => !onlyApproved || TryReadLabelmeChecked(imagePath, datasetRoot) == true;
+
     /// <summary>labels 为空时从全部 LabelMe 标注收集类别（去重排序），供 YOLO/COCO/VOC 建立索引。</summary>
     private static List<string> CollectLabels(string datasetRoot, IReadOnlyList<string> imageExtensions,
                                               IProgress<string>? progress)
@@ -346,6 +382,7 @@ internal static partial class LabelmeIO
         ImageCount = c.ImageCount,
         AnnotationCount = c.AnnotationCount,
         SkippedLabels = c.SkippedLabels,
+        SkippedReviewCount = c.SkippedReviewCount,
         Warnings = c.Warnings,
         Message = c.Message
     };
@@ -358,6 +395,7 @@ internal static partial class LabelmeIO
         ImageCount = v.ImageCount,
         AnnotationCount = v.AnnotationCount,
         SkippedLabels = v.SkippedLabels,
+        SkippedReviewCount = v.SkippedReviewCount,
         Warnings = v.Warnings,
         Message = v.Message
     };
@@ -378,6 +416,11 @@ internal static partial class LabelmeIO
         sb.AppendLine("输出目录: " + r.OutputDir);
         sb.AppendLine("图片数: " + r.ImageCount);
         sb.AppendLine("标注框数: " + r.AnnotationCount);
+        if (r.OnlyApproved)
+        {
+            sb.AppendLine("审核过滤: 仅导出已通过（LabelMe checked=true）");
+            sb.AppendLine("因未通过审核跳过图片数: " + r.SkippedReviewCount);
+        }
         sb.AppendLine("类别数: " + labels.Count);
         sb.AppendLine("类别: " + string.Join(", ", labels));
         sb.AppendLine("跳过/未映射标签: " + (r.SkippedLabels.Count > 0 ? string.Join("、", r.SkippedLabels) : "无"));

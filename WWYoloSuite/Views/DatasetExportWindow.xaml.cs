@@ -100,11 +100,12 @@ public partial class DatasetExportWindow : Window
 
         _cts = new CancellationTokenSource();
         var progress = new Progress<string>(s => StatusTextBlock.Text = s);
+        bool onlyApproved = OnlyApprovedCheckBox.IsChecked == true;
 
         try
         {
             var result = await Task.Run(() => LabelmeIO.ExportDataset(
-                _sourceRoot, outParent, format, _labels, _imageExtensions, progress, _cts.Token), _cts.Token);
+                _sourceRoot, outParent, format, _labels, _imageExtensions, progress, onlyApproved, _cts.Token), _cts.Token);
 
             if (_cts.IsCancellationRequested)
             {
@@ -152,6 +153,8 @@ public partial class DatasetExportWindow : Window
         StatusTextBlock.Text = result.Message;
 
         var lines = new List<string>();
+        if (result.OnlyApproved && result.SkippedReviewCount > 0)
+            lines.Add($"审核过滤：仅导出已通过，已跳过 {result.SkippedReviewCount} 张待复核/未审核图片");
         foreach (string label in result.SkippedLabels)
         {
             string disposition = result.Format == nameof(DatasetExportFormat.LabelMe) ? "已按原名保留" : "已跳过";
@@ -203,6 +206,7 @@ public partial class DatasetExportWindow : Window
         BrowseOutputButton.IsEnabled = !busy;
         FormatComboBox.IsEnabled = !busy;
         OpenAfterCheckBox.IsEnabled = !busy;
+        OnlyApprovedCheckBox.IsEnabled = !busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         ProgressRow.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
     }

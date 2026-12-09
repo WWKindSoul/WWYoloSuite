@@ -21,6 +21,7 @@ internal static partial class LabelmeIO
         public int ImageCount;
         public int AnnotationCount;
         public List<string> SkippedLabels = new();
+        public int SkippedReviewCount;
         public List<string> Warnings = new();
         public string Message = "";
     }
@@ -43,6 +44,7 @@ internal static partial class LabelmeIO
                                             IReadOnlyList<string> labels,
                                             IReadOnlyList<string> imageExtensions,
                                             IProgress<string>? progress = null,
+                                            bool onlyApproved = false,
                                             CancellationToken ct = default)
     {
         var result = new VocExportResult();
@@ -64,6 +66,11 @@ internal static partial class LabelmeIO
         foreach (string imagePath in images)
         {
             ct.ThrowIfCancellationRequested();
+            if (!PassesReviewFilter(imagePath, datasetRoot, onlyApproved))
+            {
+                result.SkippedReviewCount++;
+                continue;
+            }
             if (!TryReadLabelmeImageSize(imagePath, datasetRoot, out int w, out int h))
             {
                 result.Warnings.Add($"跳过（缺少 LabelMe JSON 或尺寸）：{Path.GetFileName(imagePath)}");

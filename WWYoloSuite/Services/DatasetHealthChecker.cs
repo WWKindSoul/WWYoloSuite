@@ -23,7 +23,10 @@ internal enum DatasetIssueType
     ClassImbalance,
 
     /// <summary>标注里出现未登记到 tag.yaml 的标签（导出 YOLO 时会被跳过）。</summary>
-    UnmappedLabel
+    UnmappedLabel,
+
+    /// <summary>图片尚未标记为已通过审核（checked!=true）；审核流程提示，非数据错误（M4.4c）。</summary>
+    PendingReview
 }
 
 internal enum IssueSeverity
@@ -52,6 +55,13 @@ internal sealed class DatasetHealthReport
     public int ImageCount { get; set; }
     public int AnnotatedImageCount { get; set; }
     public int EmptyImageCount { get; set; }
+
+    /// <summary>已标记为审核通过（LabelMe checked=true）的图片数（M4.4c）。</summary>
+    public int ApprovedImageCount { get; set; }
+
+    /// <summary>尚未审核通过的图片数（含无 JSON 的未标注/负样本，M4.4c）。</summary>
+    public int PendingReviewCount { get; set; }
+
     public int OrphanAnnotationCount { get; set; }
     public int OutOfBoundsCount { get; set; }
     public int DuplicateGroupCount { get; set; }
@@ -114,8 +124,9 @@ internal static class DatasetHealthChecker
         var issues = new List<DatasetIssue>();
         var classCounts = new Dictionary<string, int>(StringComparer.Ordinal);
         var reportedUnmapped = new HashSet<string>(StringComparer.Ordinal);
+        var pendingSampleNames = new List<string>();
 
-        // 1. 逐图：空标注 / 越界 / 类别计数 / 未登记标签
+        // 1. 逐图：空标注 / 越界 / 类别计数 / 未登记标签 / 审核状态
         foreach (string imagePath in images)
         {
             ct.ThrowIfCancellationRequested();
@@ -125,6 +136,13 @@ internal static class DatasetHealthChecker
             List<AnnotationShape> shapes = jsonExists
                 ? LabelmeIO.LoadLabelme(imagePath, datasetRoot)
                 : new List<AnnotationShape>();
+
+            // 审核状态（M4.4c）：checked=true 计为已通过，其余（无 JSON / false / 缺省）均为待复核
+            bool approved = LabelmeIO.TryReadLabelmeChecked(imagePath, datasetRoot) == true;
+            if (approved)
+                report.ApprovedImageCount++;
+            else if (pendingSampleNames.Count < 10)
+                pendingSampleNames.Add(imageName);
 
             if (shapes.Count == 0)
             {
@@ -194,6 +212,21 @@ internal static class DatasetHealthChecker
                     });
                 }
             }
+        }
+
+        // 1.5 审核进度汇总（M4.4c）：未 checked=true 的图片合并为一条提示，避免逐图刷屏
+        report.PendingReviewCount = report.ImageCount - report.ApprovedImageCount;
+        if (report.PendingReviewCount > 0)
+        {
+            issues.Add(new DatasetIssue
+            {
+                Type = DatasetIssueType.PendingReview,
+                Severity = IssueSeverity.Info,
+                ImagePath = "",
+                ImageName = "审核进度",
+                Detail = $"{report.PendingReviewCount} 张图片尚未标记为已通过（含未标注/负样本）；示例：{string.Join("、", pendingSampleNames)}{(report.PendingReviewCount > pendingSampleNames.Count ? " 等" : "")}",
+                Suggestion = "在标注页用左侧「待复核」筛选逐张检查，点工具栏「标记已通过」；导出时可勾选「仅导出已通过审核」"
+            });
         }
 
         // 2. 孤儿标注：有 JSON 但无对应图片
@@ -308,6 +341,7 @@ internal static class DatasetHealthChecker
         int infos = issues.Count(i => i.Severity == IssueSeverity.Info);
         report.Success = true;
         report.Message = $"体检完成：{report.ImageCount} 张图片、{report.AnnotatedImageCount} 张已标注；" +
+                         $"已通过 {report.ApprovedImageCount} / 待复核 {report.PendingReviewCount}；" +
                          $"问题 {issues.Count} 项（错误 {errors} / 警告 {warnings} / 提示 {infos}）";
         progress?.Report(report.Message);
         return report;

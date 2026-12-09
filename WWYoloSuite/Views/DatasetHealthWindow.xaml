@@ -43,7 +43,7 @@
         <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
-            <UniformGrid Columns="6">
+            <UniformGrid Columns="8">
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="图片总数" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
                     <TextBlock x:Name="SummaryImagesText" Text="—" FontSize="22" FontWeight="SemiBold"
@@ -58,6 +58,16 @@
                     <TextBlock Text="空标注" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
                     <TextBlock x:Name="SummaryEmptyText" Text="—" FontSize="22" FontWeight="SemiBold"
                                Foreground="{StaticResource TextTertiaryBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="已通过" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryApprovedText" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="待复核" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryPendingText" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource WarningBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="错误" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
@@ -82,7 +92,7 @@
                 BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
             <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                        TextWrapping="Wrap" LineHeight="18"
-                       Text="体检为只读扫描，不会修改或删除任何数据。「空标注」可能是 M2.5 导入的无目标负样本，属正常提示；双击行或点「在标注页打开」可跳转修正。" />
+                       Text="体检为只读扫描，不会修改或删除任何数据。「空标注」可能是 M2.5 导入的无目标负样本，属正常提示；「待复核」是审核流程提示，可在标注页标记「已通过」，导出时勾选「仅导出已通过审核」即可只导出合格图片；双击行或点「在标注页打开」可跳转修正。" />
         </Border>
 
         <!-- 问题列表 -->
