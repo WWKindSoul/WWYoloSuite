@@ -2674,7 +2674,7 @@
                                         <Button Grid.Column="3" x:Name="FillOpacityResetButton" Width="20" Height="20" Padding="0"
                                                 Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 100%"
                                                 Click="FillOpacityResetButton_Click">
-                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                            <ui:SymbolIcon Symbol="ArrowCounterclockwise16" FontSize="11" />
                                         </Button>
                                     </Grid>
 
@@ -2695,7 +2695,7 @@
                                         <Button Grid.Column="3" x:Name="BrightnessResetButton" Width="20" Height="20" Padding="0"
                                                 Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 1.00"
                                                 Click="BrightnessResetButton_Click">
-                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                            <ui:SymbolIcon Symbol="ArrowCounterclockwise16" FontSize="11" />
                                         </Button>
                                     </Grid>
 
@@ -2716,7 +2716,7 @@
                                         <Button Grid.Column="3" x:Name="ContrastResetButton" Width="20" Height="20" Padding="0"
                                                 Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 1.00"
                                                 Click="ContrastResetButton_Click">
-                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                            <ui:SymbolIcon Symbol="ArrowCounterclockwise16" FontSize="11" />
                                         </Button>
                                     </Grid>
 
@@ -2737,7 +2737,7 @@
                                         <Button Grid.Column="3" x:Name="GridOpacityResetButton" Width="20" Height="20" Padding="0"
                                                 Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="关闭网格"
                                                 Click="GridOpacityResetButton_Click">
-                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                            <ui:SymbolIcon Symbol="ArrowCounterclockwise16" FontSize="11" />
                                         </Button>
                                     </Grid>
 
