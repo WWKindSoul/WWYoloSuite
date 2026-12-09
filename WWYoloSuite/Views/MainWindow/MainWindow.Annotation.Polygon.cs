@@ -19,7 +19,8 @@ public partial class MainWindow
     private enum AnnotationTool
     {
         Rectangle,
-        Polygon
+        Polygon,
+        Quadrilateral
     }
 
     private AnnotationTool _annotationTool = AnnotationTool.Rectangle;
@@ -60,10 +61,43 @@ public partial class MainWindow
 
             _annotationTool = AnnotationTool.Polygon;
             RectangleToolToggle.IsChecked = false;
+            QuadToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤销上一点";
+        }
+        else
+        {
+            SelectRectangleTool();
+        }
+    }
+
+    /// <summary>工具栏「四边形(Q)」切换按钮：4 点自动闭合，复用多边形绘制/渲染/顶点编辑链路。</summary>
+    private void QuadToolToggle_Click(object sender, RoutedEventArgs e)
+    {
+        bool wantQuad = QuadToolToggle.IsChecked == true;
+
+        if (wantQuad && _currentImagePath == null)
+        {
+            StatusTextBlock.Text = "请先在左侧文件列表中选择一张图片";
+            QuadToolToggle.IsChecked = false;
+            RectangleToolToggle.IsChecked = true;
+            return;
+        }
+
+        if (wantQuad)
+        {
+            if (!_annotationMode)
+                ToggleAnnotationMode();
+
+            _annotationTool = AnnotationTool.Quadrilateral;
+            RectangleToolToggle.IsChecked = false;
+            PolygonToolToggle.IsChecked = false;
+            CancelPolygonDrawing(silent: true);
+            EnsurePolygonPreview();
+            ImageCanvas.Cursor = Cursors.Cross;
+            StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
         }
         else
         {
@@ -91,6 +125,7 @@ public partial class MainWindow
         CancelPolygonDrawing(silent: true);
         RectangleToolToggle.IsChecked = true;
         PolygonToolToggle.IsChecked = false;
+        QuadToolToggle.IsChecked = false;
         ImageCanvas.Cursor = Cursors.Cross;
         StatusTextBlock.Text = "矩形工具：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除";
     }
@@ -151,7 +186,7 @@ public partial class MainWindow
     /// <summary>多边形绘制中的鼠标按下处理；返回 true 表示已消费该事件。</summary>
     private bool HandlePolygonMouseDown(Point p, bool isDoubleClick)
     {
-        if (_annotationTool != AnnotationTool.Polygon) return false;
+        if (_annotationTool != AnnotationTool.Polygon && _annotationTool != AnnotationTool.Quadrilateral) return false;
 
         if (!_isDrawingPolygon)
         {
@@ -159,15 +194,17 @@ public partial class MainWindow
             return true;
         }
 
-        // 双击闭合（已确认顶点 ≥ 3）
-        if (isDoubleClick && _polyCanvasPoints.Count >= 3)
+        bool isQuad = _annotationTool == AnnotationTool.Quadrilateral;
+
+        // 双击闭合（多边形：已确认顶点 ≥ 3；四边形靠第 4 点自动闭合，不响应双击）
+        if (!isQuad && isDoubleClick && _polyCanvasPoints.Count >= 3)
         {
             FinishPolygonDrawing();
             return true;
         }
 
-        // 点击首点闭合（容差 10 显示像素）
-        if (_polyCanvasPoints.Count >= 3 && _polyFirstCanvasPoint is Point first &&
+        // 点击首点闭合（多边形，容差 10 显示像素；四边形不使用首点闭合）
+        if (!isQuad && _polyCanvasPoints.Count >= 3 && _polyFirstCanvasPoint is Point first &&
             (p - first).Length <= 10)
         {
             FinishPolygonDrawing();
@@ -175,6 +212,11 @@ public partial class MainWindow
         }
 
         AddPolygonPoint(p);
+
+        // 四边形：第 4 个顶点加入后自动闭合
+        if (isQuad && _polyCanvasPoints.Count >= 4)
+            FinishPolygonDrawing();
+
         return true;
     }
 
@@ -187,11 +229,16 @@ public partial class MainWindow
         {
             case Key.Enter:
             case Key.Space:
-                if (_polyCanvasPoints.Count >= 3)
+            {
+                int minPoints = _annotationTool == AnnotationTool.Quadrilateral ? 4 : 3;
+                if (_polyCanvasPoints.Count >= minPoints)
                     FinishPolygonDrawing();
                 else
-                    StatusTextBlock.Text = "多边形至少需要 3 个顶点";
+                    StatusTextBlock.Text = _annotationTool == AnnotationTool.Quadrilateral
+                        ? "四边形需要 4 个顶点"
+                        : "多边形至少需要 3 个顶点";
                 return true;
+            }
 
             case Key.Escape:
                 CancelPolygonDrawing(silent: false);
@@ -240,9 +287,11 @@ public partial class MainWindow
     /// <summary>闭合多边形：画布坐标转像素、弹类别框、创建 polygon shape 并自动保存。</summary>
     private void FinishPolygonDrawing()
     {
-        if (_polyCanvasPoints.Count < 3)
+        bool isQuad = _annotationTool == AnnotationTool.Quadrilateral;
+        int minPoints = isQuad ? 4 : 3;
+        if (_polyCanvasPoints.Count < minPoints)
         {
-            StatusTextBlock.Text = "多边形至少需要 3 个顶点";
+            StatusTextBlock.Text = isQuad ? "四边形需要 4 个顶点" : "多边形至少需要 3 个顶点";
             return;
         }
 
@@ -286,7 +335,7 @@ public partial class MainWindow
 
         if (result != true || dlg.SelectedLabel.Length == 0)
         {
-            StatusTextBlock.Text = "已取消多边形绘制";
+            StatusTextBlock.Text = isQuad ? "已取消四边形绘制" : "已取消多边形绘制";
             RenderAnnotations();
             return;
         }
@@ -296,7 +345,7 @@ public partial class MainWindow
         var shape = new AnnotationShape
         {
             Label = dlg.SelectedLabel,
-            ShapeType = "polygon",
+            ShapeType = isQuad ? "quadrilateral" : "polygon",
             PolygonPoints = pixel,
             X = minX,
             Y = minY,
@@ -319,7 +368,7 @@ public partial class MainWindow
         UpdateCurrentLabelCaption();
         ScheduleAutoSave();
 
-        StatusTextBlock.Text = $"已添加多边形：{shape.Label}（{pixel.Count} 个顶点）";
+        StatusTextBlock.Text = $"已添加{(isQuad ? "四边形" : "多边形")}：{shape.Label}（{pixel.Count} 个顶点）";
     }
 
     /// <summary>构建多边形的画布可视元素（几何 + 标签 + 选中时的顶点手柄），并加入标注画布。</summary>
@@ -427,7 +476,7 @@ public partial class MainWindow
     /// <summary>命中选中多边形的某个顶点手柄，返回顶点索引；未命中返回 -1。</summary>
     private int FindPolygonVertexAt(Point canvasPoint)
     {
-        if (_selectedShape?.HasValidPolygon != true || _selectedShape.PolygonPoints == null)
+        if (_selectedShape?.HasPolygonGeometry != true || _selectedShape.PolygonPoints == null)
             return -1;
 
         double px = canvasPoint.X / _displayScale;

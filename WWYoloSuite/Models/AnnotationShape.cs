@@ -67,6 +67,12 @@ internal sealed class AnnotationShape
         string.Equals(ShapeType, "polygon", StringComparison.OrdinalIgnoreCase)
         && PolygonPoints is { Count: >= 3 };
 
+    /// <summary>是否为多边形类几何（polygon 或 quadrilateral）；UI 渲染、命中、平移与顶点编辑共用。</summary>
+    [JsonIgnore]
+    public bool HasPolygonGeometry =>
+        (string.Equals(ShapeType, "polygon", StringComparison.OrdinalIgnoreCase) && PolygonPoints is { Count: >= 3 })
+        || (string.Equals(ShapeType, "quadrilateral", StringComparison.OrdinalIgnoreCase) && PolygonPoints is { Count: >= 4 });
+
     /// <summary>是否为旋转框（shape_type=rotation，4 角点 + direction）。</summary>
     [JsonIgnore]
     public bool IsRotation => string.Equals(ShapeType, "rotation", StringComparison.OrdinalIgnoreCase);

@@ -283,6 +283,8 @@ public partial class MainWindow
             // 若当前工具是多边形，提示多边形操作（工具选择在退出标注后保留）
             if (_annotationTool == AnnotationTool.Polygon)
                 StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点";
+            else if (_annotationTool == AnnotationTool.Quadrilateral)
+                StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
 
             // 后台预热常驻推理服务：提前加载模型并建好 CUDA 上下文，
             // 这样第一次点「运行」也是秒回，而不是等几秒的模型加载。
@@ -503,7 +505,7 @@ public partial class MainWindow
             if (!shape.Visible) continue;
 
             // 多边形走独立几何渲染（M4.2b），构建 ShapeVisual 以便拖拽时局部刷新
-            if (shape.HasValidPolygon)
+            if (shape.HasPolygonGeometry)
             {
                 var polyVisual = BuildPolygonVisual(shape, ReferenceEquals(shape, _selectedShape),
                     hasSelection && !ReferenceEquals(shape, _selectedShape) ? 0.5 : 1.0,
@@ -764,7 +766,7 @@ public partial class MainWindow
         for (int i = _shapes.Count - 1; i >= 0; i--)
         {
             var s = _shapes[i];
-            if (s.HasValidPolygon)
+            if (s.HasPolygonGeometry)
             {
                 if (GeometryHelper.PointInPolygon(px, py, s.PolygonPoints))
                     return s;
@@ -899,7 +901,8 @@ public partial class MainWindow
         _lastClickPoint = p;
 
         // 多边形工具：多点点击绘制 / 双击或点首点闭合，不进入矩形拖拽状态机
-        if (_annotationTool == AnnotationTool.Polygon && HandlePolygonMouseDown(p, isDoubleClick))
+        if ((_annotationTool == AnnotationTool.Polygon || _annotationTool == AnnotationTool.Quadrilateral)
+            && HandlePolygonMouseDown(p, isDoubleClick))
         {
             e.Handled = true;
             return;
@@ -925,7 +928,7 @@ public partial class MainWindow
                          Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift);
 
         // 0) 选中多边形的顶点手柄 → 拖拽顶点（优先于矩形 8 手柄与整体移动）
-        if (!forceDraw && _selectedShape?.HasValidPolygon == true)
+        if (!forceDraw && _selectedShape?.HasPolygonGeometry == true)
         {
             int polyVertex = FindPolygonVertexAt(p);
             if (polyVertex >= 0)
@@ -941,7 +944,7 @@ public partial class MainWindow
 
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
-        if (handle >= 0 && _selectedShape != null && !forceDraw && !_selectedShape.HasValidPolygon)
+        if (handle >= 0 && _selectedShape != null && !forceDraw && !_selectedShape.HasPolygonGeometry)
         {
             PushUndoSnapshot();
             _dragMode = DragMode.Resize;
@@ -978,7 +981,7 @@ public partial class MainWindow
             _dragOrigY = hit.Y;
             _dragOrigW = hit.Width;
             _dragOrigH = hit.Height;
-            _dragOrigPolygonPoints = hit.HasValidPolygon
+            _dragOrigPolygonPoints = hit.HasPolygonGeometry
                 ? hit.PolygonPoints!.Select(pt => pt.ToList()).ToList()
                 : null;
             AnnotationCanvas.CaptureMouse();
@@ -1048,7 +1051,7 @@ public partial class MainWindow
     private void UpdateHoverCursor(Point p)
     {
         // 多边形：顶点显示手型，内部可整体移动，外部十字
-        if (_selectedShape?.HasValidPolygon == true)
+        if (_selectedShape?.HasPolygonGeometry == true)
         {
             ImageCanvas.Cursor = FindPolygonVertexAt(p) >= 0
                 ? Cursors.Hand
@@ -1094,7 +1097,7 @@ public partial class MainWindow
         if (_selectedShape == null) return;
 
         // 多边形整体平移：移动全部顶点（外接框同步）
-        if (_selectedShape.HasValidPolygon)
+        if (_selectedShape.HasPolygonGeometry)
         {
             UpdatePolygonMove(p);
             return;
@@ -1546,6 +1549,13 @@ public partial class MainWindow
             PolygonToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
+        if (e.Key == Key.Q)
+        {
+            e.Handled = true;
+            QuadToolToggle.IsChecked = true;
+            QuadToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
 
         if (e.Key == Key.W)
         {
@@ -1626,7 +1636,7 @@ public partial class MainWindow
                 case Key.Down: dy = step; break;
             }
 
-            if (_selectedShape.HasValidPolygon)
+            if (_selectedShape.HasPolygonGeometry)
             {
                 NudgePolygon(_selectedShape, dx, dy);
             }

@@ -2420,6 +2420,10 @@
                                               Click="PolygonToolToggle_Click"
                                               ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；切回矩形工具可编辑框" />
 
+                                <ToggleButton x:Name="QuadToolToggle" Content="四边形(Q)" MinWidth="84" Height="26" Padding="8,0"
+                                              Click="QuadToolToggle_Click"
+                                              ToolTip="四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合（Q 键切换）；完成后可拖顶点微调" />
+
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
                                               ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />
