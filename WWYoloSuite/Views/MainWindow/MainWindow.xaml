@@ -2112,6 +2112,11 @@
                                         Click="OpenDatasetHealth_Click"
                                         ToolTip="只读扫描空标注、孤儿标注、标注越界、重复图片与类别不平衡" />
 
+                                <Button x:Name="DatasetExportButton" Content="导出数据集" Height="26" Margin="0,6,0,0"
+                                        Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
+                                        Click="OpenDatasetExport_Click"
+                                        ToolTip="导出为 LabelMe / YOLO / COCO / Pascal VOC，并打包 classes.txt 与 data.yaml" />
+
                             </StackPanel>
 
                             <!-- 文件列表 -->

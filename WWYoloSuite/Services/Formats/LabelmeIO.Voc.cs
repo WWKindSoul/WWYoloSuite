@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -41,7 +42,8 @@ internal static partial class LabelmeIO
     public static VocExportResult ExportVoc(string datasetRoot, string outDir,
                                             IReadOnlyList<string> labels,
                                             IReadOnlyList<string> imageExtensions,
-                                            IProgress<string>? progress = null)
+                                            IProgress<string>? progress = null,
+                                            CancellationToken ct = default)
     {
         var result = new VocExportResult();
         string imagesDir = GetImagesDirectory(datasetRoot);
@@ -61,6 +63,7 @@ internal static partial class LabelmeIO
         var records = new List<(string ImagePath, string RelPath, int Width, int Height, List<AnnotationShape> Shapes)>();
         foreach (string imagePath in images)
         {
+            ct.ThrowIfCancellationRequested();
             if (!TryReadLabelmeImageSize(imagePath, datasetRoot, out int w, out int h))
             {
                 result.Warnings.Add($"跳过（缺少 LabelMe JSON 或尺寸）：{Path.GetFileName(imagePath)}");
