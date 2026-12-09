@@ -1522,7 +1522,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             PreviewImage.Source = image;
             _originalPreviewSource = image;
-            ApplyCanvasColorAdjustment();
             CapturePreviewImage.Source = image;
             ImageScrollViewer.Visibility = Visibility.Visible;
             EmptyHintTextBlock.Visibility = Visibility.Collapsed;

@@ -358,6 +358,11 @@ public partial class MainWindow
         _currentImagePath = path;
         _imagePixelWidth = pixelWidth;
         _imagePixelHeight = pixelHeight;
+
+        // M10：画布视觉调整（填充/亮度/对比度/网格）仅对当前图片有效，切图恢复默认；
+        // 审核状态三态由 UpdateReviewApproveButton 按本图 JSON 同步，不受影响。
+        ResetCanvasAdjustmentsForNewImage();
+
         _selectedShape = null;
         _shapes.Clear();
         CancelPolygonDrawing(silent: true);

@@ -12,11 +12,17 @@ namespace WWYoloSuite;
 
 /// <summary>
 /// M9 画布调整浮层：填充不透明度、亮度、对比度、图像网格，以及审核状态三态的左下角胶囊。
-/// 参考 X-AnyLabeling canvas_adjustment.py；所有调整仅作用于标注画布的显示源，不修改磁盘原图。
+/// 参考 X-AnyLabeling canvas_adjustment.py；所有视觉调整仅作用于标注画布的显示源，不修改磁盘原图。
+/// M10：填充/亮度/对比度/网格为「每张图片临时生效」，切换图片即恢复默认，不持久化；
+/// 审核状态三态按图片 JSON 持久化（由 Review.cs 同步），面板折叠态作为界面偏好持久化。
 /// </summary>
 public partial class MainWindow
 {
     private bool _adjustmentReady;
+
+    /// <summary>程序化重置滑块期间抑制 ValueChanged 事件，避免重复处理/写设置。</summary>
+    private bool _resettingAdjustments;
+
     private double _fillOpacityFactor = 1.0;
     private int _gridOpacity;
     private int _gridSpacing = 50;
@@ -32,25 +38,26 @@ public partial class MainWindow
 
     private void InitAdjustmentPanel()
     {
-        _fillOpacityFactor = Math.Clamp(_settings.CanvasFillOpacity, 0.0, 1.0);
-        FillOpacitySlider.Value = _fillOpacityFactor * 100.0;
-        FillOpacityValueText.Text = $"{FillOpacitySlider.Value:0}%";
+        // 视觉调整为每张图片临时状态，启动时一律默认；仅折叠态从设置恢复。
+        _fillOpacityFactor = 1.0;
+        FillOpacitySlider.Value = 100;
+        FillOpacityValueText.Text = "100%";
 
-        BrightnessSlider.Value = Math.Clamp(_settings.CanvasBrightness, 0, 150);
-        BrightnessValueText.Text = (BrightnessSlider.Value / 50.0).ToString("0.00");
-        ContrastSlider.Value = Math.Clamp(_settings.CanvasContrast, 0, 150);
-        ContrastValueText.Text = (ContrastSlider.Value / 50.0).ToString("0.00");
+        BrightnessSlider.Value = 50;
+        BrightnessValueText.Text = "1.00";
+        ContrastSlider.Value = 50;
+        ContrastValueText.Text = "1.00";
 
-        _gridOpacity = Math.Clamp(_settings.GridOpacity, 0, 100);
-        GridOpacitySlider.Value = _gridOpacity;
-        GridOpacityValueText.Text = $"{_gridOpacity}%";
-        _gridSpacing = Math.Clamp(_settings.GridSpacing, 20, 200);
-        GridSpacingSlider.Value = _gridSpacing;
-        GridSpacingValueText.Text = $"{_gridSpacing}px";
-        _gridColor = string.IsNullOrWhiteSpace(_settings.GridColor) ? "#FFFFFF" : _settings.GridColor;
+        _gridOpacity = 0;
+        GridOpacitySlider.Value = 0;
+        GridOpacityValueText.Text = "0%";
+        _gridSpacing = 50;
+        GridSpacingSlider.Value = 50;
+        GridSpacingValueText.Text = "50px";
+        _gridColor = "#FFFFFF";
         SelectGridColorCombo(_gridColor);
-        _gridShowLabels = _settings.GridShowLabels;
-        GridLabelsCheckBox.IsChecked = _gridShowLabels;
+        _gridShowLabels = false;
+        GridLabelsCheckBox.IsChecked = false;
 
         bool collapsed = _settings.AdjustmentPanelCollapsed;
         AdjustmentPanel.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
@@ -84,28 +91,65 @@ public partial class MainWindow
 
     private void AdjustmentChip_Click(object sender, RoutedEventArgs e) => SetAdjustmentCollapsed(false);
 
-    // ---------------- 填充不透明度（相对默认填充浓度） ----------------
+    /// <summary>
+    /// 切换图片时把画布视觉调整恢复为默认（仅当前图片临时生效）。
+    /// 审核状态三态与面板折叠/展开不受影响：前者由 UpdateReviewApproveButton 按本图 JSON 同步，后者是界面偏好。
+    /// </summary>
+    private void ResetCanvasAdjustmentsForNewImage()
+    {
+        if (!_adjustmentReady) return;
+
+        _resettingAdjustments = true;
+        try
+        {
+            _fillOpacityFactor = 1.0;
+            FillOpacitySlider.Value = 100;
+            FillOpacityValueText.Text = "100%";
+
+            BrightnessSlider.Value = 50;
+            BrightnessValueText.Text = "1.00";
+            ContrastSlider.Value = 50;
+            ContrastValueText.Text = "1.00";
+
+            _gridOpacity = 0;
+            GridOpacitySlider.Value = 0;
+            GridOpacityValueText.Text = "0%";
+            _gridSpacing = 50;
+            GridSpacingSlider.Value = 50;
+            GridSpacingValueText.Text = "50px";
+            _gridColor = "#FFFFFF";
+            SelectGridColorCombo(_gridColor);
+            _gridShowLabels = false;
+            GridLabelsCheckBox.IsChecked = false;
+
+            // 中性亮度/对比度：把显示源恢复为新图原始位图；网格关闭并清空。
+            ApplyCanvasColorAdjustment();
+            RenderGrid();
+        }
+        finally
+        {
+            _resettingAdjustments = false;
+        }
+    }
+
+    // ---------------- 填充不透明度（相对默认填充浓度，仅当前图片） ----------------
 
     private void FillOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         _fillOpacityFactor = e.NewValue / 100.0;
         FillOpacityValueText.Text = $"{e.NewValue:0}%";
-        _settings.CanvasFillOpacity = _fillOpacityFactor;
-        _settings.Save();
         RenderAnnotations();
     }
 
     private void FillOpacityResetButton_Click(object sender, RoutedEventArgs e) => FillOpacitySlider.Value = 100;
 
-    // ---------------- 亮度 / 对比度（仅显示层） ----------------
+    // ---------------- 亮度 / 对比度（仅显示层，仅当前图片） ----------------
 
     private void BrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         BrightnessValueText.Text = (e.NewValue / 50.0).ToString("0.00");
-        _settings.CanvasBrightness = (int)Math.Round(e.NewValue);
-        _settings.Save();
         ScheduleColorAdjust();
     }
 
@@ -113,10 +157,8 @@ public partial class MainWindow
 
     private void ContrastSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         ContrastValueText.Text = (e.NewValue / 50.0).ToString("0.00");
-        _settings.CanvasContrast = (int)Math.Round(e.NewValue);
-        _settings.Save();
         ScheduleColorAdjust();
     }
 
@@ -215,15 +257,13 @@ public partial class MainWindow
         return bmp;
     }
 
-    // ---------------- 图像网格 ----------------
+    // ---------------- 图像网格（仅当前图片） ----------------
 
     private void GridOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         _gridOpacity = (int)Math.Round(e.NewValue);
         GridOpacityValueText.Text = $"{_gridOpacity}%";
-        _settings.GridOpacity = _gridOpacity;
-        _settings.Save();
         RenderGrid();
     }
 
@@ -231,32 +271,26 @@ public partial class MainWindow
 
     private void GridSpacingSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         _gridSpacing = (int)Math.Round(e.NewValue);
         GridSpacingValueText.Text = $"{_gridSpacing}px";
-        _settings.GridSpacing = _gridSpacing;
-        _settings.Save();
         RenderGrid();
     }
 
     private void GridColorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         if (GridColorComboBox.SelectedItem is ComboBoxItem item && item.Tag is string hex)
         {
             _gridColor = hex;
-            _settings.GridColor = hex;
-            _settings.Save();
             RenderGrid();
         }
     }
 
     private void GridLabelsCheckBox_Changed(object sender, RoutedEventArgs e)
     {
-        if (!_adjustmentReady) return;
+        if (!_adjustmentReady || _resettingAdjustments) return;
         _gridShowLabels = GridLabelsCheckBox.IsChecked == true;
-        _settings.GridShowLabels = _gridShowLabels;
-        _settings.Save();
         RenderGrid();
     }
 
