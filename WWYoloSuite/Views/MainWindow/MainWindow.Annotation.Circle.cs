@@ -42,6 +42,7 @@ public partial class MainWindow
             RotationToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelMagicWandDrawing(silent: true);
             EnsureCirclePreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "圆形工具：空白处按住左键拖拽定圆心与半径，松开完成；Esc 取消";

@@ -22,7 +22,8 @@ public partial class MainWindow
         Polygon,
         Quadrilateral,
         Circle,
-        Rotation
+        Rotation,
+        MagicWand
     }
 
     private AnnotationTool _annotationTool = AnnotationTool.Rectangle;
@@ -69,6 +70,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelMagicWandDrawing(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤销上一点";
@@ -105,6 +107,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelMagicWandDrawing(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
@@ -135,6 +138,7 @@ public partial class MainWindow
         CancelPolygonDrawing(silent: true);
         CancelCircleDrawing(silent: true);
         CancelRotationDrag(silent: true);
+        CancelMagicWandDrawing(silent: true);
         RectangleToolToggle.IsChecked = true;
         PolygonToolToggle.IsChecked = false;
         QuadToolToggle.IsChecked = false;

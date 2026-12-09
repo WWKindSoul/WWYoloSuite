@@ -200,7 +200,9 @@ public partial class MainWindow
         /// <summary>拖拽绘制圆形（圆心 + 半径）。</summary>
         CircleDraw,
         /// <summary>拖拽旋转框手柄改变角度。</summary>
-        Rotate
+        Rotate,
+        /// <summary>魔棒按下播种 + 拖动调容差。</summary>
+        MagicWand
     }
 
     /// <summary>当前交互类型。</summary>
@@ -309,6 +311,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelMagicWandDrawing(silent: true);
             ImageCanvas.Cursor = Cursors.Arrow;
             StatusTextBlock.Text = "已退出标注模式";
         }
@@ -343,6 +346,7 @@ public partial class MainWindow
         _selectedShape = null;
         _shapes.Clear();
         CancelPolygonDrawing(silent: true);
+        CancelMagicWandDrawing(silent: true);
 
         LoadAnnotationFromDisk(path);
 
@@ -972,6 +976,14 @@ public partial class MainWindow
             return;
         }
 
+        // 魔棒工具：无论是否命中已有框，都以点击处为种子开始选区（优先于选中/拖拽）
+        if (_annotationTool == AnnotationTool.MagicWand)
+        {
+            StartMagicWandDrawing(p);
+            e.Handled = true;
+            return;
+        }
+
         if (isDoubleClick)
         {
             var dblHit = FindShapeAt(p);
@@ -1132,6 +1144,10 @@ public partial class MainWindow
             case DragMode.Rotate:
                 UpdateRotationDrag(p);
                 return;
+
+            case DragMode.MagicWand:
+                UpdateMagicWandDrag(p);
+                return;
         }
 
         // 未拖拽：显示十字辅助线，便于对齐（X-AnyLabeling 同款行为）
@@ -1143,6 +1159,13 @@ public partial class MainWindow
     /// <summary>悬停在控制点附近时显示对应的缩放光标。</summary>
     private void UpdateHoverCursor(Point p)
     {
+        // 魔棒工具：始终十字，点击即播种，不做框选中光标
+        if (_annotationTool == AnnotationTool.MagicWand)
+        {
+            ImageCanvas.Cursor = Cursors.Cross;
+            return;
+        }
+
         // 多边形：顶点显示手型，内部可整体移动，外部十字
         if (_selectedShape?.HasPolygonGeometry == true)
         {
@@ -1302,6 +1325,12 @@ public partial class MainWindow
         if (mode == DragMode.CircleDraw)
         {
             FinishCircleDrawing(e.GetPosition(AnnotationCanvas));
+            return;
+        }
+
+        if (mode == DragMode.MagicWand)
+        {
+            FinishMagicWandDrawing();
             return;
         }
 
@@ -1669,6 +1698,14 @@ public partial class MainWindow
             return;
         }
 
+        // 魔棒拖拽中：Esc 取消当前选区
+        if (_dragMode == DragMode.MagicWand && e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelMagicWandDrawing(silent: false);
+            return;
+        }
+
         // R / P：矩形 / 多边形工具切换（与工具栏按钮一致）
         if (e.Key == Key.R)
         {
@@ -1702,6 +1739,13 @@ public partial class MainWindow
             e.Handled = true;
             RotationToolToggle.IsChecked = true;
             RotationToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (e.Key == Key.M)
+        {
+            e.Handled = true;
+            MagicWandToolToggle.IsChecked = true;
+            MagicWandToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
 

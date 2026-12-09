@@ -57,6 +57,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelMagicWandDrawing(silent: true);
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转；O 键切换";
         }

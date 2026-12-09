@@ -2432,6 +2432,10 @@
                                               Click="RotationToolToggle_Click"
                                               ToolTip="旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转（O 键切换）；标签条显示角度" />
 
+                                <ToggleButton x:Name="MagicWandToolToggle" Content="魔棒(M)" MinWidth="72" Height="26" Padding="8,0"
+                                              Click="MagicWandToolToggle_Click"
+                                              ToolTip="魔棒（连续颜色区域）：在目标颜色上按下左键，拖动调整容差，松开生成多边形；Esc 取消（M 键切换）" />
+
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
                                               ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />
