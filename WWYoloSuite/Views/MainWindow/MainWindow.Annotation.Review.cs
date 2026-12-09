@@ -6,8 +6,8 @@ using System.Windows.Controls;
 namespace WWYoloSuite;
 
 /// <summary>
-/// M4.4b / M8 标注审核：三态单选组（未验收 / 合格 / 不合格）；M9 起迁移到画布左下角调整浮层，
-/// 折叠时由左下角胶囊（UpdateAdjustmentChip）同步状态。
+/// M4.4b / M8 标注审核：三态单选组（未验收 / 合格 / 不合格）；M9 起迁移到画布左下角浮层，
+/// M11 起状态卡片常驻左下角、不随画布调整折叠。
 /// 状态持久化在 LabelMe JSON 顶层 checked（false / true / "failed"，与 X-AnyLabeling 互通），
 /// 与是否存在标注框解耦（空标注负样本也可标记为合格）。
 /// </summary>
@@ -76,8 +76,5 @@ public partial class MainWindow
         {
             _syncingReviewStatus = false;
         }
-
-        // 同步左下角折叠胶囊的状态色点与文案
-        UpdateAdjustmentChip(hasImage ? status : null);
     }
 }

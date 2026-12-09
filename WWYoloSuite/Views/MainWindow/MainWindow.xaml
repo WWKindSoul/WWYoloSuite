@@ -2640,23 +2640,26 @@
 
                             </Border>
 
-                            <!-- M9 画布调整浮层：左下角，参考 X-AnyLabeling canvas_adjustment；可折叠为小胶囊 -->
-                            <Border x:Name="AdjustmentPanel" Style="{StaticResource FloatingBarStyle}"
-                                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,10"
-                                    Padding="10,8" Width="252" Visibility="Visible">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,4">
-                                        <TextBlock Text="画布调整" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="#3A3F47" VerticalAlignment="Center" />
-                                        <Button x:Name="AdjustmentCollapseButton" HorizontalAlignment="Right"
-                                                Width="20" Height="20" Padding="0" Background="Transparent"
-                                                BorderThickness="0" Cursor="Hand" ToolTip="折叠为左下角小条"
-                                                Click="AdjustmentCollapseButton_Click">
-                                            <ui:SymbolIcon Symbol="ChevronDown16" FontSize="12" />
-                                        </Button>
-                                    </Grid>
+                            <!-- M11 左下角浮层：画布调整卡片（可折叠，仅收起滑块区）+ 常驻审核状态卡片 -->
+                            <StackPanel x:Name="AdjustmentDock" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                        Margin="10,0,0,10" Width="252">
 
-                                    <!-- 填充不透明度（相对默认填充浓度，100% 为默认） -->
+                                <!-- 画布调整卡片：折叠时仅保留标题条，滑块区 AdjustmentBody 隐藏 -->
+                                <Border x:Name="AdjustmentPanel" Style="{StaticResource FloatingBarStyle}" Padding="10,8">
+                                    <StackPanel>
+                                        <Grid x:Name="AdjustmentHeader" Margin="0,0,0,4">
+                                            <TextBlock Text="画布调整" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="#3A3F47" VerticalAlignment="Center" />
+                                            <Button x:Name="AdjustmentCollapseButton" HorizontalAlignment="Right"
+                                                    Width="20" Height="20" Padding="0" Background="Transparent"
+                                                    BorderThickness="0" Cursor="Hand" ToolTip="收起画布调整"
+                                                    Click="AdjustmentCollapseButton_Click">
+                                                <ui:SymbolIcon x:Name="AdjustmentCollapseIcon" Symbol="ChevronDown16" FontSize="12" />
+                                            </Button>
+                                        </Grid>
+
+                                        <StackPanel x:Name="AdjustmentBody">
+                                            <!-- 填充不透明度（相对默认填充浓度，100% 为默认） -->
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="70" />
@@ -2778,10 +2781,14 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <Rectangle Height="1" Margin="0,6" Fill="#E6E8EB" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
 
-                                    <!-- 审核状态三态（M8，从顶部工具栏迁移到画布左下角浮层） -->
-                                    <Grid Margin="0,2,0,0">
+                                <!-- 审核状态卡片：常驻左下角，不随画布调整折叠 -->
+                                <Border x:Name="ReviewStatusPanel" Style="{StaticResource FloatingBarStyle}"
+                                        Margin="0,8,0,0" Padding="10,7">
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="56" />
                                             <ColumnDefinition Width="*" />
@@ -2800,24 +2807,8 @@
                                                          Checked="ReviewStatusRadio_Checked" />
                                         </StackPanel>
                                     </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- 折叠态：左下角小胶囊，点击展开 -->
-                            <Button x:Name="AdjustmentChip" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                    Margin="10,0,0,10" Padding="10,5" Cursor="Hand" Visibility="Collapsed"
-                                    Background="#F0FFFFFF" BorderBrush="#1A000000" BorderThickness="1"
-                                    ToolTip="展开画布调整面板" Click="AdjustmentChip_Click">
-                                <Button.Effect>
-                                    <DropShadowEffect BlurRadius="14" ShadowDepth="1" Opacity="0.22" />
-                                </Button.Effect>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse x:Name="AdjustmentChipDot" Width="9" Height="9" Fill="#B76E00" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="AdjustmentChipText" Text="未验收" FontSize="12" Foreground="#3A3F47"
-                                               Margin="6,0,0,0" VerticalAlignment="Center" />
-                                    <ui:SymbolIcon Symbol="ChevronUp16" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                                </Border>
+                            </StackPanel>
 
                         </Grid>
 

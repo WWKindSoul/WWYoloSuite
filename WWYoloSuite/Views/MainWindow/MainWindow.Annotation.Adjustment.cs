@@ -59,9 +59,7 @@ public partial class MainWindow
         _gridShowLabels = false;
         GridLabelsCheckBox.IsChecked = false;
 
-        bool collapsed = _settings.AdjustmentPanelCollapsed;
-        AdjustmentPanel.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        AdjustmentChip.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
+        ApplyAdjustmentCollapsed(_settings.AdjustmentPanelCollapsed);
 
         _adjustmentReady = true;
     }
@@ -79,17 +77,26 @@ public partial class MainWindow
         GridColorComboBox.SelectedIndex = 0;
     }
 
+    /// <summary>仅切换画布调整卡片的折叠 UI（滑块区显隐、标题箭头与边距），不写设置。</summary>
+    private void ApplyAdjustmentCollapsed(bool collapsed)
+    {
+        AdjustmentBody.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        AdjustmentCollapseIcon.Symbol = collapsed
+            ? Wpf.Ui.Controls.SymbolRegular.ChevronUp16
+            : Wpf.Ui.Controls.SymbolRegular.ChevronDown16;
+        AdjustmentCollapseButton.ToolTip = collapsed ? "展开画布调整" : "收起画布调整";
+        AdjustmentHeader.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 0, 4);
+    }
+
     private void SetAdjustmentCollapsed(bool collapsed)
     {
         _settings.AdjustmentPanelCollapsed = collapsed;
         _settings.Save();
-        AdjustmentPanel.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        AdjustmentChip.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
+        ApplyAdjustmentCollapsed(collapsed);
     }
 
-    private void AdjustmentCollapseButton_Click(object sender, RoutedEventArgs e) => SetAdjustmentCollapsed(true);
-
-    private void AdjustmentChip_Click(object sender, RoutedEventArgs e) => SetAdjustmentCollapsed(false);
+    private void AdjustmentCollapseButton_Click(object sender, RoutedEventArgs e)
+        => SetAdjustmentCollapsed(AdjustmentBody.Visibility == Visibility.Visible);
 
     /// <summary>
     /// 切换图片时把画布视觉调整恢复为默认（仅当前图片临时生效）。
@@ -373,39 +380,4 @@ public partial class MainWindow
         }
     }
 
-    // ---------------- 折叠胶囊上的审核状态 ----------------
-
-    /// <summary>同步左下角折叠胶囊的状态色点与文案；status 为 null（无图）时显示未验收。</summary>
-    private void UpdateAdjustmentChip(string? status)
-    {
-        if (AdjustmentChipText == null) return;
-
-        string text;
-        string hex;
-        if (status == LabelmeIO.ReviewApproved)
-        {
-            text = "合格";
-            hex = "#1E8E3E";
-        }
-        else if (status == LabelmeIO.ReviewFailed)
-        {
-            text = "不合格";
-            hex = "#D13438";
-        }
-        else
-        {
-            text = "未验收";
-            hex = "#B76E00";
-        }
-
-        AdjustmentChipText.Text = text;
-        try
-        {
-            AdjustmentChipDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-        }
-        catch
-        {
-            AdjustmentChipDot.Fill = Brushes.Gray;
-        }
-    }
 }
