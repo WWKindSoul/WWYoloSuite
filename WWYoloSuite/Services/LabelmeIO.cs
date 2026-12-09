@@ -90,16 +90,29 @@ internal static partial class LabelmeIO
         return Path.Combine(dir, name + ".json");
     }
 
-    /// <summary>写出 Labelme 格式的标注文件。</summary>
+    /// <summary>审核状态：待复核（LabelMe 顶层 checked=false，默认）。</summary>
+    public const string ReviewPending = "pending";
+
+    /// <summary>审核状态：已通过（LabelMe 顶层 checked=true）。</summary>
+    public const string ReviewApproved = "approved";
+
+    /// <summary>
+    /// 写出 Labelme 格式的标注文件。
+    /// checkedState 为 null 时保留已有 JSON 的 checked（避免编辑标注 / 自动标注重写文件时把「已通过」重置为「待复核」）；
+    /// 显式传入 true/false 时采用指定审核状态。
+    /// </summary>
     public static void SaveLabelme(string imagePath, int imageWidth, int imageHeight,
                                    IReadOnlyList<AnnotationShape> shapes,
-                                   string? datasetRoot = null)
+                                   string? datasetRoot = null,
+                                   bool? checkedState = null)
     {
+        bool checkedValue = checkedState ?? TryReadLabelmeChecked(imagePath, datasetRoot) ?? false;
+
         var root = new JsonObject
         {
             ["version"] = "4.3.4",
             ["flags"] = new JsonObject(),
-            ["checked"] = false,
+            ["checked"] = checkedValue,
             ["shapes"] = new JsonArray(),
             ["imagePath"] = Path.GetFileName(imagePath),
             ["imageData"] = null,
@@ -190,6 +203,83 @@ internal static partial class LabelmeIO
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 读取图片级审核状态（LabelMe 顶层 checked）。
+    /// true=已通过(approved)，false=待复核(pending)；文件不存在 / 损坏 / 缺字段时返回 null（调用方按 pending 处理）。
+    /// </summary>
+    public static bool? TryReadLabelmeChecked(string imagePath, string? datasetRoot = null)
+    {
+        try
+        {
+            string path = GetLabelmePath(imagePath, datasetRoot);
+            if (!File.Exists(path)) return null;
+
+            var node = JsonNode.Parse(File.ReadAllText(path));
+            if (node?["checked"] is JsonValue cv && cv.TryGetValue<bool>(out bool value))
+                return value;
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>图片级审核状态字符串："approved"（已通过）或 "pending"（待复核，含无文件 / 缺字段）。</summary>
+    public static string GetReviewStatus(string imagePath, string? datasetRoot = null)
+        => TryReadLabelmeChecked(imagePath, datasetRoot) == true ? ReviewApproved : ReviewPending;
+
+    /// <summary>
+    /// 设置图片级审核状态（checked），只更新该字段、保留 shapes 与其他字段。
+    /// 若图片尚无 LabelMe JSON（例如无目标的负样本），则创建一个空 shapes 的最小 JSON，
+    /// 使审核状态与「有无标注框」解耦：空标注图也可标记为已通过（确认无目标）。
+    /// </summary>
+    public static void SetLabelmeChecked(string imagePath, string? datasetRoot, bool approved,
+                                        int imageWidth = 0, int imageHeight = 0)
+    {
+        string path = GetLabelmePath(imagePath, datasetRoot);
+
+        JsonObject root;
+        if (File.Exists(path))
+        {
+            try
+            {
+                root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject();
+            }
+            catch
+            {
+                root = new JsonObject();
+            }
+        }
+        else
+        {
+            root = new JsonObject
+            {
+                ["version"] = "4.3.4",
+                ["flags"] = new JsonObject(),
+                ["shapes"] = new JsonArray(),
+                ["imagePath"] = Path.GetFileName(imagePath),
+                ["imageData"] = null,
+                ["imageHeight"] = imageHeight,
+                ["imageWidth"] = imageWidth
+            };
+        }
+
+        root["checked"] = approved;
+        if (root["version"] is null) root["version"] = "4.3.4";
+        if (root["flags"] is null) root["flags"] = new JsonObject();
+        if (root["shapes"] is null) root["shapes"] = new JsonArray();
+        if (root["imagePath"] is null) root["imagePath"] = Path.GetFileName(imagePath);
+        if (root["imageData"] is null) root["imageData"] = null;
+        if (root["imageHeight"] is null) root["imageHeight"] = imageHeight;
+        if (root["imageWidth"] is null) root["imageWidth"] = imageWidth;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+                          new UTF8Encoding(false));
     }
 
     /// <summary>
