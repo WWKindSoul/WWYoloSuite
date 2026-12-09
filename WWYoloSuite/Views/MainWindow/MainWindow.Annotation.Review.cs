@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Wpf.Ui.Controls;
 
 namespace WWYoloSuite;
 
@@ -53,8 +54,11 @@ public partial class MainWindow
         bool approved = hasImage &&
                          LabelmeIO.TryReadLabelmeChecked(_currentImagePath!, _datasetRoot) == true;
 
-        ReviewApproveButton.Content = approved ? "✓ 已通过（点击取消）" : "标记已通过";
-        ReviewApproveButton.FontWeight = approved ? FontWeights.Bold : FontWeights.Normal;
+        if (ReviewApproveIcon != null)
+            ReviewApproveIcon.Symbol = approved ? SymbolRegular.CheckmarkCircle16 : SymbolRegular.Circle16;
+        ReviewApproveButton.ToolTip = approved
+            ? "已标记为「已通过」，点击取消（写入 LabelMe JSON 的 checked 字段）"
+            : "把当前图片标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消";
         if (approved)
             ReviewApproveButton.Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x8E, 0x3E));
         else

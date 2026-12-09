@@ -2503,42 +2503,47 @@
                                     <ui:SymbolIcon Symbol="Cut16" FontSize="14" />
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
+                                <Rectangle Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
+                                          Fill="{StaticResource BorderBrush}" />
+
+                                <ToggleButton x:Name="ShowMasksToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
-                                              ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />
+                                              ToolTip="半透明填充（M6.1）：开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框">
+                                    <ui:SymbolIcon Symbol="ColorFill16" FontSize="14" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="ShowScoresToggle" Content="置信度" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
+                                <ToggleButton x:Name="ShowScoresToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               IsChecked="True" Click="ShowScoresToggle_Click"
-                                              ToolTip="在自动标注结果的形状内部显示模型置信度；手动绘制且无分数的框不显示（M6.1）" />
+                                              ToolTip="置信度标签（M6.1）：在自动标注结果的形状内部显示模型置信度；手动绘制且无分数的框不显示">
+                                    <ui:SymbolIcon Symbol="Tag16" FontSize="14" />
+                                </ToggleButton>
 
-                                <Button x:Name="ReviewApproveButton" Content="标记已通过" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
+                                <Button x:Name="ReviewApproveButton" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                         Click="ReviewApproveButton_Click"
-                                        ToolTip="把当前图片标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消" />
-
-                                <Button Content="删除选中框" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
-
-                                        Click="DeleteSelectedShape_Click" />
-
-                                <Button Content="清空" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
-
-                                        Click="ClearAnnotations_Click" />
-
-                                <Button x:Name="AnnotationToolUndoButton" MinWidth="0" Height="24" Padding="5,0" FontSize="12"
-                                        Margin="8,0,0,0" Click="AnnotationUndoButton_Click" ToolTip="撤销（Ctrl+Z）">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowUndo16" FontSize="12" Width="12" Height="12"
-                                                       VerticalAlignment="Center" />
-                                        <TextBlock Text="撤销" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12" />
-                                    </StackPanel>
+                                        ToolTip="标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消">
+                                    <ui:SymbolIcon x:Name="ReviewApproveIcon" Symbol="Circle16" FontSize="14" />
                                 </Button>
 
-                                <Button x:Name="AnnotationToolRedoButton" MinWidth="0" Height="24" Padding="5,0" FontSize="12"
+                                <Button Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
+                                        Click="DeleteSelectedShape_Click"
+                                        ToolTip="删除当前选中的标注框（Delete）">
+                                    <ui:SymbolIcon Symbol="Delete16" FontSize="14" />
+                                </Button>
+
+                                <Button Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
+                                        Click="ClearAnnotations_Click"
+                                        ToolTip="清空当前图片的全部标注（需确认）">
+                                    <ui:SymbolIcon Symbol="Eraser20" FontSize="14" />
+                                </Button>
+
+                                <Button x:Name="AnnotationToolUndoButton" Width="27" MinWidth="0" Height="24" Padding="0" Margin="6,0,0,0"
+                                        Click="AnnotationUndoButton_Click" ToolTip="撤销（Ctrl+Z）">
+                                    <ui:SymbolIcon Symbol="ArrowUndo16" FontSize="14" />
+                                </Button>
+
+                                <Button x:Name="AnnotationToolRedoButton" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                         Click="AnnotationRedoButton_Click" ToolTip="重做（Ctrl+Y）">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowRedo16" FontSize="12" Width="12" Height="12"
-                                                       VerticalAlignment="Center" />
-                                        <TextBlock Text="重做" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12" />
-                                    </StackPanel>
+                                    <ui:SymbolIcon Symbol="ArrowRedo16" FontSize="14" />
                                 </Button>
 
                             </WrapPanel>
