@@ -129,7 +129,7 @@ internal static partial class LabelmeIO
                 points.Add(new JsonArray(p[0], p[1]));
             }
 
-            arr.Add(new JsonObject
+            var shapeObj = new JsonObject
             {
                 ["label"] = s.Label,
                 ["score"] = s.Score.HasValue ? JsonValue.Create(s.Score.Value) : null,
@@ -137,11 +137,21 @@ internal static partial class LabelmeIO
                 ["group_id"] = null,
                 ["description"] = null,
                 ["difficult"] = false,
-                ["shape_type"] = s.HasValidPolygon ? "polygon" : "rectangle",
+                ["shape_type"] = NormalizeShapeType(s.ShapeType),
                 ["flags"] = new JsonObject(),
                 ["attributes"] = new JsonObject(),
                 ["kie_linking"] = new JsonArray()
-            });
+            };
+
+            // 旋转框额外写 direction（弧度，与 X-AnyLabeling LabelMe 格式一致）；缺角度时由角点对角线推导
+            if (s.IsRotation)
+            {
+                double angleDeg = s.AngleDegrees
+                    ?? AnnotationShape.CalculateRotationAngleDegrees(s.PolygonPoints ?? new List<List<double>>());
+                shapeObj["direction"] = Math.Round(angleDeg * Math.PI / 180.0, 6);
+            }
+
+            arr.Add(shapeObj);
         }
 
         string path = GetLabelmePath(imagePath, datasetRoot);
@@ -149,6 +159,13 @@ internal static partial class LabelmeIO
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
             new UTF8Encoding(false));
     }
+
+    /// <summary>把内部形状类型规范化为 LabelMe shape_type；不支持的类型回退 rectangle。</summary>
+    private static string NormalizeShapeType(string? shapeType) => shapeType switch
+    {
+        "polygon" or "rotation" or "quadrilateral" or "circle" => shapeType,
+        _ => "rectangle"
+    };
 
     /// <summary>判断该图片是否已有 Labelme 标注文件（不区分内容是否为空）。</summary>
     public static bool LabelmeExists(string imagePath, string? datasetRoot = null)
@@ -182,6 +199,10 @@ internal static partial class LabelmeIO
                 if (obj["score"] is JsonValue sv && sv.TryGetValue<double>(out double sd))
                     score = sd;
 
+                double? direction = null;
+                if (obj["direction"] is JsonValue dv && dv.TryGetValue<double>(out double dr))
+                    direction = dr;
+
                 var points = new List<List<double>>();
                 foreach (var p in pts)
                 {
@@ -194,7 +215,7 @@ internal static partial class LabelmeIO
                 }
 
                 if (points.Count < 2) continue;
-                result.Add(AnnotationShape.FromLabelmePoints(label, points, score, shapeType));
+                result.Add(AnnotationShape.FromLabelmePoints(label, points, score, shapeType, direction));
             }
         }
         catch
