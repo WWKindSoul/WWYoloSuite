@@ -34,7 +34,7 @@ public partial class MainWindow
     /// <summary>种子颜色到全图的距离缓存；拖动调容差时只重算洪水填充，不重复算距离。</summary>
     private double[]? _magicWandDistance;
 
-    /// <summary>当前容差（0–255），与工具栏滑块双向同步。</summary>
+    /// <summary>当前容差（0–45），与工具栏滑块双向同步。</summary>
     private int _magicWandThreshold = 15;
 
     /// <summary>本次按下时滑块基础容差快照；拖动增量始终基于它，避免与被反向同步的当前值累积导致阈值暴涨。</summary>
@@ -203,7 +203,7 @@ public partial class MainWindow
         _magicWandAccumSnapshot = (byte[]?)_magicWandAccumMask?.Clone();
         _magicWandSeedPixel = new Point(sx, sy);
         _magicWandStartCanvas = canvasP;
-        _magicWandThreshold = (int)Math.Clamp(MagicWandThresholdSlider.Value, 0, 255);
+        _magicWandThreshold = (int)Math.Clamp(MagicWandThresholdSlider.Value, 0, MagicWandSelector.MaxThreshold);
         _magicWandBaseThreshold = _magicWandThreshold;
         _magicWandDistance = MagicWandSelector.ComputeLabDistance(pixels, w, h, 4, true, sx, sy, 0.5);
         _magicWandDragDisplayMask = null;

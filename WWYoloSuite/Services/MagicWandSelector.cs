@@ -412,8 +412,8 @@ public static class MagicWandSelector
     /// <summary>拖动灵敏度：每移动约 6 DIP 容差 +1（比初版 /3 更钝，避免轻微抖动暴涨）。</summary>
     public const double DragSensitivityDip = 6.0;
 
-    /// <summary>鼠标拖动从低基准上调时的容差上限，防止一滑就冲到 255 选中全屏；手动拖滑块不受此限。</summary>
-    public const int DragMaxThreshold = 90;
+    /// <summary>魔棒容差的统一上限（滑块 / 滚轮 / 拖动微调均不超过此值）；底层 LAB 距离算法仍接受 0..255。</summary>
+    public const int MaxThreshold = 45;
 
     /// <summary>
     /// 按鼠标拖动距离计算本次容差：死区内保持基准（单击不涨）；超出死区后按灵敏度缓增，
@@ -421,10 +421,10 @@ public static class MagicWandSelector
     /// </summary>
     public static int ComputeDragThreshold(int baseThreshold, double dragDistanceDip)
     {
-        int baseT = Math.Clamp(baseThreshold, 0, 255);
+        int baseT = Math.Clamp(baseThreshold, 0, MaxThreshold);
         double effective = Math.Max(0.0, dragDistanceDip - DragDeadZoneDip);
         int raw = (int)Math.Round(baseT + effective / DragSensitivityDip);
-        int upper = Math.Max(DragMaxThreshold, baseT);
+        int upper = Math.Max(MaxThreshold, baseT);
         return Math.Clamp(raw, baseT, upper);
     }
 
@@ -444,11 +444,11 @@ public static class MagicWandSelector
     /// <summary>按住 Shift 时的滚轮步长（加速）。</summary>
     public const int WheelStepShift = 10;
 
-    /// <summary>按滚轮增量计算新容差：上滚（Delta&gt;0）增大、下滚减小；Shift 加速；结果钳制在 0..255。</summary>
+    /// <summary>按滚轮增量计算新容差：上滚（Delta&gt;0）增大、下滚减小；Shift 加速；结果钳制在 0..MaxThreshold。</summary>
     public static int ComputeWheelThreshold(int current, int wheelDelta, bool shift)
     {
         int step = shift ? WheelStepShift : WheelStepNormal;
         int direction = wheelDelta > 0 ? 1 : -1;
-        return Math.Clamp(current + direction * step, 0, 255);
+        return Math.Clamp(current + direction * step, 0, MaxThreshold);
     }
 }
