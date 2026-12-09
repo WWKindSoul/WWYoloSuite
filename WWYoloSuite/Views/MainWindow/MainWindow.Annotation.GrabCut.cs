@@ -12,7 +12,7 @@ namespace WWYoloSuite;
 
 /// <summary>
 /// M6.5d 智能抠图（GrabCut）交互：拖矩形框住目标 → 后台 GrabCut 分割 → Overlay 预览轮廓 →
-/// 分割完成（或右键/回车）弹出类别选择窗后提交 polygon；Esc/切工具清理。与颜色魔棒互补，适合平涂 + 清晰描边的卡通物体。
+/// 分割完成仅显示青色预览，右键/回车确认时弹出类别选择窗提交 polygon；Esc/切工具清理。与颜色魔棒互补，适合平涂 + 清晰描边的卡通物体。
 /// 像素读取复用魔棒的 Bgra32 缓存 <see cref="MainWindow.TryGetMagicWandPixels"/>。
 /// </summary>
 public partial class MainWindow
@@ -57,7 +57,7 @@ public partial class MainWindow
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
 
             ImageCanvas.Cursor = Cursors.Cross;
-            StatusTextBlock.Text = "智能抠图：在目标上拖一个矩形框住它，松开后自动分割并弹出标签选择；Esc 取消（G 键切换）";
+            StatusTextBlock.Text = "智能抠图：在目标上拖一个矩形框住它，松开后自动分割；右键/回车确认并选择标签，Esc 取消（G 键切换）";
         }
         else
         {
@@ -193,10 +193,8 @@ public partial class MainWindow
 
             _grabCutContours = result.Contours;
             RenderGrabCutPreview(result.Contours);
-            StatusTextBlock.Text = $"智能抠图：分割出 {result.Contours.Count} 个区域（{result.ForegroundPixels} 像素），正在选择标签…";
-
-            // 分割完成立即弹出标签选择（与多边形/圆形绘制完成一致）；取消则保留预览，可右键/回车重选。
-            PromptGrabCutLabelAndCommit();
+            // 分割完成只显示青色预览，不自动弹窗；用户右键 / 回车确认时才弹标签选择窗。
+            StatusTextBlock.Text = $"智能抠图：分割出 {result.Contours.Count} 个区域（{result.ForegroundPixels} 像素），右键/回车确认并选择标签，或重新拖框；Esc 取消";
         }
         catch (OperationCanceledException)
         {
