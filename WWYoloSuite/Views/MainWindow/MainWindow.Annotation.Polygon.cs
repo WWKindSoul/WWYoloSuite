@@ -457,6 +457,9 @@ public partial class MainWindow
 
         if (selected)
         {
+            // 包围盒 8 手柄（M7.4）先建，顶点圆点后建以保持在上层；命中时顶点优先
+            CreateHandles(shape, visual, color);
+
             foreach (var p in shape.PolygonPoints!)
             {
                 var handle = new Ellipse
@@ -504,6 +507,22 @@ public partial class MainWindow
             Canvas.SetLeft(h, shape.PolygonPoints[i][0] * scale - 4.5);
             Canvas.SetTop(h, shape.PolygonPoints[i][1] * scale - 4.5);
         }
+
+        // 包围盒 8 手柄跟随外接框（M7.4）
+        double bw = shape.Width * scale;
+        double bh = shape.Height * scale;
+        for (int i = 0; i < visual.Handles.Count && i < HandleFactors.Length; i++)
+        {
+            var (fx, fy) = HandleFactors[i];
+            var boxHandle = visual.Handles[i];
+            boxHandle.Width = 9;
+            boxHandle.Height = 9;
+            boxHandle.Fill = Brushes.White;
+            boxHandle.Stroke = new SolidColorBrush(color);
+            boxHandle.StrokeThickness = 2;
+            Canvas.SetLeft(boxHandle, x + fx * bw - 4.5);
+            Canvas.SetTop(boxHandle, y + fy * bh - 4.5);
+        }
     }
 
     /// <summary>命中选中多边形的某个顶点手柄，返回顶点索引；未命中返回 -1。</summary>
@@ -536,6 +555,60 @@ public partial class MainWindow
         double py = Math.Clamp(p.Y / _displayScale, 0, Math.Max(0, _imagePixelHeight));
         s.PolygonPoints[_polyVertexIndex] = new List<double> { px, py };
         s.EnsureBoundsFromPolygon();
+
+        RefreshShapeVisual(s);
+        UpdateShapeInfo(s);
+    }
+
+    /// <summary>多边形/四边形包围盒整体缩放：按手柄算出目标包围盒，把原始顶点归一化仿射映射进去（M7.4）。</summary>
+    private void UpdatePolygonResize(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints == null || _dragOrigPolygonPoints == null || _resizeHandle < 0) return;
+
+        double px = p.X / _displayScale;
+        double py = p.Y / _displayScale;
+
+        double left = _dragOrigX;
+        double top = _dragOrigY;
+        double right = _dragOrigX + _dragOrigW;
+        double bottom = _dragOrigY + _dragOrigH;
+
+        switch (_resizeHandle)
+        {
+            case 0: left = px; top = py; break;      // 左上
+            case 1: top = py; break;                 // 上
+            case 2: right = px; top = py; break;      // 右上
+            case 3: right = px; break;               // 右
+            case 4: right = px; bottom = py; break;  // 右下
+            case 5: bottom = py; break;              // 下
+            case 6: left = px; bottom = py; break;   // 左下
+            case 7: left = px; break;                // 左
+        }
+
+        double newX = Math.Min(left, right);
+        double newY = Math.Min(top, bottom);
+        double newW = Math.Max(2.0, Math.Abs(right - left));
+        double newH = Math.Max(2.0, Math.Abs(bottom - top));
+        newX = Math.Clamp(newX, 0, Math.Max(0, _imagePixelWidth - newW));
+        newY = Math.Clamp(newY, 0, Math.Max(0, _imagePixelHeight - newH));
+
+        double origW = Math.Max(_dragOrigW, 1e-6);
+        double origH = Math.Max(_dragOrigH, 1e-6);
+        var mapped = new List<List<double>>(_dragOrigPolygonPoints.Count);
+        foreach (var pt in _dragOrigPolygonPoints)
+        {
+            double nx = (pt[0] - _dragOrigX) / origW;
+            double ny = (pt[1] - _dragOrigY) / origH;
+            mapped.Add(new List<double>
+            {
+                newX + nx * newW,
+                newY + ny * newH
+            });
+        }
+
+        s.PolygonPoints = mapped;
+        s.EnsureBoundsFromPoints();
 
         RefreshShapeVisual(s);
         UpdateShapeInfo(s);

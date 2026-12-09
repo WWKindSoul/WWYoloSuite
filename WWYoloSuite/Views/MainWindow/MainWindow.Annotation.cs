@@ -197,6 +197,8 @@ public partial class MainWindow
         Resize,
         /// <summary>拖拽多边形顶点。</summary>
         PolygonVertex,
+        /// <summary>拖拽多边形/四边形包围盒手柄整体仿射缩放（M7.4）。</summary>
+        PolygonResize,
         /// <summary>拖拽绘制圆形（圆心 + 半径）。</summary>
         CircleDraw,
         /// <summary>拖拽圆形半径手柄改变半径。</summary>
@@ -1079,6 +1081,28 @@ public partial class MainWindow
             }
         }
 
+        // 0.5) 多边形/四边形包围盒手柄 → 整体仿射缩放（顶点手柄优先，角点重合时拖顶点）
+        if (!forceDraw && _selectedShape?.HasPolygonGeometry == true)
+        {
+            int boxHandle = FindHandleAt(p);
+            if (boxHandle >= 0)
+            {
+                PushUndoSnapshot();
+                _dragMode = DragMode.PolygonResize;
+                _resizeHandle = boxHandle;
+                _dragStart = p;
+                _dragOrigX = _selectedShape.X;
+                _dragOrigY = _selectedShape.Y;
+                _dragOrigW = _selectedShape.Width;
+                _dragOrigH = _selectedShape.Height;
+                _dragOrigPolygonPoints = _selectedShape.PolygonPoints!
+                    .Select(pt => pt.ToList()).ToList();
+                AnnotationCanvas.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
+        }
+
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
         if (handle >= 0 && _selectedShape != null && !forceDraw &&
@@ -1199,6 +1223,10 @@ public partial class MainWindow
                 UpdatePolygonVertex(p);
                 return;
 
+            case DragMode.PolygonResize:
+                UpdatePolygonResize(p);
+                return;
+
             case DragMode.CircleDraw:
                 UpdateCircleDrawPreview(p);
                 return;
@@ -1272,14 +1300,30 @@ public partial class MainWindow
             return;
         }
 
-        // 多边形：顶点显示手型，内部可整体移动，外部十字
+        // 多边形：顶点手型优先，其次包围盒手柄尺寸光标，内部移动，外部按工具给箭头/十字
         if (_selectedShape?.HasPolygonGeometry == true)
         {
-            ImageCanvas.Cursor = FindPolygonVertexAt(p) >= 0
-                ? Cursors.Hand
-                : FindShapeAt(p) != null
-                    ? Cursors.SizeAll
-                    : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
+            if (FindPolygonVertexAt(p) >= 0)
+            {
+                ImageCanvas.Cursor = Cursors.Hand;
+                return;
+            }
+            int boxHandle = FindHandleAt(p);
+            if (boxHandle >= 0)
+            {
+                ImageCanvas.Cursor = boxHandle switch
+                {
+                    0 or 6 => Cursors.SizeNWSE,
+                    2 or 4 => Cursors.SizeNESW,
+                    1 or 5 => Cursors.SizeNS,
+                    3 or 7 => Cursors.SizeWE,
+                    _ => Cursors.SizeAll
+                };
+                return;
+            }
+            ImageCanvas.Cursor = FindShapeAt(p) != null
+                ? Cursors.SizeAll
+                : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
             return;
         }
 
@@ -1460,7 +1504,7 @@ public partial class MainWindow
 
             // 位置/尺寸确实变了 → 自动写盘；多边形顶点拖拽即使外接框未变也强制保存
             if (mode == DragMode.PolygonVertex || mode == DragMode.Rotate ||
-                mode == DragMode.RotationResize ||
+                mode == DragMode.RotationResize || mode == DragMode.PolygonResize ||
                 Math.Abs(_selectedShape.X - _dragOrigX) > 0.01 ||
                 Math.Abs(_selectedShape.Y - _dragOrigY) > 0.01 ||
                 Math.Abs(_selectedShape.Width - _dragOrigW) > 0.01 ||

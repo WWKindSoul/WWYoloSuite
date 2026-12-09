@@ -2427,11 +2427,11 @@
 
                                 <ToggleButton x:Name="PolygonToolToggle" Content="多边形(P)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="PolygonToolToggle_Click"
-                                              ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；切回矩形工具可编辑框" />
+                                              ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；选中后拖顶点微调，拖包围盒手柄整体缩放" />
 
                                 <ToggleButton x:Name="QuadToolToggle" Content="四边形(Q)" MinWidth="84" Height="26" Padding="8,0"
                                               Click="QuadToolToggle_Click"
-                                              ToolTip="四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合（Q 键切换）；完成后可拖顶点微调" />
+                                              ToolTip="四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合（Q 键切换）；完成后可拖顶点微调，拖包围盒手柄整体缩放" />
 
                                 <ToggleButton x:Name="CircleToolToggle" Content="圆形(C)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="CircleToolToggle_Click"
