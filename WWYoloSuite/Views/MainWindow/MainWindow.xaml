@@ -2759,28 +2759,28 @@
                                                    Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
                                     </Grid>
 
-                                    <!-- 网格颜色 + 坐标标签：三列布局，下拉框弹性宽度避免选中文字被箭头遮挡，复选框 Auto 列不被压缩 -->
+                                    <!-- 网格颜色 + 坐标标签：固定紧凑下拉宽度（对齐项目其他 ComboBox），复选框紧随，整行左对齐不拉伸 -->
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="70" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="网格颜色" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
-                                        <ComboBox Grid.Column="1" x:Name="GridColorComboBox" Height="24" MinWidth="72"
-                                                  FontSize="11" Padding="8,0"
-                                                  VerticalAlignment="Center" Margin="0,0,8,0"
-                                                  SelectionChanged="GridColorComboBox_SelectionChanged">
-                                            <ComboBoxItem Content="白色" Tag="#FFFFFF" />
-                                            <ComboBoxItem Content="黑色" Tag="#000000" />
-                                            <ComboBoxItem Content="绿色" Tag="#00FF00" />
-                                            <ComboBoxItem Content="红色" Tag="#FF4D4F" />
-                                            <ComboBoxItem Content="蓝色" Tag="#40A9FF" />
-                                        </ComboBox>
-                                        <CheckBox Grid.Column="2" x:Name="GridLabelsCheckBox" Content="坐标标签" FontSize="11"
-                                                  VerticalAlignment="Center"
-                                                  Checked="GridLabelsCheckBox_Changed"
-                                                  Unchecked="GridLabelsCheckBox_Changed" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ComboBox x:Name="GridColorComboBox" Width="82" Height="24" FontSize="11"
+                                                      VerticalContentAlignment="Center" Margin="0,0,10,0"
+                                                      SelectionChanged="GridColorComboBox_SelectionChanged">
+                                                <ComboBoxItem Content="白色" Tag="#FFFFFF" />
+                                                <ComboBoxItem Content="黑色" Tag="#000000" />
+                                                <ComboBoxItem Content="绿色" Tag="#00FF00" />
+                                                <ComboBoxItem Content="红色" Tag="#FF4D4F" />
+                                                <ComboBoxItem Content="蓝色" Tag="#40A9FF" />
+                                            </ComboBox>
+                                            <CheckBox x:Name="GridLabelsCheckBox" Content="坐标标签" FontSize="11"
+                                                      VerticalAlignment="Center"
+                                                      Checked="GridLabelsCheckBox_Changed"
+                                                      Unchecked="GridLabelsCheckBox_Changed" />
+                                        </StackPanel>
                                     </Grid>
 
                                         </StackPanel>
