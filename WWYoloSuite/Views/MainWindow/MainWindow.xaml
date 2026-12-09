@@ -2411,6 +2411,15 @@
                                            Margin="14,0,0,0" Foreground="#5A5F68"
                                            Visibility="Collapsed" />
 
+                                <ToggleButton x:Name="SelectToolToggle" MinWidth="72" Height="26" Padding="8,0"
+                                              Click="SelectToolToggle_Click"
+                                              ToolTip="选择/编辑工具（箭头）：点击选中框，拖动移动，拖控制点缩放，拖顶点/旋转手柄编辑；空白处点击取消选中（V 键切换）">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Cursor16" FontSize="14" Width="14" Height="14" Margin="0,0,4,0" />
+                                        <TextBlock Text="选择(V)" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </ToggleButton>
+
                                 <ToggleButton x:Name="RectangleToolToggle" Content="矩形(R)" MinWidth="72" Height="26" Padding="8,0"
                                               IsChecked="True"
                                               Click="RectangleToolToggle_Click"

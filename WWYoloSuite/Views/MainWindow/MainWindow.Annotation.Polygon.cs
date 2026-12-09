@@ -24,7 +24,9 @@ public partial class MainWindow
         Circle,
         Rotation,
         MagicWand,
-        GrabCut
+        GrabCut,
+        /// <summary>箭头选择/编辑工具：选中、移动、缩放、改顶点，不绘制新框。</summary>
+        Select
     }
 
     private AnnotationTool _annotationTool = AnnotationTool.Rectangle;
@@ -158,6 +160,7 @@ public partial class MainWindow
         RotationToolToggle.IsChecked = _annotationTool == AnnotationTool.Rotation;
         MagicWandToolToggle.IsChecked = _annotationTool == AnnotationTool.MagicWand;
         GrabCutToolToggle.IsChecked = _annotationTool == AnnotationTool.GrabCut;
+        SelectToolToggle.IsChecked = _annotationTool == AnnotationTool.Select;
     }
 
     private void EnsurePolygonPreview()

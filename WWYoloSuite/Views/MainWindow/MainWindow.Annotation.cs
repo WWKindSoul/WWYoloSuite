@@ -1094,6 +1094,19 @@ public partial class MainWindow
             return;
         }
 
+        // 选择工具：空白处点击取消选中，不绘制新框
+        if (_annotationTool == AnnotationTool.Select)
+        {
+            if (_selectedShape != null)
+            {
+                _selectedShape = null;
+                RenderAnnotations();
+                SyncObjectPanelSelection();
+            }
+            e.Handled = true;
+            return;
+        }
+
         // 3) 空白处 → 绘制新框
         if (_annotationTool == AnnotationTool.Circle)
         {
@@ -1190,7 +1203,9 @@ public partial class MainWindow
         {
             ImageCanvas.Cursor = FindPolygonVertexAt(p) >= 0
                 ? Cursors.Hand
-                : FindShapeAt(p) != null ? Cursors.SizeAll : Cursors.Cross;
+                : FindShapeAt(p) != null
+                    ? Cursors.SizeAll
+                    : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
             return;
         }
 
@@ -1201,7 +1216,9 @@ public partial class MainWindow
             2 or 4 => Cursors.SizeNESW,
             1 or 5 => Cursors.SizeNS,
             3 or 7 => Cursors.SizeWE,
-            _ => FindShapeAt(p) != null ? Cursors.SizeAll : Cursors.Cross
+            _ => FindShapeAt(p) != null
+                ? Cursors.SizeAll
+                : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross)
         };
     }
 
@@ -1736,6 +1753,15 @@ public partial class MainWindow
         {
             e.Handled = true;
             CancelGrabCutDrawing(silent: false);
+            return;
+        }
+
+        // V：箭头选择/编辑工具
+        if (e.Key == Key.V)
+        {
+            e.Handled = true;
+            SelectToolToggle.IsChecked = true;
+            SelectToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
 
