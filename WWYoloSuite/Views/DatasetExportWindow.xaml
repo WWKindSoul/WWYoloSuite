@@ -1,7 +1,7 @@
 <Window x:Class="WWYoloSuite.DatasetExportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="导出数据集" Height="680" Width="900"
+        Title="数据集导入 / 导出" Height="680" Width="900"
         MinWidth="780" MinHeight="600"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource AppBackgroundBrush}"
@@ -16,15 +16,24 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部标题 -->
+        <!-- 顶部标题 + 导入/导出模式切换 -->
         <Grid Grid.Row="0" Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="导出数据集" FontSize="17" FontWeight="SemiBold"
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="TitleText" Text="导出数据集" FontSize="17" FontWeight="SemiBold"
                            Foreground="{StaticResource TextPrimaryBrush}" />
-                <TextBlock Text="把当前标注工作区转换为 LabelMe / YOLO / COCO / Pascal VOC；导出为本地复制与格式转换，不会修改源数据。"
+                <TextBlock x:Name="SubtitleText" Text="把当前标注工作区转换为 LabelMe / YOLO / COCO / Pascal VOC；导出为本地复制与格式转换，不会修改源数据。"
                            Margin="0,4,0,0" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}"
                            TextWrapping="Wrap" />
             </StackPanel>
+            <ComboBox Grid.Column="1" x:Name="ModeComboBox" Width="168" VerticalAlignment="Top"
+                      SelectedIndex="0" SelectionChanged="ModeComboBox_SelectionChanged">
+                <ComboBoxItem Content="导出数据集（LabelMe/YOLO/COCO/VOC）" />
+                <ComboBoxItem Content="导入数据集（COCO / VOC）" />
+            </ComboBox>
         </Grid>
 
         <!-- 配置卡片 -->
@@ -32,6 +41,7 @@
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
             <Grid>
+            <Grid x:Name="ExportConfigPanel">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="88" />
                     <ColumnDefinition Width="*" />
@@ -79,6 +89,55 @@
                           Content="仅导出合格的图片（跳过未验收/不合格；不勾选则全量导出）"
                           Margin="0,10,0,0" IsChecked="False" VerticalAlignment="Center"
                           ToolTip="勾选后只导出 LabelMe JSON 中 checked=true（合格）的图片；不勾选则导出全部图片。审核状态在标注页工具栏的「未验收/合格/不合格」单选组设置。" />
+            </Grid>
+
+            <!-- 导入模式配置面板（与导出面板叠加，按模式切换可见性） -->
+            <Grid x:Name="ImportConfigPanel" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="88" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="导入格式" VerticalAlignment="Center"
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                <ComboBox Grid.Row="0" Grid.Column="1" x:Name="ImportFormatComboBox" MinHeight="32"
+                          VerticalContentAlignment="Center" Margin="0,0,8,0" SelectedIndex="0">
+                    <ComboBoxItem Content="COCO（instances.json + images）" />
+                    <ComboBoxItem Content="Pascal VOC（Annotations + JPEGImages）" />
+                </ComboBox>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="源数据" VerticalAlignment="Center"
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,10,0,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="ImportSourceTextBox" MinHeight="32"
+                         IsReadOnly="True" VerticalContentAlignment="Center"
+                         FontFamily="{StaticResource MonoFontFamily}" Margin="0,10,8,0" />
+                <Button Grid.Row="1" Grid.Column="2" x:Name="BrowseImportSourceButton" Content="浏览…"
+                        Style="{StaticResource GhostButtonStyle}" Margin="0,10,0,0" Click="BrowseImportSource_Click" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="目标数据集" VerticalAlignment="Center"
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,10,0,0" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="ImportTargetTextBox" MinHeight="32"
+                         IsReadOnly="True" VerticalContentAlignment="Center"
+                         FontFamily="{StaticResource MonoFontFamily}" Margin="0,10,8,0" />
+                <Button Grid.Row="2" Grid.Column="2" x:Name="BrowseImportTargetButton" Content="浏览…"
+                        Style="{StaticResource GhostButtonStyle}" Margin="0,10,0,0" Click="BrowseImportTarget_Click" />
+
+                <CheckBox Grid.Row="3" Grid.Column="1" x:Name="ImportOpenAfterCheckBox"
+                          Content="导入完成后自动打开目标目录" Margin="0,10,0,0"
+                          IsChecked="True" VerticalAlignment="Center" />
+
+                <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,10,0,0" FontSize="11"
+                           Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"
+                           Text="将源图片复制到目标 images/ 并生成同名 LabelMe JSON；目标目录同名图片与标注会被覆盖。COCO 多边形 segmentation 还原为多边形，RLE 或仅 bbox 还原为矩形；Pascal VOC 仅支持矩形框。" />
+            </Grid>
             </Grid>
         </Border>
 
@@ -151,7 +210,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11"
+            <TextBlock Grid.Column="0" x:Name="FooterHintText" VerticalAlignment="Center" FontSize="11"
                        Foreground="{StaticResource TextTertiaryBrush}"
                        Text="导出不会修改源数据集；重复导出会覆盖同名产物。" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
