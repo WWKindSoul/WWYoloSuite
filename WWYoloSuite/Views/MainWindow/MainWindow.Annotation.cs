@@ -196,7 +196,9 @@ public partial class MainWindow
         /// <summary>拖控制点缩放已有框。</summary>
         Resize,
         /// <summary>拖拽多边形顶点。</summary>
-        PolygonVertex
+        PolygonVertex,
+        /// <summary>拖拽绘制圆形（圆心 + 半径）。</summary>
+        CircleDraw
     }
 
     /// <summary>当前交互类型。</summary>
@@ -241,6 +243,8 @@ public partial class MainWindow
         public Polygon? Poly;
         /// <summary>多边形选中时的顶点手柄。</summary>
         public readonly List<Ellipse> PolyHandles = new();
+        /// <summary>圆形几何（M6.3b）；矩形/多边形时为 null。</summary>
+        public Ellipse? Circle;
     }
 
     private readonly Dictionary<AnnotationShape, ShapeVisual> _visuals = new();
@@ -285,6 +289,8 @@ public partial class MainWindow
                 StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点";
             else if (_annotationTool == AnnotationTool.Quadrilateral)
                 StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
+            else if (_annotationTool == AnnotationTool.Circle)
+                StatusTextBlock.Text = "圆形工具：空白处按住左键拖拽定圆心与半径，松开完成，Esc 取消";
 
             // 后台预热常驻推理服务：提前加载模型并建好 CUDA 上下文，
             // 这样第一次点「运行」也是秒回，而不是等几秒的模型加载。
@@ -293,6 +299,7 @@ public partial class MainWindow
         else
         {
             CancelPolygonDrawing(silent: true);
+            CancelCircleDrawing(silent: true);
             ImageCanvas.Cursor = Cursors.Arrow;
             StatusTextBlock.Text = "已退出标注模式";
         }
@@ -514,6 +521,16 @@ public partial class MainWindow
                 continue;
             }
 
+            // 圆形走 Ellipse 独立渲染（M6.3b）
+            if (shape.IsCircle)
+            {
+                var circleVisual = BuildCircleVisual(shape, ReferenceEquals(shape, _selectedShape),
+                    hasSelection && !ReferenceEquals(shape, _selectedShape) ? 0.5 : 1.0,
+                    _labelManager.GetColor(shape.Label));
+                _visuals[shape] = circleVisual;
+                continue;
+            }
+
             Color color = _labelManager.GetColor(shape.Label);
             bool selected = ReferenceEquals(shape, _selectedShape);
 
@@ -676,6 +693,13 @@ public partial class MainWindow
     /// <summary>按当前缩放比例更新某个框的可视元素位置与尺寸。</summary>
     private void UpdateShapeVisual(AnnotationShape shape, ShapeVisual visual, Color color)
     {
+        // 圆形走 Ellipse 独立刷新（M6.3b）
+        if (visual.Circle != null)
+        {
+            UpdateCircleVisual(shape, visual, color);
+            return;
+        }
+
         // 多边形走独立几何刷新（M4.2b）
         if (visual.Poly != null)
         {
@@ -769,6 +793,15 @@ public partial class MainWindow
             if (s.HasPolygonGeometry)
             {
                 if (GeometryHelper.PointInPolygon(px, py, s.PolygonPoints))
+                    return s;
+            }
+            else if (s.IsCircle && s.PolygonPoints is { Count: >= 2 })
+            {
+                double cx = s.PolygonPoints[0][0];
+                double cy = s.PolygonPoints[0][1];
+                double r = s.Width / 2.0;
+                double d2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+                if (d2 <= r * r)
                     return s;
             }
             else if (px >= s.X && px <= s.Right && py >= s.Y && py <= s.Bottom)
@@ -981,7 +1014,7 @@ public partial class MainWindow
             _dragOrigY = hit.Y;
             _dragOrigW = hit.Width;
             _dragOrigH = hit.Height;
-            _dragOrigPolygonPoints = hit.HasPolygonGeometry
+            _dragOrigPolygonPoints = (hit.HasPolygonGeometry || hit.IsCircle)
                 ? hit.PolygonPoints!.Select(pt => pt.ToList()).ToList()
                 : null;
             AnnotationCanvas.CaptureMouse();
@@ -991,6 +1024,13 @@ public partial class MainWindow
         }
 
         // 3) 空白处 → 绘制新框
+        if (_annotationTool == AnnotationTool.Circle)
+        {
+            StartCircleDrawing(p);
+            e.Handled = true;
+            return;
+        }
+
         _dragStart = p;
         _dragMode = DragMode.Draw;
 
@@ -1038,6 +1078,10 @@ public partial class MainWindow
 
             case DragMode.PolygonVertex:
                 UpdatePolygonVertex(p);
+                return;
+
+            case DragMode.CircleDraw:
+                UpdateCircleDrawPreview(p);
                 return;
         }
 
@@ -1095,6 +1139,13 @@ public partial class MainWindow
     private void UpdateMove(Point p)
     {
         if (_selectedShape == null) return;
+
+        // 圆形整体平移：同步圆心与圆周点（M6.3b）
+        if (_selectedShape.IsCircle)
+        {
+            UpdateCircleMove(p);
+            return;
+        }
 
         // 多边形整体平移：移动全部顶点（外接框同步）
         if (_selectedShape.HasPolygonGeometry)
@@ -1188,6 +1239,12 @@ public partial class MainWindow
         if (mode == DragMode.Draw)
         {
             FinishDrawing(e.GetPosition(AnnotationCanvas));
+            return;
+        }
+
+        if (mode == DragMode.CircleDraw)
+        {
+            FinishCircleDrawing(e.GetPosition(AnnotationCanvas));
             return;
         }
 
@@ -1535,6 +1592,14 @@ public partial class MainWindow
             return;
         }
 
+        // 圆形拖拽绘制中：Esc 仅取消当前圆，不退出标注模式
+        if (_dragMode == DragMode.CircleDraw && e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelCircleDrawing(silent: false);
+            return;
+        }
+
         // R / P：矩形 / 多边形工具切换（与工具栏按钮一致）
         if (e.Key == Key.R)
         {
@@ -1554,6 +1619,13 @@ public partial class MainWindow
             e.Handled = true;
             QuadToolToggle.IsChecked = true;
             QuadToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (e.Key == Key.C)
+        {
+            e.Handled = true;
+            CircleToolToggle.IsChecked = true;
+            CircleToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
 
@@ -1636,7 +1708,11 @@ public partial class MainWindow
                 case Key.Down: dy = step; break;
             }
 
-            if (_selectedShape.HasPolygonGeometry)
+            if (_selectedShape.IsCircle)
+            {
+                NudgeCircle(_selectedShape, dx, dy);
+            }
+            else if (_selectedShape.HasPolygonGeometry)
             {
                 NudgePolygon(_selectedShape, dx, dy);
             }
