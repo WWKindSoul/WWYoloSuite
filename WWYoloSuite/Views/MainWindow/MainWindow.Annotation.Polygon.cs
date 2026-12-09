@@ -296,14 +296,12 @@ public partial class MainWindow
         StatusTextBlock.Text = $"已添加多边形：{shape.Label}（{pixel.Count} 个顶点）";
     }
 
-    /// <summary>在标注画布上渲染一个已保存的多边形（像素坐标 × 缩放）。</summary>
-    private void RenderPolygonShape(AnnotationShape shape, bool selected, double opacity, Color color)
+    /// <summary>构建多边形的画布可视元素（几何 + 标签 + 选中时的顶点手柄），并加入标注画布。</summary>
+    private ShapeVisual BuildPolygonVisual(AnnotationShape shape, bool selected, double opacity, Color color)
     {
-        if (shape.PolygonPoints is not { Count: >= 3 }) return;
-
         double scale = _displayScale;
         var points = new PointCollection();
-        foreach (var p in shape.PolygonPoints)
+        foreach (var p in shape.PolygonPoints!)
             points.Add(new Point(p[0] * scale, p[1] * scale));
 
         Color strokeColor = selected ? DarkenForContrast(color) : color;
@@ -344,5 +342,137 @@ public partial class MainWindow
         Canvas.SetLeft(text, Math.Max(0, x));
         Canvas.SetTop(text, ty);
         AnnotationCanvas.Children.Add(text);
+
+        var visual = new ShapeVisual { Poly = poly, Label = text };
+
+        if (selected)
+        {
+            foreach (var p in shape.PolygonPoints!)
+            {
+                var handle = new Ellipse
+                {
+                    Width = 9,
+                    Height = 9,
+                    Fill = Brushes.White,
+                    Stroke = new SolidColorBrush(color),
+                    StrokeThickness = 2,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(handle, p[0] * scale - 4.5);
+                Canvas.SetTop(handle, p[1] * scale - 4.5);
+                visual.PolyHandles.Add(handle);
+                AnnotationCanvas.Children.Add(handle);
+            }
+        }
+
+        return visual;
+    }
+
+    /// <summary>拖拽过程中按当前顶点刷新多边形几何、标签与顶点手柄位置。</summary>
+    private void UpdatePolygonVisual(AnnotationShape shape, ShapeVisual visual, Color color)
+    {
+        if (visual.Poly == null || shape.PolygonPoints == null) return;
+
+        double scale = _displayScale;
+        var points = new PointCollection();
+        foreach (var p in shape.PolygonPoints)
+            points.Add(new Point(p[0] * scale, p[1] * scale));
+        visual.Poly.Points = points;
+
+        double x = shape.X * scale;
+        double y = shape.Y * scale;
+        visual.Label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double th = visual.Label.DesiredSize.Height;
+        double ty = y - th - 1;
+        if (ty < 0) ty = y + 1;
+        Canvas.SetLeft(visual.Label, Math.Max(0, x));
+        Canvas.SetTop(visual.Label, ty);
+
+        for (int i = 0; i < visual.PolyHandles.Count && i < shape.PolygonPoints.Count; i++)
+        {
+            var h = visual.PolyHandles[i];
+            Canvas.SetLeft(h, shape.PolygonPoints[i][0] * scale - 4.5);
+            Canvas.SetTop(h, shape.PolygonPoints[i][1] * scale - 4.5);
+        }
+    }
+
+    /// <summary>命中选中多边形的某个顶点手柄，返回顶点索引；未命中返回 -1。</summary>
+    private int FindPolygonVertexAt(Point canvasPoint)
+    {
+        if (_selectedShape?.HasValidPolygon != true || _selectedShape.PolygonPoints == null)
+            return -1;
+
+        double px = canvasPoint.X / _displayScale;
+        double py = canvasPoint.Y / _displayScale;
+        double tol = 7.0 / Math.Max(_displayScale, 0.02);
+        var pts = _selectedShape.PolygonPoints;
+
+        for (int i = 0; i < pts.Count; i++)
+        {
+            if (Math.Abs(px - pts[i][0]) <= tol && Math.Abs(py - pts[i][1]) <= tol)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>拖拽多边形顶点：顶点跟随鼠标（像素坐标，限制在图片内），并重算外接框。</summary>
+    private void UpdatePolygonVertex(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints == null || _polyVertexIndex < 0 || _polyVertexIndex >= s.PolygonPoints.Count)
+            return;
+
+        double px = Math.Clamp(p.X / _displayScale, 0, Math.Max(0, _imagePixelWidth));
+        double py = Math.Clamp(p.Y / _displayScale, 0, Math.Max(0, _imagePixelHeight));
+        s.PolygonPoints[_polyVertexIndex] = new List<double> { px, py };
+        s.EnsureBoundsFromPolygon();
+
+        RefreshShapeVisual(s);
+        UpdateShapeInfo(s);
+    }
+
+    /// <summary>整体平移多边形：按拖拽增量移动全部顶点，并把外接框限制在图片内。</summary>
+    private void UpdatePolygonMove(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints == null) return;
+
+        double dx = (p.X - _dragStart.X) / _displayScale;
+        double dy = (p.Y - _dragStart.Y) / _displayScale;
+
+        double nx = Math.Clamp(_dragOrigX + dx, 0, Math.Max(0, _imagePixelWidth - _dragOrigW));
+        double ny = Math.Clamp(_dragOrigY + dy, 0, Math.Max(0, _imagePixelHeight - _dragOrigH));
+
+        double shiftX = nx - _dragOrigX;
+        double shiftY = ny - _dragOrigY;
+        foreach (var pt in s.PolygonPoints)
+        {
+            pt[0] += shiftX;
+            pt[1] += shiftY;
+        }
+        s.X = nx;
+        s.Y = ny;
+
+        RefreshShapeVisual(s);
+        UpdateShapeInfo(s);
+    }
+
+    /// <summary>方向键微调多边形整体位置（像素步长），外接框限制在图片内。</summary>
+    private void NudgePolygon(AnnotationShape s, double dx, double dy)
+    {
+        if (s.PolygonPoints == null) return;
+
+        double nx = Math.Clamp(s.X + dx, 0, Math.Max(0, _imagePixelWidth - s.Width));
+        double ny = Math.Clamp(s.Y + dy, 0, Math.Max(0, _imagePixelHeight - s.Height));
+        double shiftX = nx - s.X;
+        double shiftY = ny - s.Y;
+
+        foreach (var pt in s.PolygonPoints)
+        {
+            pt[0] += shiftX;
+            pt[1] += shiftY;
+        }
+        s.X = nx;
+        s.Y = ny;
     }
 }

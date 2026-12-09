@@ -194,7 +194,9 @@ public partial class MainWindow
         /// <summary>移动已有框。</summary>
         Move,
         /// <summary>拖控制点缩放已有框。</summary>
-        Resize
+        Resize,
+        /// <summary>拖拽多边形顶点。</summary>
+        PolygonVertex
     }
 
     /// <summary>当前交互类型。</summary>
@@ -208,6 +210,9 @@ public partial class MainWindow
 
     /// <summary>正在缩放的角点 / 边中点索引，-1 表示无。</summary>
     private int _resizeHandle = -1;
+
+    /// <summary>正在拖拽的多边形顶点索引，-1 表示无。</summary>
+    private int _polyVertexIndex = -1;
 
     /// <summary>上一次鼠标按下时间，用于手动判定双击（e.ClickCount 在鼠标捕获时不可靠）。</summary>
     private DateTime _lastClickTime = DateTime.MinValue;
@@ -232,6 +237,10 @@ public partial class MainWindow
         /// <summary>选中框背后的白色柔光外框；未选中时为 null。</summary>
         public Rectangle? Glow;
         public readonly List<Rectangle> Handles = new();
+        /// <summary>多边形几何（M4.2b）；矩形时为 null。</summary>
+        public Polygon? Poly;
+        /// <summary>多边形选中时的顶点手柄。</summary>
+        public readonly List<Ellipse> PolyHandles = new();
     }
 
     private readonly Dictionary<AnnotationShape, ShapeVisual> _visuals = new();
@@ -491,12 +500,13 @@ public partial class MainWindow
             // 被面板勾选掉（隐藏）的框不画在画布上
             if (!shape.Visible) continue;
 
-            // 多边形走独立几何渲染（M4.2a），不使用矩形 ShapeVisual / 手柄
+            // 多边形走独立几何渲染（M4.2b），构建 ShapeVisual 以便拖拽时局部刷新
             if (shape.HasValidPolygon)
             {
-                RenderPolygonShape(shape, ReferenceEquals(shape, _selectedShape),
+                var polyVisual = BuildPolygonVisual(shape, ReferenceEquals(shape, _selectedShape),
                     hasSelection && !ReferenceEquals(shape, _selectedShape) ? 0.5 : 1.0,
                     _labelManager.GetColor(shape.Label));
+                _visuals[shape] = polyVisual;
                 continue;
             }
 
@@ -660,6 +670,13 @@ public partial class MainWindow
     /// <summary>按当前缩放比例更新某个框的可视元素位置与尺寸。</summary>
     private void UpdateShapeVisual(AnnotationShape shape, ShapeVisual visual, Color color)
     {
+        // 多边形走独立几何刷新（M4.2b）
+        if (visual.Poly != null)
+        {
+            UpdatePolygonVisual(shape, visual, color);
+            return;
+        }
+
         double x = shape.X * _displayScale;
         double y = shape.Y * _displayScale;
         double w = Math.Max(shape.Width * _displayScale, 1);
@@ -743,8 +760,15 @@ public partial class MainWindow
         for (int i = _shapes.Count - 1; i >= 0; i--)
         {
             var s = _shapes[i];
-            if (px >= s.X && px <= s.Right && py >= s.Y && py <= s.Bottom)
+            if (s.HasValidPolygon)
+            {
+                if (GeometryHelper.PointInPolygon(px, py, s.PolygonPoints))
+                    return s;
+            }
+            else if (px >= s.X && px <= s.Right && py >= s.Y && py <= s.Bottom)
+            {
                 return s;
+            }
         }
 
         return null;
@@ -896,6 +920,21 @@ public partial class MainWindow
         bool forceDraw = Keyboard.Modifiers == ModifierKeys.Control ||
                          Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift);
 
+        // 0) 选中多边形的顶点手柄 → 拖拽顶点（优先于矩形 8 手柄与整体移动）
+        if (!forceDraw && _selectedShape?.HasValidPolygon == true)
+        {
+            int polyVertex = FindPolygonVertexAt(p);
+            if (polyVertex >= 0)
+            {
+                PushUndoSnapshot();
+                _dragMode = DragMode.PolygonVertex;
+                _polyVertexIndex = polyVertex;
+                AnnotationCanvas.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
+        }
+
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
         if (handle >= 0 && _selectedShape != null && !forceDraw && !_selectedShape.HasValidPolygon)
@@ -927,14 +966,7 @@ public partial class MainWindow
                 SyncObjectPanelSelection();
             }
 
-            // M4.2a：多边形暂不支持拖拽移动 / 缩放（顶点编辑在 M4.2b），仅选中高亮
-            if (hit.HasValidPolygon)
-            {
-                UpdateShapeInfo(hit);
-                e.Handled = true;
-                return;
-            }
-
+            // 多边形与矩形统一进入整体移动（多边形在 UpdateMove 内平移全部顶点）
             PushUndoSnapshot();
             _dragMode = DragMode.Move;
             _dragStart = p;
@@ -993,6 +1025,10 @@ public partial class MainWindow
             case DragMode.Resize:
                 UpdateResize(p);
                 return;
+
+            case DragMode.PolygonVertex:
+                UpdatePolygonVertex(p);
+                return;
         }
 
         // 未拖拽：显示十字辅助线，便于对齐（X-AnyLabeling 同款行为）
@@ -1004,6 +1040,15 @@ public partial class MainWindow
     /// <summary>悬停在控制点附近时显示对应的缩放光标。</summary>
     private void UpdateHoverCursor(Point p)
     {
+        // 多边形：顶点显示手型，内部可整体移动，外部十字
+        if (_selectedShape?.HasValidPolygon == true)
+        {
+            ImageCanvas.Cursor = FindPolygonVertexAt(p) >= 0
+                ? Cursors.Hand
+                : FindShapeAt(p) != null ? Cursors.SizeAll : Cursors.Cross;
+            return;
+        }
+
         int handle = FindHandleAt(p);
         ImageCanvas.Cursor = handle switch
         {
@@ -1040,6 +1085,13 @@ public partial class MainWindow
     private void UpdateMove(Point p)
     {
         if (_selectedShape == null) return;
+
+        // 多边形整体平移：移动全部顶点（外接框同步）
+        if (_selectedShape.HasValidPolygon)
+        {
+            UpdatePolygonMove(p);
+            return;
+        }
 
         double dx = (p.X - _dragStart.X) / _displayScale;
         double dy = (p.Y - _dragStart.Y) / _displayScale;
@@ -1119,6 +1171,7 @@ public partial class MainWindow
         DragMode mode = _dragMode;
         _dragMode = DragMode.None;
         _resizeHandle = -1;
+        _polyVertexIndex = -1;
         AnnotationCanvas.ReleaseMouseCapture();
 
         if (mode == DragMode.Draw)
@@ -1135,8 +1188,9 @@ public partial class MainWindow
                 $"已调整：{_selectedShape.Label}    {_selectedShape.Width:F0}×{_selectedShape.Height:F0}" +
                 $"    位于 ({_selectedShape.X:F0}, {_selectedShape.Y:F0})";
 
-            // 位置/尺寸确实变了 → 自动写盘
-            if (Math.Abs(_selectedShape.X - _dragOrigX) > 0.01 ||
+            // 位置/尺寸确实变了 → 自动写盘；多边形顶点拖拽即使外接框未变也强制保存
+            if (mode == DragMode.PolygonVertex ||
+                Math.Abs(_selectedShape.X - _dragOrigX) > 0.01 ||
                 Math.Abs(_selectedShape.Y - _dragOrigY) > 0.01 ||
                 Math.Abs(_selectedShape.Width - _dragOrigW) > 0.01 ||
                 Math.Abs(_selectedShape.Height - _dragOrigH) > 0.01)
@@ -1533,25 +1587,35 @@ public partial class MainWindow
             return;
         }
 
-        // 方向键微调选中框的位置（多边形顶点平移在 M4.2b 支持，此处跳过避免外接框与顶点不一致）
-        if (_annotationMode && _selectedShape != null && !_selectedShape.HasValidPolygon &&
+        // 方向键微调选中框的位置（矩形移动外接框；多边形平移全部顶点）；多边形绘制中不微调
+        if (_annotationMode && _selectedShape != null && !_isDrawingPolygon &&
             e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             e.Handled = true;
             double step = Keyboard.Modifiers == ModifierKeys.Shift ? 10 : 1;
+            double dx = 0, dy = 0;
 
             switch (e.Key)
             {
-                case Key.Left: _selectedShape.X -= step; break;
-                case Key.Right: _selectedShape.X += step; break;
-                case Key.Up: _selectedShape.Y -= step; break;
-                case Key.Down: _selectedShape.Y += step; break;
+                case Key.Left: dx = -step; break;
+                case Key.Right: dx = step; break;
+                case Key.Up: dy = -step; break;
+                case Key.Down: dy = step; break;
             }
 
-            _selectedShape.X = Math.Clamp(_selectedShape.X, 0,
-                Math.Max(0, _imagePixelWidth - _selectedShape.Width));
-            _selectedShape.Y = Math.Clamp(_selectedShape.Y, 0,
-                Math.Max(0, _imagePixelHeight - _selectedShape.Height));
+            if (_selectedShape.HasValidPolygon)
+            {
+                NudgePolygon(_selectedShape, dx, dy);
+            }
+            else
+            {
+                _selectedShape.X += dx;
+                _selectedShape.Y += dy;
+                _selectedShape.X = Math.Clamp(_selectedShape.X, 0,
+                    Math.Max(0, _imagePixelWidth - _selectedShape.Width));
+                _selectedShape.Y = Math.Clamp(_selectedShape.Y, 0,
+                    Math.Max(0, _imagePixelHeight - _selectedShape.Height));
+            }
 
             RefreshShapeVisual(_selectedShape);
             UpdateShapeInfo(_selectedShape);
