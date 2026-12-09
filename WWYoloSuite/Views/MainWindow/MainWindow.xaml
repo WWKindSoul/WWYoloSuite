@@ -2312,7 +2312,7 @@
 
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
 
-                            <WrapPanel Margin="8,4" VerticalAlignment="Center">
+                            <WrapPanel Margin="6,3" VerticalAlignment="Center">
 
                                 <TextBlock Text="自动标注" VerticalAlignment="Center" Margin="0,0,6,0"
 
@@ -2382,15 +2382,15 @@
 
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
 
-                            <WrapPanel Margin="8,4" VerticalAlignment="Center">
+                            <WrapPanel Margin="6,3" VerticalAlignment="Center">
 
                                 <!-- 以下 4 个控件已隐藏，但 x:Name 保留给后台代码引用 -->
                                 <TextBlock Text="标签" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#3A3F47"
                                            Visibility="Collapsed" />
 
-                                <Button x:Name="AnnotateToggleButton" Content="标注(W)" MinWidth="82" Height="26"
+                                <Button x:Name="AnnotateToggleButton" Content="标注(W)" MinWidth="0" Height="24" FontSize="12" Margin="1,0"
 
-                                        Padding="8,0" Click="AnnotateToggle_Click"
+                                        Padding="7,0" Click="AnnotateToggle_Click"
 
                                         ToolTip="在图片上拖拽绘制标注框（W 键切换）" />
 
@@ -2411,37 +2411,37 @@
                                            Margin="14,0,0,0" Foreground="#5A5F68"
                                            Visibility="Collapsed" />
 
-                                <ToggleButton x:Name="SelectToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="SelectToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="SelectToolToggle_Click"
                                               ToolTip="选择/编辑工具（V）：点击选中框，拖动移动，拖控制点缩放，拖顶点/旋转手柄编辑；空白处点击取消选中">
-                                    <Viewbox Width="16" Height="16">
+                                    <Viewbox Width="15" Height="15">
                                         <Path Data="M3.2,2.4 L3.2,13.6 L6.7,10.3 L8.8,14.7 L10.5,13.9 L8.4,9.5 L12.3,9.5 Z"
                                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                                     </Viewbox>
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="RectangleToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="RectangleToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               IsChecked="True"
                                               Click="RectangleToolToggle_Click"
                                               ToolTip="矩形工具（R，默认）：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除">
-                                    <ui:SymbolIcon Symbol="Square16" FontSize="15" />
+                                    <ui:SymbolIcon Symbol="Square16" FontSize="14" />
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="PolygonToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="PolygonToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="PolygonToolToggle_Click"
                                               ToolTip="多边形工具（P）：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点；选中后拖顶点微调，拖包围盒手柄整体缩放">
-                                    <Viewbox Width="16" Height="16">
+                                    <Viewbox Width="15" Height="15">
                                         <Path Data="M8,2.2 L13.9,6.6 L11.7,13.6 L4.3,13.6 L2.1,6.6 Z"
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
                                               StrokeThickness="1.5" StrokeLineJoin="Round" Fill="Transparent" />
                                     </Viewbox>
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="QuadToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="QuadToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="QuadToolToggle_Click"
                                               ToolTip="四边形工具（Q）：单击依次添加 4 个顶点，第 4 点自动闭合；完成后可拖顶点微调，拖包围盒手柄整体缩放">
-                                    <Viewbox Width="16" Height="16">
-                                        <Canvas Width="16" Height="16">
+                                    <Viewbox Width="15" Height="15">
+                                        <Canvas Width="15" Height="15">
                                             <Path Data="M5.97,4.86 L10.03,4.04 M11.93,5.38 L12.47,9.42 M11.03,11.41 L6.77,12.19 M4.91,10.81 L4.49,6.89"
                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
                                                   StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -2457,17 +2457,17 @@
                                     </Viewbox>
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="CircleToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="CircleToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="CircleToolToggle_Click"
                                               ToolTip="圆形工具（C）：空白处按住左键拖拽定圆心与半径，松开完成；完成后可整体拖动，选中后拖右边缘手柄改半径">
-                                    <ui:SymbolIcon Symbol="Circle16" FontSize="15" />
+                                    <ui:SymbolIcon Symbol="Circle16" FontSize="14" />
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="RotationToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="RotationToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="RotationToolToggle_Click"
                                               ToolTip="旋转框工具（O）：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转，拖四角手柄沿旋转轴缩放（保持角度）；标签条显示角度">
-                                    <Viewbox Width="16" Height="16">
-                                        <Grid Width="16" Height="16">
+                                    <Viewbox Width="15" Height="15">
+                                        <Grid Width="15" Height="15">
                                             <Rectangle Width="10.5" Height="10.5" RadiusX="2.4" RadiusY="2.4"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
@@ -2480,64 +2480,64 @@
                                     </Viewbox>
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="MagicWandToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="MagicWandToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="MagicWandToolToggle_Click"
                                               ToolTip="魔棒（M，连续颜色区域）：左键单击选色，滚轮调节容差（Shift 加速，Ctrl+滚轮缩放），按住拖动也可微调（单击死区防误触）；右键/回车确认；Shift 加选、Alt 减选；选区过大时请降低容差或改用智能抠图(G)；Esc 清空">
-                                    <ui:SymbolIcon Symbol="Wand16" FontSize="15" />
+                                    <ui:SymbolIcon Symbol="Wand16" FontSize="14" />
                                 </ToggleButton>
 
-                                <StackPanel x:Name="MagicWandOptionsPanel" Orientation="Horizontal" Height="26" Margin="2,0"
+                                <StackPanel x:Name="MagicWandOptionsPanel" Orientation="Horizontal" Height="24" Margin="2,0"
                                             Visibility="Collapsed" VerticalAlignment="Center">
-                                    <TextBlock Text="容差" VerticalAlignment="Center" Margin="4,0,2,0" FontSize="12" />
-                                    <Slider x:Name="MagicWandThresholdSlider" Width="92" Minimum="0" Maximum="45" Value="15"
+                                    <TextBlock Text="容差" VerticalAlignment="Center" Margin="3,0,2,0" FontSize="11" />
+                                    <Slider x:Name="MagicWandThresholdSlider" Width="78" Minimum="0" Maximum="45" Value="15"
                                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                                             ToolTip="容差：单击选色使用此值；在画布上滚轮可调节（Shift 加速），按住拖动也可临时微调（带死区，轻微抖动不会改变）。选区过大时请降低容差或改用智能抠图(G)"
                                             ValueChanged="MagicWandThresholdSlider_ValueChanged" />
-                                    <TextBlock x:Name="MagicWandThresholdText" Text="15" Width="26" VerticalAlignment="Center"
-                                               FontSize="12" TextAlignment="Center" />
+                                    <TextBlock x:Name="MagicWandThresholdText" Text="15" Width="22" VerticalAlignment="Center"
+                                               FontSize="11" TextAlignment="Center" />
                                 </StackPanel>
 
-                                <ToggleButton x:Name="GrabCutToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
+                                <ToggleButton x:Name="GrabCutToolToggle" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                               Click="GrabCutToolToggle_Click"
                                               ToolTip="智能抠图（G，GrabCut）：在目标上拖矩形框住它，松开自动分割，右键/回车确认生成多边形；Esc 取消">
-                                    <ui:SymbolIcon Symbol="Cut16" FontSize="15" />
+                                    <ui:SymbolIcon Symbol="Cut16" FontSize="14" />
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
                                               ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />
 
-                                <ToggleButton x:Name="ShowScoresToggle" Content="置信度" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="ShowScoresToggle" Content="置信度" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
                                               IsChecked="True" Click="ShowScoresToggle_Click"
                                               ToolTip="在自动标注结果的形状内部显示模型置信度；手动绘制且无分数的框不显示（M6.1）" />
 
-                                <Button x:Name="ReviewApproveButton" Content="标记已通过" MinWidth="96" Height="26" Padding="8,0"
+                                <Button x:Name="ReviewApproveButton" Content="标记已通过" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
                                         Click="ReviewApproveButton_Click"
                                         ToolTip="把当前图片标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消" />
 
-                                <Button Content="删除选中框" MinWidth="82" Height="26" Padding="8,0"
+                                <Button Content="删除选中框" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
 
                                         Click="DeleteSelectedShape_Click" />
 
-                                <Button Content="清空" MinWidth="46" Height="26" Padding="8,0"
+                                <Button Content="清空" MinWidth="0" Height="24" Padding="7,0" FontSize="12" Margin="1,0"
 
                                         Click="ClearAnnotations_Click" />
 
-                                <Button x:Name="AnnotationToolUndoButton" MinWidth="0" Height="26" Padding="6,0"
-                                        Margin="12,0,0,0" Click="AnnotationUndoButton_Click" ToolTip="撤销（Ctrl+Z）">
+                                <Button x:Name="AnnotationToolUndoButton" MinWidth="0" Height="24" Padding="5,0" FontSize="12"
+                                        Margin="8,0,0,0" Click="AnnotationUndoButton_Click" ToolTip="撤销（Ctrl+Z）">
                                     <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowUndo16" FontSize="13" Width="13" Height="13"
+                                        <ui:SymbolIcon Symbol="ArrowUndo16" FontSize="12" Width="12" Height="12"
                                                        VerticalAlignment="Center" />
-                                        <TextBlock Text="撤销" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                        <TextBlock Text="撤销" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12" />
                                     </StackPanel>
                                 </Button>
 
-                                <Button x:Name="AnnotationToolRedoButton" MinWidth="0" Height="26" Padding="6,0"
+                                <Button x:Name="AnnotationToolRedoButton" MinWidth="0" Height="24" Padding="5,0" FontSize="12"
                                         Click="AnnotationRedoButton_Click" ToolTip="重做（Ctrl+Y）">
                                     <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowRedo16" FontSize="13" Width="13" Height="13"
+                                        <ui:SymbolIcon Symbol="ArrowRedo16" FontSize="12" Width="12" Height="12"
                                                        VerticalAlignment="Center" />
-                                        <TextBlock Text="重做" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                        <TextBlock Text="重做" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12" />
                                     </StackPanel>
                                 </Button>
 
