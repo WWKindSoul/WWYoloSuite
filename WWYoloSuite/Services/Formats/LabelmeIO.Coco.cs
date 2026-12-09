@@ -150,15 +150,37 @@ internal static partial class LabelmeIO
 
                 double[] bbox = AnnotationFormatConverter.ToCocoBbox(shape, rec.Width, rec.Height);
                 annId++;
+
+                JsonArray segmentation;
+                double area;
+                if (shape.HasValidPolygon)
+                {
+                    // COCO polygon：外层为部件数组，内层为扁平像素坐标 [x1,y1,x2,y2,...]
+                    var flat = new JsonArray();
+                    foreach (var p in shape.PolygonPoints!)
+                    {
+                        flat.Add(AnnotationFormatConverter.Round(p[0]));
+                        flat.Add(AnnotationFormatConverter.Round(p[1]));
+                    }
+                    segmentation = new JsonArray { flat };
+                    area = GeometryHelper.PolygonArea(shape.PolygonPoints);
+                }
+                else
+                {
+                    // 矩形检测框：segmentation 留空，area 与 bbox 面积一致
+                    segmentation = new JsonArray();
+                    area = bbox[2] * bbox[3];
+                }
+
                 annotationsArr.Add(new JsonObject
                 {
                     ["id"] = annId,
                     ["image_id"] = imgId,
                     ["category_id"] = cid,
                     ["bbox"] = new JsonArray(bbox[0], bbox[1], bbox[2], bbox[3]),
-                    ["area"] = bbox[2] * bbox[3],
+                    ["area"] = area,
                     ["iscrowd"] = 0,
-                    ["segmentation"] = new JsonArray()
+                    ["segmentation"] = segmentation
                 });
                 result.AnnotationCount++;
             }
@@ -319,8 +341,25 @@ internal static partial class LabelmeIO
                     if (labels is { Count: > 0 } && IndexOfLabel(labels, label) < 0)
                         result.Warnings.Add($"类别「{label}」不在目标类别表中，已按原名保留");
 
-                    var (x, y, w, h) = AnnotationFormatConverter.FromCocoBbox(bbox);
-                    shapes.Add(new AnnotationShape { Label = label, X = x, Y = y, Width = w, Height = h });
+                    AnnotationShape imported;
+                    if (TryParseCocoPolygon(ao["segmentation"], out var poly) && poly.Count >= 3)
+                    {
+                        // 有 polygon segmentation：原样还原为多边形（外接框由顶点回填）
+                        imported = new AnnotationShape
+                        {
+                            Label = label,
+                            ShapeType = "polygon",
+                            PolygonPoints = poly
+                        };
+                        imported.EnsureBoundsFromPolygon();
+                    }
+                    else
+                    {
+                        // 仅 bbox（矩形检测框或 RLE 等不支持的 segmentation）：还原为矩形
+                        var (x, y, w, h) = AnnotationFormatConverter.FromCocoBbox(bbox);
+                        imported = new AnnotationShape { Label = label, X = x, Y = y, Width = w, Height = h };
+                    }
+                    shapes.Add(imported);
                 }
             }
 
@@ -335,5 +374,28 @@ internal static partial class LabelmeIO
             ? $"COCO 导入完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{result.CategoryNames.Count} 个类别"
             : "COCO 导入失败：没有可导入的图片";
         return result;
+    }
+
+    /// <summary>
+    /// 解析 COCO segmentation 的 polygon 部件（[[x1,y1,x2,y2,...]]）。
+    /// RLE 字符串、空数组或结构不符时返回 false（调用方回退 bbox 矩形）。
+    /// </summary>
+    private static bool TryParseCocoPolygon(JsonNode? segmentation, out List<List<double>> polygon)
+    {
+        polygon = new List<List<double>>();
+        if (segmentation is not JsonArray parts || parts.Count == 0) return false;
+        if (parts[0] is not JsonArray flat || flat.Count < 6 || flat.Count % 2 != 0) return false;
+
+        var pts = new List<List<double>>();
+        for (int k = 0; k + 1 < flat.Count; k += 2)
+        {
+            if (flat[k] is not JsonValue vx || !vx.TryGetValue<double>(out double px) ||
+                flat[k + 1] is not JsonValue vy || !vy.TryGetValue<double>(out double py))
+                return false;
+            pts.Add(new List<double> { px, py });
+        }
+
+        polygon = pts;
+        return pts.Count >= 3;
     }
 }

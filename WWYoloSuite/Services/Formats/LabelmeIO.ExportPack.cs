@@ -178,7 +178,11 @@ internal static partial class LabelmeIO
         return result;
     }
 
-    /// <summary>导出为 YOLO 检测格式：&lt;outDir&gt;/yolo/images/&lt;rel&gt; + yolo/labels/&lt;rel&gt;.txt（5 列归一化）。</summary>
+    /// <summary>
+    /// 导出为 YOLO 格式：&lt;outDir&gt;/yolo/images/&lt;rel&gt; + yolo/labels/&lt;rel&gt;.txt。
+    /// 数据集全为矩形时写检测格式（5 列归一化 cx cy w h）；
+    /// 只要含多边形，统一写分割格式（seg：class + 成对归一化顶点，矩形转四角点），避免同目录混列。
+    /// </summary>
     public static DatasetExportResult ExportYolo(string datasetRoot, string outDir,
                                                   IReadOnlyList<string> labels,
                                                   IReadOnlyList<string> imageExtensions,
@@ -200,14 +204,11 @@ internal static partial class LabelmeIO
             return result;
         }
 
-        string yoloDir = Path.Combine(outDir, "yolo");
-        string destImagesDir = Path.Combine(yoloDir, ImagesFolderName);
-        Directory.CreateDirectory(destImagesDir);
-
+        // 预读全部标注：既用于判断是否含多边形（决定检测/分割格式），也避免边读边写导致格式不一致
+        var records = new List<(string ImagePath, string RelPath, int Width, int Height, List<AnnotationShape> Shapes)>();
         foreach (string imagePath in images)
         {
             ct.ThrowIfCancellationRequested();
-
             if (!TryReadLabelmeImageSize(imagePath, datasetRoot, out int w, out int h))
             {
                 result.Warnings.Add($"跳过（缺少 LabelMe JSON 或尺寸）：{Path.GetFileName(imagePath)}");
@@ -216,37 +217,107 @@ internal static partial class LabelmeIO
 
             var shapes = LoadLabelme(imagePath, datasetRoot);
             string rel = Path.GetRelativePath(imagesDir, imagePath).Replace('\\', '/');
-            string destImage = Path.Combine(destImagesDir, rel.Replace('/', Path.DirectorySeparatorChar));
-
-            if (!TryCopyImage(imagePath, destImage))
-            {
-                result.Warnings.Add($"图片复制失败，已跳过：{rel}");
-                continue;
-            }
-
-            // SaveYolo 按 yoloDir/images/<rel> 推导 yoloDir/labels/<rel>.txt；返回未登记标签名
-            List<string> skipped = SaveYolo(destImage, w, h, shapes, labels, yoloDir);
-            foreach (string label in skipped)
-                if (!result.SkippedLabels.Contains(label))
-                    result.SkippedLabels.Add(label);
-
-            result.ImageCount++;
-            result.AnnotationCount += shapes.Count(s => IndexOfLabel(labels, s.Label) >= 0);
-            progress?.Report($"已导出 {result.ImageCount}/{images.Count} 张图片");
+            records.Add((imagePath, rel, w, h, shapes));
         }
 
-        if (result.ImageCount == 0)
+        if (records.Count == 0)
         {
             result.Message = "没有可导出的有效图片（均缺少标注 JSON 或尺寸）";
             return result;
         }
 
+        bool hasPolygon = records.Any(r => r.Shapes.Any(s => s.HasValidPolygon));
+
+        string yoloDir = Path.Combine(outDir, "yolo");
+        string destImagesDir = Path.Combine(yoloDir, ImagesFolderName);
+        Directory.CreateDirectory(destImagesDir);
+
+        foreach (var rec in records)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            string destImage = Path.Combine(destImagesDir, rec.RelPath.Replace('/', Path.DirectorySeparatorChar));
+            if (!TryCopyImage(rec.ImagePath, destImage))
+            {
+                result.Warnings.Add($"图片复制失败，已跳过：{rec.RelPath}");
+                continue;
+            }
+
+            // SaveYolo 按 yoloDir/images/<rel> 推导 yoloDir/labels/<rel>.txt；返回未登记标签名
+            List<string> skipped = hasPolygon
+                ? SaveYoloSegExport(destImage, rec.Width, rec.Height, rec.Shapes, labels, yoloDir)
+                : SaveYolo(destImage, rec.Width, rec.Height, rec.Shapes, labels, yoloDir);
+
+            foreach (string label in skipped)
+                if (!result.SkippedLabels.Contains(label))
+                    result.SkippedLabels.Add(label);
+
+            result.ImageCount++;
+            result.AnnotationCount += rec.Shapes.Count(s => IndexOfLabel(labels, s.Label) >= 0);
+            progress?.Report($"已导出 {result.ImageCount}/{records.Count} 张图片");
+        }
+
         result.Success = true;
         result.OutputDir = yoloDir;
-        result.Message = $"YOLO 导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{labels.Count} 个类别";
+        result.Message = hasPolygon
+            ? $"YOLO 分割(seg)导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个标注、{labels.Count} 个类别（含多边形，矩形已转为四角点）"
+            : $"YOLO 检测导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{labels.Count} 个类别";
+        if (hasPolygon)
+            result.Warnings.Add("数据集含多边形标注，已统一按 YOLO 分割格式（seg）导出；矩形标注已转为四角点。");
         if (result.SkippedLabels.Count > 0)
             result.Message += $"；跳过未登记标签：{string.Join("、", result.SkippedLabels)}";
         return result;
+    }
+
+    /// <summary>
+    /// 写出 YOLO 分割（seg）标注：每行 class_id + 成对归一化顶点（x1 y1 x2 y2 ...）。
+    /// 多边形用原始顶点；矩形转四角点，保证整库列数一致。未登记标签跳过并经 skippedLabels 返回。
+    /// </summary>
+    private static List<string> SaveYoloSegExport(string imagePath, int imageWidth, int imageHeight,
+                                                  IReadOnlyList<AnnotationShape> shapes,
+                                                  IReadOnlyList<string> labelOrder,
+                                                  string datasetRoot)
+    {
+        var skipped = new List<string>();
+        if (imageWidth <= 0 || imageHeight <= 0) return skipped;
+
+        string dir = GetYoloDirectory(imagePath, datasetRoot);
+        Directory.CreateDirectory(dir);
+
+        var sb = new StringBuilder();
+        foreach (var s in shapes)
+        {
+            int classId = IndexOfLabel(labelOrder, s.Label);
+            if (classId < 0)
+            {
+                if (!skipped.Contains(s.Label)) skipped.Add(s.Label);
+                continue;
+            }
+
+            List<List<double>> pts = s.HasValidPolygon
+                ? s.PolygonPoints!
+                : new List<List<double>>
+                {
+                    new() { s.X, s.Y },
+                    new() { s.Right, s.Y },
+                    new() { s.Right, s.Bottom },
+                    new() { s.X, s.Bottom }
+                };
+            if (pts.Count < 3) continue;
+
+            sb.Append(classId);
+            foreach (var p in pts)
+            {
+                double nx = Math.Clamp(p[0] / imageWidth, 0.0, 1.0);
+                double ny = Math.Clamp(p[1] / imageHeight, 0.0, 1.0);
+                sb.Append(' ').Append(Fmt(nx)).Append(' ').Append(Fmt(ny));
+            }
+            sb.Append('\n');
+        }
+
+        string name = Path.GetFileNameWithoutExtension(imagePath) + ".txt";
+        File.WriteAllText(Path.Combine(dir, name), sb.ToString(), new UTF8Encoding(false));
+        return skipped;
     }
 
     /// <summary>labels 为空时从全部 LabelMe 标注收集类别（去重排序），供 YOLO/COCO/VOC 建立索引。</summary>

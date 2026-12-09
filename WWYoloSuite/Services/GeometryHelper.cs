@@ -42,4 +42,14 @@ internal static class GeometryHelper
             result.Add(new List<double> { p[0] + dx, p[1] + dy });
         return result;
     }
+
+    /// <summary>鞋带公式计算多边形面积（像素平方）；顶点少于 3 时返回 0。</summary>
+    public static double PolygonArea(IList<List<double>> polygon)
+    {
+        if (polygon is null || polygon.Count < 3) return 0;
+        double sum = 0;
+        for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+            sum += polygon[j][0] * polygon[i][1] - polygon[i][0] * polygon[j][1];
+        return Math.Abs(sum) / 2.0;
+    }
 }

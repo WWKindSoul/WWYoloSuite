@@ -455,6 +455,38 @@ internal static partial class LabelmeIO
                 if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int cid)) continue;
                 if (cid < 0 || cid >= labelOrder.Count) continue;
 
+                // YOLO seg：class + 成对归一化顶点（1 + 2n 列，n>=3），还原为多边形
+                if (parts.Length >= 7 && (parts.Length - 1) % 2 == 0)
+                {
+                    var poly = new List<List<double>>();
+                    bool ok = true;
+                    for (int k = 1; k + 1 < parts.Length; k += 2)
+                    {
+                        if (!double.TryParse(parts[k], NumberStyles.Float, CultureInfo.InvariantCulture, out double nx) ||
+                            !double.TryParse(parts[k + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double ny))
+                        {
+                            ok = false;
+                            break;
+                        }
+                        poly.Add(new List<double> { nx * imageWidth, ny * imageHeight });
+                    }
+
+                    if (ok && poly.Count >= 3)
+                    {
+                        var polyShape = new AnnotationShape
+                        {
+                            Label = labelOrder[cid],
+                            ShapeType = "polygon",
+                            PolygonPoints = poly
+                        };
+                        polyShape.EnsureBoundsFromPolygon();
+                        result.Add(polyShape);
+                    }
+                    continue;
+                }
+
+                // YOLO 检测：class cx cy w h（恰好 5 列）
+                if (parts.Length != 5) continue;
                 if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double cx)) continue;
                 if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double cy)) continue;
                 if (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double w)) continue;

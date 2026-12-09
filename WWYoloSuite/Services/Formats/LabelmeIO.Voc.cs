@@ -100,6 +100,8 @@ internal static partial class LabelmeIO
         Directory.CreateDirectory(annDir);
         Directory.CreateDirectory(imgDir);
 
+        int polygonCount = 0;
+
         var xmlSettings = new XmlWriterSettings
         {
             Indent = true,
@@ -127,6 +129,8 @@ internal static partial class LabelmeIO
                         result.SkippedLabels.Add(shape.Label);
                     continue;
                 }
+
+                if (shape.HasValidPolygon) polygonCount++;
 
                 double[] b = AnnotationFormatConverter.ToVocBndbox(shape, rec.Width, rec.Height);
                 objects.Add(new XElement("object",
@@ -163,9 +167,16 @@ internal static partial class LabelmeIO
             progress?.Report($"已导出 {result.ImageCount}/{records.Count} 张图片");
         }
 
+        if (polygonCount > 0)
+        {
+            result.Warnings.Add($"VOC 仅支持矩形 bndbox：{polygonCount} 个多边形标注已按外接矩形导出（多边形顶点形状未保留）");
+        }
+
         result.Success = true;
         result.OutputDir = vocDir;
         result.Message = $"VOC 导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{categoryNames.Count} 个类别";
+        if (polygonCount > 0)
+            result.Message += $"；{polygonCount} 个多边形已按外接矩形导出（VOC 不支持多边形）";
         if (result.SkippedLabels.Count > 0)
             result.Message += $"；跳过未登记标签：{string.Join("、", result.SkippedLabels)}";
         return result;
