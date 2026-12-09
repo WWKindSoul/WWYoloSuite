@@ -347,7 +347,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>右键 / 回车确认：把累积选区的所有轮廓用当前类别一次性提交为 polygon（不弹框）。</summary>
+    /// <summary>右键 / 回车确认：弹出类别选择窗，选定后把累积选区一次性提交为 polygon；取消则保留预览。</summary>
     private void CommitMagicWandSelection()
     {
         if (_magicWandActive)
@@ -370,16 +370,20 @@ public partial class MainWindow
             return;
         }
 
-        string label = CurrentLabelComboBox.SelectedItem as string ?? "";
-        if (string.IsNullOrWhiteSpace(label))
+        // 与智能抠图一致：确认时弹类别选择窗（默认高亮当前类别，可改选或输入新类别）；取消保留青色预览。
+        string preselect = CurrentLabelComboBox.SelectedItem as string ?? "";
+        var dlg = new ClassSelectWindow(_labelManager, preselect) { Owner = this };
+        bool? result = dlg.ShowDialog();
+
+        if (result != true || dlg.SelectedLabel.Length == 0)
         {
-            StatusTextBlock.Text = "魔棒：请先在右侧标签面板选择一个类别，再确认生成";
+            StatusTextBlock.Text = "已取消标签选择：右键/回车可重新选择，或继续 Shift 加选 / Alt 减选，Esc 清空";
             return;
         }
 
-        int count = CommitContoursAsPolygons(polygons, label);
+        int count = CommitContoursAsPolygons(polygons, dlg.SelectedLabel);
         ClearMagicWandSelection();
-        StatusTextBlock.Text = $"已添加 {count} 个魔棒多边形：{label}";
+        StatusTextBlock.Text = $"已添加 {count} 个魔棒多边形：{dlg.SelectedLabel}";
     }
 
     /// <summary>清空累积选区与预览（提交后 / Esc / 切图时调用）。</summary>
