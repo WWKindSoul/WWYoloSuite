@@ -1330,7 +1330,7 @@ public partial class MainWindow
 
         if (mode == DragMode.MagicWand)
         {
-            FinishMagicWandDrawing();
+            FinishMagicWandDrag();
             return;
         }
 
@@ -1698,8 +1698,8 @@ public partial class MainWindow
             return;
         }
 
-        // 魔棒拖拽中：Esc 取消当前选区
-        if (_dragMode == DragMode.MagicWand && e.Key == Key.Escape)
+        // 魔棒工具：Esc 取消拖拽 / 清空已保留的选区
+        if (_annotationTool == AnnotationTool.MagicWand && e.Key == Key.Escape)
         {
             e.Handled = true;
             CancelMagicWandDrawing(silent: false);
@@ -1746,6 +1746,14 @@ public partial class MainWindow
             e.Handled = true;
             MagicWandToolToggle.IsChecked = true;
             MagicWandToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
+
+        // 魔棒工具：回车确认累积选区（与右键等价）
+        if (_annotationTool == AnnotationTool.MagicWand && e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            CommitMagicWandSelection();
             return;
         }
 
@@ -1906,6 +1914,14 @@ public partial class MainWindow
     private void ImageScrollViewer_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (PreviewImage?.Source == null || ImageScrollViewer == null) return;
+
+        // 魔棒工具下右键用于确认提交选区，不启动画布平移
+        if (_annotationTool == AnnotationTool.MagicWand)
+        {
+            CommitMagicWandSelection();
+            e.Handled = true;
+            return;
+        }
 
         _isPanning = true;
         _panStartOffset = new Point(ImageScrollViewer.HorizontalOffset, ImageScrollViewer.VerticalOffset);

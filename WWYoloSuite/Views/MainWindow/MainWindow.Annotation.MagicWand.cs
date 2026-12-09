@@ -11,16 +11,18 @@ using System.Windows.Shapes;
 namespace WWYoloSuite;
 
 /// <summary>
-/// M6.5 魔棒（连续颜色区域选择）：在目标颜色上按下左键播种，拖动调整容差（默认 15，灵敏度 3.0），
-/// 松开把选区简化为多边形并走标准多边形提交链路（弹类别框 → polygon shape → 自动保存）；Esc 取消。
-/// 像素与算法在 <see cref="MagicWandSelector"/>（纯 C# 零依赖），本文件只负责画布交互与预览。
+/// M6.5 魔棒（连续颜色区域选择）交互：
+/// 左键按下播种并拖动调容差（画布位移 / 灵敏度 3.0，对齐 X-AnyLabeling），松开保留预览；
+/// 右键或回车确认，用当前类别直接生成多边形（不弹类别框）；Esc 清空。
+/// Shift+左键追加选区（加选），Alt+左键从选区扣除（减选）；「全局相似」开关切换为不连通色彩范围。
+/// 像素与算法在 <see cref="MagicWandSelector"/>（纯 C# 零依赖，LAB 距离 / 洪水填充 / mask 并差 / 多轮廓）。
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>魔棒选区预览（OverlayCanvas 上的青色半透明多边形）。</summary>
-    private Polygon? _magicWandPreview;
+    /// <summary>魔棒预览多边形集合（累积选区可能含多个连通块）。</summary>
+    private readonly List<Polygon> _magicWandPreviewPolys = new();
 
-    /// <summary>是否正在魔棒拖拽（按下到松开之间）。</summary>
+    /// <summary>是否正在左键拖拽调容差（按下到松开之间）。</summary>
     private bool _magicWandActive;
 
     /// <summary>种子点（图像像素坐标）。</summary>
@@ -29,20 +31,34 @@ public partial class MainWindow
     /// <summary>按下时的画布坐标，用于按拖动距离调整容差。</summary>
     private Point _magicWandStartCanvas;
 
-    /// <summary>种子颜色到全图的加权距离缓存；拖动调容差时只重算洪水填充，不重复算距离。</summary>
+    /// <summary>种子颜色到全图的距离缓存；拖动调容差时只重算洪水填充，不重复算距离。</summary>
     private double[]? _magicWandDistance;
 
-    /// <summary>当前容差（0–255）。</summary>
+    /// <summary>当前容差（0–255），与工具栏滑块双向同步。</summary>
     private int _magicWandThreshold = 15;
 
-    /// <summary>最近一次预览的简化多边形（图像像素坐标），松开时提交。</summary>
-    private List<List<double>>? _magicWandCurrentPixel;
+    /// <summary>本次拖拽的合并结果 mask（松开时写回累积 mask）。</summary>
+    private byte[]? _magicWandDragDisplayMask;
+
+    /// <summary>跨多次播种累积的选区 mask（加选/减选/替换）。</summary>
+    private byte[]? _magicWandAccumMask;
+
+    /// <summary>每次按下时累积 mask 的快照，拖拽中据此与本次 mask 合并，避免逐帧重复叠加。</summary>
+    private byte[]? _magicWandAccumSnapshot;
+
+    /// <summary>本次播种的合并模式：替换 / 加选 / 减选。</summary>
+    private MagicWandCombineMode _magicWandCombine = MagicWandCombineMode.Replace;
+
+    /// <summary>全局相似模式（不要求连通）。</summary>
+    private bool _magicWandGlobal;
 
     /// <summary>当前图片的像素缓存（Bgra32），同图重复播种不重复解码。</summary>
     private byte[]? _magicWandCachePixels;
     private string? _magicWandCachePath;
     private int _magicWandCacheW;
     private int _magicWandCacheH;
+
+    private enum MagicWandCombineMode { Replace, Add, Subtract }
 
     /// <summary>工具栏「魔棒(M)」切换按钮。</summary>
     private void MagicWandToolToggle_Click(object sender, RoutedEventArgs e)
@@ -71,9 +87,9 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
-            EnsureMagicWandPreview();
+            MagicWandOptionsPanel.Visibility = Visibility.Visible;
             ImageCanvas.Cursor = Cursors.Cross;
-            StatusTextBlock.Text = "魔棒工具：在目标颜色区域按下左键，拖动调整容差，松开生成多边形；Esc 取消（M 键切换）";
+            StatusTextBlock.Text = "魔棒：左键按下拖动调容差，松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
         }
         else
         {
@@ -81,19 +97,21 @@ public partial class MainWindow
         }
     }
 
-    private void EnsureMagicWandPreview()
+    /// <summary>容差滑块：更新基础容差与数值（拖拽中由鼠标移动反向同步滑块）。</summary>
+    private void MagicWandThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_magicWandPreview != null) return;
+        if (MagicWandThresholdText == null) return;
+        _magicWandThreshold = (int)Math.Round(e.NewValue);
+        MagicWandThresholdText.Text = _magicWandThreshold.ToString();
+    }
 
-        _magicWandPreview = new Polygon
-        {
-            Stroke = new SolidColorBrush(Color.FromRgb(0, 200, 255)),
-            StrokeThickness = 2,
-            Fill = new SolidColorBrush(Color.FromArgb(70, 0, 200, 255)),
-            IsHitTestVisible = false,
-            Visibility = Visibility.Collapsed
-        };
-        OverlayCanvas.Children.Add(_magicWandPreview);
+    /// <summary>「全局相似」开关：切换不连通色彩范围模式。</summary>
+    private void MagicWandGlobalToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _magicWandGlobal = MagicWandGlobalToggle.IsChecked == true;
+        StatusTextBlock.Text = _magicWandGlobal
+            ? "魔棒：全局相似模式（选中全图颜色相近像素，不要求连通）"
+            : "魔棒：连通区域模式（仅选中与种子相连的相似区域）";
     }
 
     /// <summary>读取当前显示图片的 Bgra32 像素（同图缓存）；失败返回 false。</summary>
@@ -152,7 +170,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>魔棒工具下鼠标按下：播种并开始拖拽调容差。</summary>
+    /// <summary>魔棒工具下鼠标按下：播种、确定加/减/替换模式、开始拖拽调容差。</summary>
     private void StartMagicWandDrawing(Point canvasP)
     {
         if (!TryGetMagicWandPixels(out byte[] pixels, out int w, out int h))
@@ -169,42 +187,49 @@ public partial class MainWindow
         _selectedShape = null;
         RenderAnnotations();
 
+        // 修饰键决定合并模式：Shift 加选、Alt 减选、否则替换
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        bool alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+        _magicWandCombine = shift ? MagicWandCombineMode.Add
+            : alt ? MagicWandCombineMode.Subtract
+            : MagicWandCombineMode.Replace;
+
+        if (_magicWandCombine == MagicWandCombineMode.Replace)
+            _magicWandAccumMask = null;
+
+        _magicWandAccumSnapshot = (byte[]?)_magicWandAccumMask?.Clone();
         _magicWandSeedPixel = new Point(sx, sy);
         _magicWandStartCanvas = canvasP;
-        _magicWandThreshold = 15;
-        _magicWandDistance = MagicWandSelector.ComputeDistance(pixels, w, h, 4, true, sx, sy, 0.5);
-        _magicWandCurrentPixel = null;
+        _magicWandThreshold = (int)Math.Clamp(MagicWandThresholdSlider.Value, 0, 255);
+        _magicWandDistance = MagicWandSelector.ComputeLabDistance(pixels, w, h, 4, true, sx, sy, 0.5);
+        _magicWandDragDisplayMask = null;
         _magicWandActive = true;
 
-        EnsureMagicWandPreview();
         _dragMode = DragMode.MagicWand;
         AnnotationCanvas.CaptureMouse();
 
-        UpdateMagicWandPreview(_magicWandThreshold);
-        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，拖动调整容差，松开生成多边形，Esc 取消";
+        UpdateMagicWandDragPreview();
+        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，拖动调整，松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
-    /// <summary>拖拽中按位移调整容差（图像像素位移 × 灵敏度 3.0），仅在阈值变化时重算。</summary>
+    /// <summary>拖拽中按画布位移调整容差（参考：默认值 + 视图像素位移 / 灵敏度 3.0，缩放一致）。</summary>
     private void UpdateMagicWandDrag(Point canvasP)
     {
         if (!_magicWandActive || _magicWandDistance == null || _magicWandSeedPixel == null)
             return;
 
-        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
-        double imageDrag = (canvasP - _magicWandStartCanvas).Length / scale;
-        int threshold = Math.Clamp((int)Math.Round(15 + imageDrag * 3.0), 0, 255);
+        double dragDistance = (canvasP - _magicWandStartCanvas).Length;
+        int threshold = Math.Clamp((int)Math.Round(_magicWandThreshold + dragDistance / 3.0), 0, 255);
 
-        if (threshold != _magicWandThreshold)
-        {
-            _magicWandThreshold = threshold;
-            UpdateMagicWandPreview(threshold);
-        }
+        if (threshold != (int)MagicWandThresholdSlider.Value)
+            MagicWandThresholdSlider.Value = threshold; // ValueChanged 同步 _magicWandThreshold 与文本
 
-        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，松开生成多边形，Esc 取消";
+        UpdateMagicWandDragPreview();
+        StatusTextBlock.Text = $"魔棒：容差 {threshold}，松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
-    /// <summary>按当前容差做洪水填充 + 外轮廓 + DP 简化，刷新 Overlay 预览。</summary>
-    private void UpdateMagicWandPreview(int threshold)
+    /// <summary>按当前容差计算本次 mask，并与按下时快照按加/减/替换合并，刷新预览。</summary>
+    private void UpdateMagicWandDragPreview()
     {
         if (_magicWandDistance == null || _magicWandSeedPixel == null || _magicWandCacheW <= 0)
             return;
@@ -212,73 +237,180 @@ public partial class MainWindow
         int sx = (int)_magicWandSeedPixel.Value.X;
         int sy = (int)_magicWandSeedPixel.Value.Y;
 
-        byte[] mask = MagicWandSelector.FloodFill(
-            _magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, threshold);
-        List<(int X, int Y)> contour = MagicWandSelector.ExtractExternalContour(
-            mask, _magicWandCacheW, _magicWandCacheH);
+        byte[] current = _magicWandGlobal
+            ? MagicWandSelector.SelectGlobalMask(_magicWandDistance, _magicWandThreshold)
+            : MagicWandSelector.FloodFill(_magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, _magicWandThreshold);
 
-        if (contour.Count < 3)
+        byte[] display;
+        switch (_magicWandCombine)
         {
-            _magicWandCurrentPixel = null;
-            if (_magicWandPreview != null)
-                _magicWandPreview.Visibility = Visibility.Collapsed;
-            return;
+            case MagicWandCombineMode.Add:
+                display = MagicWandSelector.UnionMasks(
+                    _magicWandAccumSnapshot ?? new byte[_magicWandCacheW * _magicWandCacheH], current);
+                break;
+            case MagicWandCombineMode.Subtract:
+                display = MagicWandSelector.SubtractMask(
+                    _magicWandAccumSnapshot ?? new byte[_magicWandCacheW * _magicWandCacheH], current);
+                break;
+            default:
+                display = current;
+                break;
         }
 
-        List<(double X, double Y)> simplified = MagicWandSelector.SimplifyDouglasPeucker(contour, 0.5);
-        if (simplified.Count < 3)
-            simplified = contour.Select(p => ((double)p.X, (double)p.Y)).ToList();
-
-        var pixel = simplified
-            .Select(p => new List<double> { Math.Round(p.X, 3), Math.Round(p.Y, 3) })
-            .ToList();
-        _magicWandCurrentPixel = pixel;
-
-        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
-        var points = new PointCollection();
-        foreach (var pt in pixel)
-            points.Add(new Point(pt[0] * scale, pt[1] * scale));
-
-        EnsureMagicWandPreview();
-        _magicWandPreview!.Points = points;
-        _magicWandPreview.Visibility = Visibility.Visible;
+        _magicWandDragDisplayMask = display;
+        RenderMagicWandPreview(display);
     }
 
-    /// <summary>松开鼠标：选区有效则提交为多边形，否则提示并清理。</summary>
-    private void FinishMagicWandDrawing()
+    /// <summary>左键松开：结束拖拽，把最终合并 mask 写回累积，保留预览等待确认（不提交）。</summary>
+    private void FinishMagicWandDrag()
     {
-        List<List<double>>? pixel = _magicWandCurrentPixel;
+        if (_magicWandDragDisplayMask != null)
+            _magicWandAccumMask = _magicWandDragDisplayMask;
 
         _magicWandActive = false;
         _magicWandDistance = null;
         _magicWandSeedPixel = null;
-        _magicWandCurrentPixel = null;
-        if (_magicWandPreview != null)
-            _magicWandPreview.Visibility = Visibility.Collapsed;
+        _magicWandAccumSnapshot = null;
+        _magicWandDragDisplayMask = null;
 
-        if (pixel == null || pixel.Count < 3)
+        if (_magicWandAccumMask != null)
+            RenderMagicWandPreview(_magicWandAccumMask);
+
+        StatusTextBlock.Text = "魔棒：选区已保留，右键或回车确认生成多边形；可继续 Shift 加选 / Alt 减选，Esc 清空";
+    }
+
+    /// <summary>把 mask 的所有外轮廓渲染为青色半透明预览多边形。</summary>
+    private void RenderMagicWandPreview(byte[] mask)
+    {
+        foreach (var poly in _magicWandPreviewPolys)
+            OverlayCanvas.Children.Remove(poly);
+        _magicWandPreviewPolys.Clear();
+
+        if (mask == null || _magicWandCacheW <= 0)
+            return;
+
+        var contours = MagicWandSelector.ExtractAllExternalContours(mask, _magicWandCacheW, _magicWandCacheH);
+        var polygons = MagicWandSelector.SimplifyContours(contours, 0.5);
+        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
+
+        foreach (var pixel in polygons)
         {
-            StatusTextBlock.Text = "魔棒：未选中足够的连续区域，请在目标颜色上按下并拖动增大容差";
-            RenderAnnotations();
+            var points = new PointCollection();
+            foreach (var pt in pixel)
+                points.Add(new Point(pt[0] * scale, pt[1] * scale));
+
+            var poly = new Polygon
+            {
+                Points = points,
+                Stroke = new SolidColorBrush(Color.FromRgb(0, 200, 255)),
+                StrokeThickness = 2,
+                Fill = new SolidColorBrush(Color.FromArgb(110, 0, 200, 255)),
+                IsHitTestVisible = false
+            };
+            OverlayCanvas.Children.Add(poly);
+            _magicWandPreviewPolys.Add(poly);
+        }
+    }
+
+    /// <summary>右键 / 回车确认：把累积选区的所有轮廓用当前类别一次性提交为 polygon（不弹框）。</summary>
+    private void CommitMagicWandSelection()
+    {
+        if (_magicWandActive)
+            FinishMagicWandDrag();
+
+        if (_magicWandAccumMask == null)
+        {
+            StatusTextBlock.Text = "魔棒：请先在目标颜色上按下左键拖动选择区域";
             return;
         }
 
-        CommitMagicWandPolygon(pixel);
+        var contours = MagicWandSelector.ExtractAllExternalContours(
+            _magicWandAccumMask, _magicWandCacheW, _magicWandCacheH);
+        var polygons = MagicWandSelector.SimplifyContours(contours, 0.5);
+
+        if (polygons.Count == 0)
+        {
+            StatusTextBlock.Text = "魔棒：选区为空或过小，请调整容差后重试";
+            ClearMagicWandSelection();
+            return;
+        }
+
+        string label = CurrentLabelComboBox.SelectedItem as string ?? "";
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            StatusTextBlock.Text = "魔棒：请先在右侧标签面板选择一个类别，再确认生成";
+            return;
+        }
+
+        PushUndoSnapshot();
+
+        AnnotationShape? last = null;
+        foreach (var pixel in polygons)
+        {
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+            foreach (var pt in pixel)
+            {
+                minX = Math.Min(minX, pt[0]);
+                minY = Math.Min(minY, pt[1]);
+                maxX = Math.Max(maxX, pt[0]);
+                maxY = Math.Max(maxY, pt[1]);
+            }
+
+            var shape = new AnnotationShape
+            {
+                Label = label,
+                ShapeType = "polygon",
+                PolygonPoints = pixel,
+                X = minX,
+                Y = minY,
+                Width = Math.Max(1, maxX - minX),
+                Height = Math.Max(1, maxY - minY)
+            };
+            _shapes.Add(shape);
+            last = shape;
+        }
+
+        if (last != null)
+            _selectedShape = last;
+
+        RefreshLabelCombo();
+        if (_labelManager.Contains(label))
+            CurrentLabelComboBox.SelectedItem = label;
+
+        RefreshLabelPanel();
+        RefreshObjectPanel();
+        RenderAnnotations();
+        if (last != null) UpdateShapeInfo(last);
+        UpdateShapeCount();
+        UpdateCurrentLabelCaption();
+        ScheduleAutoSave();
+
+        int count = polygons.Count;
+        ClearMagicWandSelection();
+        StatusTextBlock.Text = $"已添加 {count} 个魔棒多边形：{label}";
     }
 
-    /// <summary>取消魔棒拖拽 / 隐藏预览（切工具、切图、退出标注、Esc 时调用）。</summary>
+    /// <summary>清空累积选区与预览（提交后 / Esc / 切图时调用）。</summary>
+    private void ClearMagicWandSelection()
+    {
+        _magicWandAccumMask = null;
+        _magicWandAccumSnapshot = null;
+        _magicWandDragDisplayMask = null;
+        _magicWandDistance = null;
+        _magicWandSeedPixel = null;
+        _magicWandActive = false;
+
+        foreach (var poly in _magicWandPreviewPolys)
+            OverlayCanvas.Children.Remove(poly);
+        _magicWandPreviewPolys.Clear();
+    }
+
+    /// <summary>取消魔棒拖拽 / 清空预览（切工具、切图、退出标注、Esc 时调用）。</summary>
     private void CancelMagicWandDrawing(bool silent)
     {
-        bool wasActive = _magicWandActive ||
-                         (_magicWandPreview != null && _magicWandPreview.Visibility == Visibility.Visible);
+        bool wasActive = _magicWandActive || _magicWandAccumMask != null || _magicWandPreviewPolys.Count > 0;
 
-        _magicWandActive = false;
-        _magicWandDistance = null;
-        _magicWandSeedPixel = null;
-        _magicWandCurrentPixel = null;
-
-        if (_magicWandPreview != null)
-            _magicWandPreview.Visibility = Visibility.Collapsed;
+        ClearMagicWandSelection();
 
         if (_dragMode == DragMode.MagicWand)
         {
@@ -296,62 +428,5 @@ public partial class MainWindow
 
         if (!silent && wasActive)
             StatusTextBlock.Text = "已取消魔棒选择";
-    }
-
-    /// <summary>把魔棒选区（图像像素多边形）走标准提交链路：弹类别框 → polygon shape → 自动保存。</summary>
-    private void CommitMagicWandPolygon(List<List<double>> pixel)
-    {
-        double minX = double.MaxValue, minY = double.MaxValue;
-        double maxX = double.MinValue, maxY = double.MinValue;
-        foreach (var pt in pixel)
-        {
-            minX = Math.Min(minX, pt[0]);
-            minY = Math.Min(minY, pt[1]);
-            maxX = Math.Max(maxX, pt[0]);
-            maxY = Math.Max(maxY, pt[1]);
-        }
-
-        HideOverlay();
-
-        string preselect = CurrentLabelComboBox.SelectedItem as string ?? "";
-        var dlg = new ClassSelectWindow(_labelManager, preselect) { Owner = this };
-        bool? result = dlg.ShowDialog();
-
-        if (result != true || dlg.SelectedLabel.Length == 0)
-        {
-            StatusTextBlock.Text = "已取消魔棒选区";
-            RenderAnnotations();
-            return;
-        }
-
-        PushUndoSnapshot();
-
-        var shape = new AnnotationShape
-        {
-            Label = dlg.SelectedLabel,
-            ShapeType = "polygon",
-            PolygonPoints = pixel,
-            X = minX,
-            Y = minY,
-            Width = Math.Max(1, maxX - minX),
-            Height = Math.Max(1, maxY - minY)
-        };
-
-        _shapes.Add(shape);
-        _selectedShape = shape;
-
-        RefreshLabelCombo();
-        if (_labelManager.Contains(dlg.SelectedLabel))
-            CurrentLabelComboBox.SelectedItem = dlg.SelectedLabel;
-
-        RefreshLabelPanel();
-        RefreshObjectPanel();
-        RenderAnnotations();
-        UpdateShapeInfo(shape);
-        UpdateShapeCount();
-        UpdateCurrentLabelCaption();
-        ScheduleAutoSave();
-
-        StatusTextBlock.Text = $"已添加魔棒多边形：{shape.Label}（{pixel.Count} 个顶点）";
     }
 }

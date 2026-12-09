@@ -2434,7 +2434,20 @@
 
                                 <ToggleButton x:Name="MagicWandToolToggle" Content="魔棒(M)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="MagicWandToolToggle_Click"
-                                              ToolTip="魔棒（连续颜色区域）：在目标颜色上按下左键，拖动调整容差，松开生成多边形；Esc 取消（M 键切换）" />
+                                              ToolTip="魔棒（连续颜色区域）：左键按下拖动调容差，松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）" />
+
+                                <StackPanel x:Name="MagicWandOptionsPanel" Orientation="Horizontal" Height="26" Margin="2,0"
+                                            Visibility="Collapsed" VerticalAlignment="Center">
+                                    <TextBlock Text="容差" VerticalAlignment="Center" Margin="4,0,2,0" FontSize="12" />
+                                    <Slider x:Name="MagicWandThresholdSlider" Width="92" Minimum="0" Maximum="255" Value="15"
+                                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                            ValueChanged="MagicWandThresholdSlider_ValueChanged" />
+                                    <TextBlock x:Name="MagicWandThresholdText" Text="15" Width="26" VerticalAlignment="Center"
+                                               FontSize="12" TextAlignment="Center" />
+                                    <ToggleButton x:Name="MagicWandGlobalToggle" Content="全局相似" MinWidth="64" Height="26" Padding="6,0"
+                                                  Margin="6,0,0,0" Click="MagicWandGlobalToggle_Click"
+                                                  ToolTip="开启后选中全图颜色相近像素（不要求连通）；关闭则只选与种子相连的区域" />
+                                </StackPanel>
 
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
