@@ -12,7 +12,7 @@ namespace WWYoloSuite;
 
 /// <summary>
 /// M6.5d 智能抠图（GrabCut）交互：拖矩形框住目标 → 后台 GrabCut 分割 → Overlay 预览轮廓 →
-/// 右键/回车用当前类别直建 polygon；Esc/切工具清理。与颜色魔棒互补，适合平涂 + 清晰描边的卡通物体。
+/// 分割完成（或右键/回车）弹出类别选择窗后提交 polygon；Esc/切工具清理。与颜色魔棒互补，适合平涂 + 清晰描边的卡通物体。
 /// 像素读取复用魔棒的 Bgra32 缓存 <see cref="MainWindow.TryGetMagicWandPixels"/>。
 /// </summary>
 public partial class MainWindow
@@ -57,7 +57,7 @@ public partial class MainWindow
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
 
             ImageCanvas.Cursor = Cursors.Cross;
-            StatusTextBlock.Text = "智能抠图：在目标上拖一个矩形框住它，松开后自动分割；右键/回车确认，Esc 取消（G 键切换）";
+            StatusTextBlock.Text = "智能抠图：在目标上拖一个矩形框住它，松开后自动分割并弹出标签选择；Esc 取消（G 键切换）";
         }
         else
         {
@@ -193,7 +193,10 @@ public partial class MainWindow
 
             _grabCutContours = result.Contours;
             RenderGrabCutPreview(result.Contours);
-            StatusTextBlock.Text = $"智能抠图：分割出 {result.Contours.Count} 个区域（{result.ForegroundPixels} 像素），右键/回车确认，或重新拖框；Esc 取消";
+            StatusTextBlock.Text = $"智能抠图：分割出 {result.Contours.Count} 个区域（{result.ForegroundPixels} 像素），正在选择标签…";
+
+            // 分割完成立即弹出标签选择（与多边形/圆形绘制完成一致）；取消则保留预览，可右键/回车重选。
+            PromptGrabCutLabelAndCommit();
         }
         catch (OperationCanceledException)
         {
@@ -248,7 +251,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>右键 / 回车确认：用当前类别把分割轮廓一次性提交为 polygon。</summary>
+    /// <summary>右键 / 回车确认：弹出类别选择窗，选定后把分割轮廓一次性提交为 polygon。</summary>
     private void CommitGrabCutSelection()
     {
         if (_grabCutBusy)
@@ -256,22 +259,35 @@ public partial class MainWindow
             StatusTextBlock.Text = "智能抠图正在分割，请稍候…";
             return;
         }
-        if (_grabCutContours == null || _grabCutContours.Count == 0)
+
+        PromptGrabCutLabelAndCommit();
+    }
+
+    /// <summary>弹出类别选择窗并提交；用户取消时保留青色预览，便于再次确认或重新拖框。</summary>
+    private void PromptGrabCutLabelAndCommit()
+    {
+        List<List<List<double>>>? contours = _grabCutContours;
+        if (contours == null || contours.Count == 0)
         {
             StatusTextBlock.Text = "智能抠图：请先在目标上拖一个矩形框";
             return;
         }
 
-        string label = CurrentLabelComboBox.SelectedItem as string ?? "";
-        if (string.IsNullOrWhiteSpace(label))
+        // 与多边形 / 圆形绘制完成一致：弹模态类别窗，默认高亮当前类别，可改选或输入新类别。
+        string preselect = CurrentLabelComboBox.SelectedItem as string ?? "";
+        var dlg = new ClassSelectWindow(_labelManager, preselect) { Owner = this };
+        bool? result = dlg.ShowDialog();
+
+        if (result != true || dlg.SelectedLabel.Length == 0)
         {
-            StatusTextBlock.Text = "智能抠图：请先在右侧标签面板选择一个类别，再确认生成";
+            // 取消提交：保留预览与轮廓，右键 / 回车可重新弹窗，或重新拖框覆盖、Esc 放弃。
+            StatusTextBlock.Text = "已取消标签选择：右键/回车可重新选择标签，或重新拖框；Esc 放弃";
             return;
         }
 
-        int count = CommitContoursAsPolygons(_grabCutContours, label);
+        int count = CommitContoursAsPolygons(contours, dlg.SelectedLabel);
         ClearGrabCutSelection();
-        StatusTextBlock.Text = $"已添加 {count} 个智能抠图多边形：{label}";
+        StatusTextBlock.Text = $"已添加 {count} 个智能抠图多边形：{dlg.SelectedLabel}";
     }
 
     /// <summary>清空分割结果、预览与后台任务（提交后 / Esc / 切图时调用）。</summary>
