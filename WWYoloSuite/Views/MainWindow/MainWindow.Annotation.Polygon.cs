@@ -36,6 +36,9 @@ public partial class MainWindow
     /// <summary>第一个顶点（画布坐标），用于「点击首点闭合」判定。</summary>
     private Point? _polyFirstCanvasPoint;
 
+    /// <summary>整体平移开始时多边形顶点的像素快照；拖拽中据此重算绝对位置，避免逐帧累加飞出。</summary>
+    private List<List<double>>? _dragOrigPolygonPoints;
+
     /// <summary>工具栏「多边形(P)」切换按钮。</summary>
     private void PolygonToolToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -435,7 +438,8 @@ public partial class MainWindow
     private void UpdatePolygonMove(Point p)
     {
         var s = _selectedShape;
-        if (s?.PolygonPoints == null) return;
+        var origPoints = _dragOrigPolygonPoints;
+        if (s?.PolygonPoints == null || origPoints == null) return;
 
         double dx = (p.X - _dragStart.X) / _displayScale;
         double dy = (p.Y - _dragStart.Y) / _displayScale;
@@ -445,11 +449,9 @@ public partial class MainWindow
 
         double shiftX = nx - _dragOrigX;
         double shiftY = ny - _dragOrigY;
-        foreach (var pt in s.PolygonPoints)
-        {
-            pt[0] += shiftX;
-            pt[1] += shiftY;
-        }
+
+        // 始终从拖拽开始时的顶点快照平移到绝对位置；不能在当前顶点上累加，否则逐帧叠加导致飞出
+        s.PolygonPoints = GeometryHelper.TranslatePoints(origPoints, shiftX, shiftY);
         s.X = nx;
         s.Y = ny;
 

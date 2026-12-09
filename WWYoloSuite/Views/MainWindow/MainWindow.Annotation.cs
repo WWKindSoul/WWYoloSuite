@@ -974,6 +974,9 @@ public partial class MainWindow
             _dragOrigY = hit.Y;
             _dragOrigW = hit.Width;
             _dragOrigH = hit.Height;
+            _dragOrigPolygonPoints = hit.HasValidPolygon
+                ? hit.PolygonPoints!.Select(pt => pt.ToList()).ToList()
+                : null;
             AnnotationCanvas.CaptureMouse();
             UpdateShapeInfo(hit);
             e.Handled = true;
@@ -1172,6 +1175,7 @@ public partial class MainWindow
         _dragMode = DragMode.None;
         _resizeHandle = -1;
         _polyVertexIndex = -1;
+        _dragOrigPolygonPoints = null;
         AnnotationCanvas.ReleaseMouseCapture();
 
         if (mode == DragMode.Draw)

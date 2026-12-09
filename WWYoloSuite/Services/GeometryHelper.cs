@@ -33,4 +33,13 @@ internal static class GeometryHelper
 
         return inside;
     }
+
+    /// <summary>返回多边形顶点整体平移 (dx, dy) 后的新列表（不修改原列表）。</summary>
+    public static List<List<double>> TranslatePoints(IList<List<double>> original, double dx, double dy)
+    {
+        var result = new List<List<double>>(original.Count);
+        foreach (var p in original)
+            result.Add(new List<double> { p[0] + dx, p[1] + dy });
+        return result;
+    }
 }
