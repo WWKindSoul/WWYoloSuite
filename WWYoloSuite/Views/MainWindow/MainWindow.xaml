@@ -2411,39 +2411,48 @@
                                            Margin="14,0,0,0" Foreground="#5A5F68"
                                            Visibility="Collapsed" />
 
-                                <ToggleButton x:Name="SelectToolToggle" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="SelectToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="SelectToolToggle_Click"
-                                              ToolTip="选择/编辑工具（箭头）：点击选中框，拖动移动，拖控制点缩放，拖顶点/旋转手柄编辑；空白处点击取消选中（V 键切换）">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:SymbolIcon Symbol="Cursor16" FontSize="14" Width="14" Height="14" Margin="0,0,4,0" />
-                                        <TextBlock Text="选择(V)" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                              ToolTip="选择/编辑工具（V）：点击选中框，拖动移动，拖控制点缩放，拖顶点/旋转手柄编辑；空白处点击取消选中">
+                                    <ui:SymbolIcon Symbol="Cursor16" FontSize="15" />
                                 </ToggleButton>
 
-                                <ToggleButton x:Name="RectangleToolToggle" Content="矩形(R)" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="RectangleToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               IsChecked="True"
                                               Click="RectangleToolToggle_Click"
-                                              ToolTip="矩形工具（默认）：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除（R 键切换）" />
+                                              ToolTip="矩形工具（R，默认）：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除">
+                                    <ui:SymbolIcon Symbol="Square16" FontSize="15" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="PolygonToolToggle" Content="多边形(P)" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="PolygonToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="PolygonToolToggle_Click"
-                                              ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；选中后拖顶点微调，拖包围盒手柄整体缩放" />
+                                              ToolTip="多边形工具（P）：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点；选中后拖顶点微调，拖包围盒手柄整体缩放">
+                                    <ui:SymbolIcon Symbol="Hexagon16" FontSize="15" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="QuadToolToggle" Content="四边形(Q)" MinWidth="84" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="QuadToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="QuadToolToggle_Click"
-                                              ToolTip="四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合（Q 键切换）；完成后可拖顶点微调，拖包围盒手柄整体缩放" />
+                                              ToolTip="四边形工具（Q）：单击依次添加 4 个顶点，第 4 点自动闭合；完成后可拖顶点微调，拖包围盒手柄整体缩放">
+                                    <ui:SymbolIcon Symbol="Diamond16" FontSize="15" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="CircleToolToggle" Content="圆形(C)" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="CircleToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="CircleToolToggle_Click"
-                                              ToolTip="圆形工具：空白处按住左键拖拽定圆心与半径，松开完成（C 键切换）；完成后可整体拖动，选中后拖右边缘手柄改半径" />
+                                              ToolTip="圆形工具（C）：空白处按住左键拖拽定圆心与半径，松开完成；完成后可整体拖动，选中后拖右边缘手柄改半径">
+                                    <ui:SymbolIcon Symbol="Circle16" FontSize="15" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="RotationToolToggle" Content="旋转框(O)" MinWidth="84" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="RotationToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="RotationToolToggle_Click"
-                                              ToolTip="旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转（O 键切换），拖四角手柄沿旋转轴缩放（保持角度）；标签条显示角度" />
+                                              ToolTip="旋转框工具（O）：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转，拖四角手柄沿旋转轴缩放（保持角度）；标签条显示角度">
+                                    <ui:SymbolIcon Symbol="ArrowRotateClockwise16" FontSize="15" />
+                                </ToggleButton>
 
-                                <ToggleButton x:Name="MagicWandToolToggle" Content="魔棒(M)" MinWidth="72" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="MagicWandToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="MagicWandToolToggle_Click"
-                                              ToolTip="魔棒（连续颜色区域）：左键单击选色，滚轮调节容差（Shift 加速，Ctrl+滚轮缩放），按住拖动也可微调（单击死区防误触）；右键/回车确认；Shift 加选、Alt 减选；选区过大时请降低容差或改用智能抠图(G)；Esc 清空（M 键切换）" />
+                                              ToolTip="魔棒（M，连续颜色区域）：左键单击选色，滚轮调节容差（Shift 加速，Ctrl+滚轮缩放），按住拖动也可微调（单击死区防误触）；右键/回车确认；Shift 加选、Alt 减选；选区过大时请降低容差或改用智能抠图(G)；Esc 清空">
+                                    <ui:SymbolIcon Symbol="Wand16" FontSize="15" />
+                                </ToggleButton>
 
                                 <StackPanel x:Name="MagicWandOptionsPanel" Orientation="Horizontal" Height="26" Margin="2,0"
                                             Visibility="Collapsed" VerticalAlignment="Center">
@@ -2456,9 +2465,11 @@
                                                FontSize="12" TextAlignment="Center" />
                                 </StackPanel>
 
-                                <ToggleButton x:Name="GrabCutToolToggle" Content="智能抠图(G)" MinWidth="92" Height="26" Padding="8,0"
+                                <ToggleButton x:Name="GrabCutToolToggle" Width="30" MinWidth="0" Height="26" Padding="0" Margin="1,0"
                                               Click="GrabCutToolToggle_Click"
-                                              ToolTip="智能抠图（GrabCut）：在目标上拖矩形框住它，松开自动分割，右键/回车确认生成多边形；Esc 取消（G 键切换）" />
+                                              ToolTip="智能抠图（G，GrabCut）：在目标上拖矩形框住它，松开自动分割，右键/回车确认生成多边形；Esc 取消">
+                                    <ui:SymbolIcon Symbol="Cut16" FontSize="15" />
+                                </ToggleButton>
 
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
