@@ -124,7 +124,7 @@ internal static partial class LabelmeIO
                 ["group_id"] = null,
                 ["description"] = null,
                 ["difficult"] = false,
-                ["shape_type"] = "rectangle",
+                ["shape_type"] = s.HasValidPolygon ? "polygon" : "rectangle",
                 ["flags"] = new JsonObject(),
                 ["attributes"] = new JsonObject(),
                 ["kie_linking"] = new JsonArray()
@@ -163,6 +163,8 @@ internal static partial class LabelmeIO
                 string label = obj["label"]?.GetValue<string>() ?? "";
                 if (obj["points"] is not JsonArray pts || pts.Count < 2) continue;
 
+                string? shapeType = obj["shape_type"]?.GetValue<string>();
+
                 double? score = null;
                 if (obj["score"] is JsonValue sv && sv.TryGetValue<double>(out double sd))
                     score = sd;
@@ -179,7 +181,7 @@ internal static partial class LabelmeIO
                 }
 
                 if (points.Count < 2) continue;
-                result.Add(AnnotationShape.FromLabelmePoints(label, points, score));
+                result.Add(AnnotationShape.FromLabelmePoints(label, points, score, shapeType));
             }
         }
         catch
