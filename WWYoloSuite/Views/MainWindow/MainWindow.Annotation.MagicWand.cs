@@ -37,6 +37,9 @@ public partial class MainWindow
     /// <summary>当前容差（0–255），与工具栏滑块双向同步。</summary>
     private int _magicWandThreshold = 15;
 
+    /// <summary>本次按下时滑块基础容差快照；拖动增量始终基于它，避免与被反向同步的当前值累积导致阈值暴涨。</summary>
+    private int _magicWandBaseThreshold = 15;
+
     /// <summary>本次拖拽的合并结果 mask（松开时写回累积 mask）。</summary>
     private byte[]? _magicWandDragDisplayMask;
 
@@ -89,7 +92,7 @@ public partial class MainWindow
             CancelRotationDrag(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Visible;
             ImageCanvas.Cursor = Cursors.Cross;
-            StatusTextBlock.Text = "魔棒：左键按下拖动调容差，松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
+            StatusTextBlock.Text = "魔棒：左键单击选色，按住拖动微调容差（拖回可减小）；松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
         }
         else
         {
@@ -97,12 +100,24 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>容差滑块：更新基础容差与数值（拖拽中由鼠标移动反向同步滑块）。</summary>
+    /// <summary>容差滑块：更新容差与数值；松开待确认状态下手动拖滑块时，基于最近一次播种实时重算选区。</summary>
     private void MagicWandThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (MagicWandThresholdText == null) return;
         _magicWandThreshold = (int)Math.Round(e.NewValue);
         MagicWandThresholdText.Text = _magicWandThreshold.ToString();
+
+        // 拖拽中由鼠标移动反向同步滑块，UpdateMagicWandDrag 已负责重算，这里不重复。
+        if (_magicWandActive) return;
+
+        byte[]? current = ComputeCurrentMagicWandMask(_magicWandThreshold);
+        if (current == null) return;
+
+        // 松开后滑块微调：以最近一次播种的颜色/种子重算并整体替换当前预览
+        // （多次 Shift/Alt 合并后再拖滑块会回到最近一次播种的选区，属预期）。
+        _magicWandAccumMask = current;
+        RenderMagicWandPreview(current);
+        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，右键/回车确认；Shift 加选、Alt 减选，Esc 清空";
     }
 
     /// <summary>「全局相似」开关：切换不连通色彩范围模式。</summary>
@@ -201,6 +216,7 @@ public partial class MainWindow
         _magicWandSeedPixel = new Point(sx, sy);
         _magicWandStartCanvas = canvasP;
         _magicWandThreshold = (int)Math.Clamp(MagicWandThresholdSlider.Value, 0, 255);
+        _magicWandBaseThreshold = _magicWandThreshold;
         _magicWandDistance = MagicWandSelector.ComputeLabDistance(pixels, w, h, 4, true, sx, sy, 0.5);
         _magicWandDragDisplayMask = null;
         _magicWandActive = true;
@@ -209,7 +225,7 @@ public partial class MainWindow
         AnnotationCanvas.CaptureMouse();
 
         UpdateMagicWandDragPreview();
-        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，拖动调整，松开后右键/回车确认；Shift 加选、Alt 减选";
+        StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，单击即可选色，按住拖动微调（拖回减小）；松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
     /// <summary>拖拽中按画布位移调整容差（参考：默认值 + 视图像素位移 / 灵敏度 3.0，缩放一致）。</summary>
@@ -218,8 +234,10 @@ public partial class MainWindow
         if (!_magicWandActive || _magicWandDistance == null || _magicWandSeedPixel == null)
             return;
 
+        // 增量始终相对按下时的基础容差（_magicWandBaseThreshold），不能用会被滑块反向同步的 _magicWandThreshold：
+        // 否则每帧在已增大的阈值上再叠加总位移，形成正反馈，轻微滑动就冲到 255 选中全屏。
         double dragDistance = (canvasP - _magicWandStartCanvas).Length;
-        int threshold = Math.Clamp((int)Math.Round(_magicWandThreshold + dragDistance / 3.0), 0, 255);
+        int threshold = Math.Clamp((int)Math.Round(_magicWandBaseThreshold + dragDistance / 3.0), 0, 255);
 
         if (threshold != (int)MagicWandThresholdSlider.Value)
             MagicWandThresholdSlider.Value = threshold; // ValueChanged 同步 _magicWandThreshold 与文本
@@ -228,18 +246,25 @@ public partial class MainWindow
         StatusTextBlock.Text = $"魔棒：容差 {threshold}，松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
-    /// <summary>按当前容差计算本次 mask，并与按下时快照按加/减/替换合并，刷新预览。</summary>
-    private void UpdateMagicWandDragPreview()
+    /// <summary>按当前容差与全局/连通模式计算单次播种 mask；无有效种子/距离时返回 null。</summary>
+    private byte[]? ComputeCurrentMagicWandMask(int threshold)
     {
         if (_magicWandDistance == null || _magicWandSeedPixel == null || _magicWandCacheW <= 0)
-            return;
+            return null;
 
         int sx = (int)_magicWandSeedPixel.Value.X;
         int sy = (int)_magicWandSeedPixel.Value.Y;
 
-        byte[] current = _magicWandGlobal
-            ? MagicWandSelector.SelectGlobalMask(_magicWandDistance, _magicWandThreshold)
-            : MagicWandSelector.FloodFill(_magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, _magicWandThreshold);
+        return _magicWandGlobal
+            ? MagicWandSelector.SelectGlobalMask(_magicWandDistance, threshold)
+            : MagicWandSelector.FloodFill(_magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, threshold);
+    }
+
+    /// <summary>按当前容差计算本次 mask，并与按下时快照按加/减/替换合并，刷新预览。</summary>
+    private void UpdateMagicWandDragPreview()
+    {
+        byte[]? current = ComputeCurrentMagicWandMask(_magicWandThreshold);
+        if (current == null) return;
 
         byte[] display;
         switch (_magicWandCombine)
@@ -268,10 +293,9 @@ public partial class MainWindow
             _magicWandAccumMask = _magicWandDragDisplayMask;
 
         _magicWandActive = false;
-        _magicWandDistance = null;
-        _magicWandSeedPixel = null;
         _magicWandAccumSnapshot = null;
         _magicWandDragDisplayMask = null;
+        // 保留 _magicWandDistance / _magicWandSeedPixel，供松开后拖动容差滑块实时重算；提交/Esc/切图时由 ClearMagicWandSelection 清除。
 
         if (_magicWandAccumMask != null)
             RenderMagicWandPreview(_magicWandAccumMask);
