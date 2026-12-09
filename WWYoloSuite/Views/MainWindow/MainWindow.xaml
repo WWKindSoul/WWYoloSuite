@@ -2454,9 +2454,6 @@
                                             ValueChanged="MagicWandThresholdSlider_ValueChanged" />
                                     <TextBlock x:Name="MagicWandThresholdText" Text="15" Width="26" VerticalAlignment="Center"
                                                FontSize="12" TextAlignment="Center" />
-                                    <ToggleButton x:Name="MagicWandGlobalToggle" Content="全局相似" MinWidth="64" Height="26" Padding="6,0"
-                                                  Margin="6,0,0,0" Click="MagicWandGlobalToggle_Click"
-                                                  ToolTip="开启后选中全图颜色相近像素（不要求连通）；关闭则只选与种子相连的区域" />
                                 </StackPanel>
 
                                 <ToggleButton x:Name="GrabCutToolToggle" Content="智能抠图(G)" MinWidth="92" Height="26" Padding="8,0"

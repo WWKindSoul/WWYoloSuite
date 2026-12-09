@@ -14,7 +14,7 @@ namespace WWYoloSuite;
 /// M6.5 魔棒（连续颜色区域选择）交互：
 /// 左键按下播种并拖动调容差（画布位移 / 灵敏度 3.0，对齐 X-AnyLabeling），松开保留预览；
 /// 右键或回车确认，用当前类别直接生成多边形（不弹类别框）；Esc 清空。
-/// Shift+左键追加选区（加选），Alt+左键从选区扣除（减选）；「全局相似」开关切换为不连通色彩范围。
+/// Shift+左键追加选区（加选），Alt+左键从选区扣除（减选）。
 /// 像素与算法在 <see cref="MagicWandSelector"/>（纯 C# 零依赖，LAB 距离 / 洪水填充 / mask 并差 / 多轮廓）。
 /// </summary>
 public partial class MainWindow
@@ -51,9 +51,6 @@ public partial class MainWindow
 
     /// <summary>本次播种的合并模式：替换 / 加选 / 减选。</summary>
     private MagicWandCombineMode _magicWandCombine = MagicWandCombineMode.Replace;
-
-    /// <summary>全局相似模式（不要求连通）。</summary>
-    private bool _magicWandGlobal;
 
     /// <summary>选区占画面比例超过该值时给出“可能蔓延到背景”的软警告（不阻断右键强制提交）。</summary>
     private const double MagicWandMaxSelectionRatio = 0.40;
@@ -118,15 +115,6 @@ public partial class MainWindow
         _magicWandAccumMask = current;
         RenderMagicWandPreview(current);
         StatusTextBlock.Text = $"魔棒：容差 {_magicWandThreshold}，右键/回车确认；Shift 加选、Alt 减选，Esc 清空";
-    }
-
-    /// <summary>「全局相似」开关：切换不连通色彩范围模式。</summary>
-    private void MagicWandGlobalToggle_Click(object sender, RoutedEventArgs e)
-    {
-        _magicWandGlobal = MagicWandGlobalToggle.IsChecked == true;
-        StatusTextBlock.Text = _magicWandGlobal
-            ? "魔棒：全局相似模式（选中全图颜色相近像素，不要求连通）"
-            : "魔棒：连通区域模式（仅选中与种子相连的相似区域）";
     }
 
     /// <summary>读取当前显示图片的 Bgra32 像素（同图缓存）；失败返回 false。</summary>
@@ -248,7 +236,7 @@ public partial class MainWindow
             : $"魔棒：容差 {threshold}，松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
-    /// <summary>按当前容差与全局/连通模式计算单次播种 mask；无有效种子/距离时返回 null。</summary>
+    /// <summary>按当前容差做连通区域洪水填充，计算单次播种 mask；无有效种子/距离时返回 null。</summary>
     private byte[]? ComputeCurrentMagicWandMask(int threshold)
     {
         if (_magicWandDistance == null || _magicWandSeedPixel == null || _magicWandCacheW <= 0)
@@ -257,9 +245,7 @@ public partial class MainWindow
         int sx = (int)_magicWandSeedPixel.Value.X;
         int sy = (int)_magicWandSeedPixel.Value.Y;
 
-        return _magicWandGlobal
-            ? MagicWandSelector.SelectGlobalMask(_magicWandDistance, threshold)
-            : MagicWandSelector.FloodFill(_magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, threshold);
+        return MagicWandSelector.FloodFill(_magicWandDistance, _magicWandCacheW, _magicWandCacheH, sx, sy, threshold);
     }
 
     /// <summary>按当前容差计算本次 mask，并与按下时快照按加/减/替换合并，刷新预览。</summary>
