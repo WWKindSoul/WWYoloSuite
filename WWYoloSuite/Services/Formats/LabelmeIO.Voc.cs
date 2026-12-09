@@ -201,6 +201,9 @@ internal static partial class LabelmeIO
                                             IProgress<string>? progress = null)
     {
         var result = new VocImportResult { OutputDatasetRoot = outputDatasetRoot };
+        // YOLO class_id 顺序：优先沿用目标类别表（导入当前工作区时与 tag.yaml 对齐），源类别按首次出现追加
+        var effectiveLabels = new List<string>();
+        if (labels is { Count: > 0 }) effectiveLabels.AddRange(labels);
         if (!Directory.Exists(vocDir))
         {
             result.Message = $"VOC 目录不存在：{vocDir}";
@@ -287,15 +290,33 @@ internal static partial class LabelmeIO
                 var (x, y, w, h) = AnnotationFormatConverter.FromVocBndbox(new[] { xmin, ymin, xmax, ymax });
                 shapes.Add(new AnnotationShape { Label = name, X = x, Y = y, Width = w, Height = h });
                 if (!result.CategoryNames.Contains(name)) result.CategoryNames.Add(name);
+                if (!effectiveLabels.Contains(name, StringComparer.Ordinal)) effectiveLabels.Add(name);
             }
 
             SaveLabelme(destImage, imgW, imgH, shapes, outputDatasetRoot);
+
+            // 同步写 YOLO 检测标签 <root>/labels/<同名>.txt（class_id 与 effectiveLabels 对齐）
+            var yoloSkipped = SaveYolo(destImage, imgW, imgH, shapes, effectiveLabels, outputDatasetRoot);
+            foreach (string skippedLabel in yoloSkipped)
+                result.Warnings.Add($"类别「{skippedLabel}」未分配 YOLO 索引，该框未写入 txt");
+
             result.ImageCount++;
             result.AnnotationCount += shapes.Count;
             progress?.Report($"已导入 {result.ImageCount}/{xmlFiles.Count} 张图片");
         }
 
         result.Success = result.ImageCount > 0;
+        if (result.Success)
+        {
+            // 类别清单（与 labels txt 的 class_id 行号对应）；目标尚无 tag.yaml 时补写，避免覆盖当前工作区已有类别作用域
+            try { WriteClassesFile(outputDatasetRoot, effectiveLabels); } catch { /* 清单写入失败不影响导入 */ }
+            string tagPath = Path.Combine(outputDatasetRoot, LabelManager.TagFileName);
+            if (!File.Exists(tagPath))
+            {
+                try { WriteTagYaml(tagPath, effectiveLabels); } catch { /* tag.yaml 写入失败不影响导入 */ }
+            }
+        }
+
         result.Message = result.Success
             ? $"VOC 导入完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{result.CategoryNames.Count} 个类别"
             : "VOC 导入失败：没有可导入的图片";

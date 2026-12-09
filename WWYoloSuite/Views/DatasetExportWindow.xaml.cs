@@ -21,6 +21,7 @@ public partial class DatasetExportWindow : Window
     private enum WindowMode { Export, Import }
 
     private string _sourceRoot;
+    private readonly string _currentWorkspaceRoot;
     private readonly IReadOnlyList<string> _labels;
     private readonly IReadOnlyList<string> _imageExtensions;
     private CancellationTokenSource? _cts;
@@ -42,6 +43,7 @@ public partial class DatasetExportWindow : Window
     {
         InitializeComponent();
         _sourceRoot = datasetRoot;
+        _currentWorkspaceRoot = datasetRoot;
         _labels = labels;
         _imageExtensions = imageExtensions;
         SourceRootTextBox.Text = datasetRoot;
@@ -289,6 +291,28 @@ public partial class DatasetExportWindow : Window
             ImportTargetTextBox.Text = dlg.FolderName;
     }
 
+    /// <summary>
+    /// 导入到当前工作区时沿用其标签顺序（YOLO class_id 与 tag.yaml 对齐）；
+    /// 导入到其他目录时返回 null，由后端按源类别顺序建立索引，避免带入无关类别。
+    /// </summary>
+    private IReadOnlyList<string>? ResolveImportLabelOrder(string target)
+    {
+        if (string.IsNullOrWhiteSpace(_currentWorkspaceRoot) || string.IsNullOrWhiteSpace(target))
+            return null;
+        try
+        {
+            bool same = string.Equals(
+                Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                Path.GetFullPath(_currentWorkspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+            return same ? _labels : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private async Task RunImportAsync()
     {
         bool isCoco = ImportFormatComboBox.SelectedIndex == 0;
@@ -334,18 +358,19 @@ public partial class DatasetExportWindow : Window
         StatusTextBlock.Text = "准备导入…";
 
         var progress = new Progress<string>(s => StatusTextBlock.Text = s);
+        IReadOnlyList<string>? labelOrder = ResolveImportLabelOrder(target);
 
         try
         {
             if (isCoco)
             {
-                var r = await Task.Run(() => LabelmeIO.ImportCoco(source, target, null, progress));
+                var r = await Task.Run(() => LabelmeIO.ImportCoco(source, target, labelOrder, progress));
                 ApplyImportResult(r.Success, r.OutputDatasetRoot, r.ImageCount, r.AnnotationCount,
                                   r.CategoryNames, r.Warnings, r.Message);
             }
             else
             {
-                var r = await Task.Run(() => LabelmeIO.ImportVoc(source, target, null, progress));
+                var r = await Task.Run(() => LabelmeIO.ImportVoc(source, target, labelOrder, progress));
                 ApplyImportResult(r.Success, r.OutputDatasetRoot, r.ImageCount, r.AnnotationCount,
                                   r.CategoryNames, r.Warnings, r.Message);
             }
