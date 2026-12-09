@@ -2449,6 +2449,10 @@
                                                   ToolTip="开启后选中全图颜色相近像素（不要求连通）；关闭则只选与种子相连的区域" />
                                 </StackPanel>
 
+                                <ToggleButton x:Name="GrabCutToolToggle" Content="智能抠图(G)" MinWidth="92" Height="26" Padding="8,0"
+                                              Click="GrabCutToolToggle_Click"
+                                              ToolTip="智能抠图（GrabCut）：在目标上拖矩形框住它，松开自动分割，右键/回车确认生成多边形；Esc 取消（G 键切换）" />
+
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
                                               ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />

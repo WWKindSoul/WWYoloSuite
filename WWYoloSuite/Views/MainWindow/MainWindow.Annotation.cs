@@ -202,7 +202,9 @@ public partial class MainWindow
         /// <summary>拖拽旋转框手柄改变角度。</summary>
         Rotate,
         /// <summary>魔棒按下播种 + 拖动调容差。</summary>
-        MagicWand
+        MagicWand,
+        /// <summary>智能抠图拖初始化矩形。</summary>
+        GrabCutRect
     }
 
     /// <summary>当前交互类型。</summary>
@@ -312,6 +314,7 @@ public partial class MainWindow
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
             CancelMagicWandDrawing(silent: true);
+            CancelGrabCutDrawing(silent: true);
             ImageCanvas.Cursor = Cursors.Arrow;
             StatusTextBlock.Text = "已退出标注模式";
         }
@@ -347,6 +350,7 @@ public partial class MainWindow
         _shapes.Clear();
         CancelPolygonDrawing(silent: true);
         CancelMagicWandDrawing(silent: true);
+        CancelGrabCutDrawing(silent: true);
 
         LoadAnnotationFromDisk(path);
 
@@ -984,6 +988,14 @@ public partial class MainWindow
             return;
         }
 
+        // 智能抠图工具：按下开始拖初始化矩形（优先于选中/拖拽）
+        if (_annotationTool == AnnotationTool.GrabCut)
+        {
+            StartGrabCutDrawing(p);
+            e.Handled = true;
+            return;
+        }
+
         if (isDoubleClick)
         {
             var dblHit = FindShapeAt(p);
@@ -1148,6 +1160,10 @@ public partial class MainWindow
             case DragMode.MagicWand:
                 UpdateMagicWandDrag(p);
                 return;
+
+            case DragMode.GrabCutRect:
+                UpdateGrabCutDrag(p);
+                return;
         }
 
         // 未拖拽：显示十字辅助线，便于对齐（X-AnyLabeling 同款行为）
@@ -1159,8 +1175,9 @@ public partial class MainWindow
     /// <summary>悬停在控制点附近时显示对应的缩放光标。</summary>
     private void UpdateHoverCursor(Point p)
     {
-        // 魔棒工具：始终十字，点击即播种，不做框选中光标
-        if (_annotationTool == AnnotationTool.MagicWand)
+        // 魔棒 / 智能抠图工具：始终十字，点击即播种/拖框，不做框选中光标
+        if (_annotationTool == AnnotationTool.MagicWand ||
+            _annotationTool == AnnotationTool.GrabCut)
         {
             ImageCanvas.Cursor = Cursors.Cross;
             return;
@@ -1331,6 +1348,12 @@ public partial class MainWindow
         if (mode == DragMode.MagicWand)
         {
             FinishMagicWandDrag();
+            return;
+        }
+
+        if (mode == DragMode.GrabCutRect)
+        {
+            FinishGrabCutDrag();
             return;
         }
 
@@ -1706,6 +1729,14 @@ public partial class MainWindow
             return;
         }
 
+        // 智能抠图工具：Esc 取消拖框 / 清空分割预览
+        if (_annotationTool == AnnotationTool.GrabCut && e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelGrabCutDrawing(silent: false);
+            return;
+        }
+
         // R / P：矩形 / 多边形工具切换（与工具栏按钮一致）
         if (e.Key == Key.R)
         {
@@ -1748,12 +1779,27 @@ public partial class MainWindow
             MagicWandToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
+        if (e.Key == Key.G)
+        {
+            e.Handled = true;
+            GrabCutToolToggle.IsChecked = true;
+            GrabCutToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
 
         // 魔棒工具：回车确认累积选区（与右键等价）
         if (_annotationTool == AnnotationTool.MagicWand && e.Key == Key.Enter)
         {
             e.Handled = true;
             CommitMagicWandSelection();
+            return;
+        }
+
+        // 智能抠图工具：回车确认分割结果（与右键等价）
+        if (_annotationTool == AnnotationTool.GrabCut && e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            CommitGrabCutSelection();
             return;
         }
 
@@ -1919,6 +1965,14 @@ public partial class MainWindow
         if (_annotationTool == AnnotationTool.MagicWand)
         {
             CommitMagicWandSelection();
+            e.Handled = true;
+            return;
+        }
+
+        // 智能抠图工具下右键用于确认提交分割结果，不启动画布平移
+        if (_annotationTool == AnnotationTool.GrabCut)
+        {
+            CommitGrabCutSelection();
             e.Handled = true;
             return;
         }

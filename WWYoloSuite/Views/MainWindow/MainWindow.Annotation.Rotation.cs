@@ -58,6 +58,7 @@ public partial class MainWindow
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
             CancelMagicWandDrawing(silent: true);
+            CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转；O 键切换";

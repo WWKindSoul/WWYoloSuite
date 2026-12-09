@@ -43,6 +43,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelRotationDrag(silent: true);
             CancelMagicWandDrawing(silent: true);
+            CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
             EnsureCirclePreview();
             ImageCanvas.Cursor = Cursors.Cross;

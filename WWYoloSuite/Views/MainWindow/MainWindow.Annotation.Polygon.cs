@@ -23,7 +23,8 @@ public partial class MainWindow
         Quadrilateral,
         Circle,
         Rotation,
-        MagicWand
+        MagicWand,
+        GrabCut
     }
 
     private AnnotationTool _annotationTool = AnnotationTool.Rectangle;
@@ -71,6 +72,7 @@ public partial class MainWindow
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
             CancelMagicWandDrawing(silent: true);
+            CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
@@ -109,6 +111,7 @@ public partial class MainWindow
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
             CancelMagicWandDrawing(silent: true);
+            CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
@@ -141,6 +144,7 @@ public partial class MainWindow
         CancelCircleDrawing(silent: true);
         CancelRotationDrag(silent: true);
         CancelMagicWandDrawing(silent: true);
+        CancelGrabCutDrawing(silent: true);
         MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
         RectangleToolToggle.IsChecked = true;
         PolygonToolToggle.IsChecked = false;

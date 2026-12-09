@@ -90,6 +90,7 @@ public partial class MainWindow
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
+            CancelGrabCutDrawing(silent: true);
             MagicWandOptionsPanel.Visibility = Visibility.Visible;
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "魔棒：左键单击选色，按住拖动微调容差（拖回可减小）；松开后右键/回车确认；Shift 加选、Alt 减选；Esc 清空（M 键切换）";
@@ -366,50 +367,7 @@ public partial class MainWindow
             return;
         }
 
-        PushUndoSnapshot();
-
-        AnnotationShape? last = null;
-        foreach (var pixel in polygons)
-        {
-            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
-            foreach (var pt in pixel)
-            {
-                minX = Math.Min(minX, pt[0]);
-                minY = Math.Min(minY, pt[1]);
-                maxX = Math.Max(maxX, pt[0]);
-                maxY = Math.Max(maxY, pt[1]);
-            }
-
-            var shape = new AnnotationShape
-            {
-                Label = label,
-                ShapeType = "polygon",
-                PolygonPoints = pixel,
-                X = minX,
-                Y = minY,
-                Width = Math.Max(1, maxX - minX),
-                Height = Math.Max(1, maxY - minY)
-            };
-            _shapes.Add(shape);
-            last = shape;
-        }
-
-        if (last != null)
-            _selectedShape = last;
-
-        RefreshLabelCombo();
-        if (_labelManager.Contains(label))
-            CurrentLabelComboBox.SelectedItem = label;
-
-        RefreshLabelPanel();
-        RefreshObjectPanel();
-        RenderAnnotations();
-        if (last != null) UpdateShapeInfo(last);
-        UpdateShapeCount();
-        UpdateCurrentLabelCaption();
-        ScheduleAutoSave();
-
-        int count = polygons.Count;
+        int count = CommitContoursAsPolygons(polygons, label);
         ClearMagicWandSelection();
         StatusTextBlock.Text = $"已添加 {count} 个魔棒多边形：{label}";
     }
