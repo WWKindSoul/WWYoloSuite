@@ -417,6 +417,7 @@ public partial class MainWindow
         byte fillAlpha = selected
             ? (_showMasks ? (byte)110 : (byte)56)
             : (_showMasks ? (byte)72 : (byte)0);
+        fillAlpha = (byte)Math.Round(fillAlpha * _fillOpacityFactor);
         var poly = new Polygon
         {
             Points = points,

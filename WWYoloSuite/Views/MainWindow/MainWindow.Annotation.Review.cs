@@ -6,7 +6,8 @@ using System.Windows.Controls;
 namespace WWYoloSuite;
 
 /// <summary>
-/// M4.4b / M8 标注审核：工具栏常驻三态单选组（未验收 / 合格 / 不合格）。
+/// M4.4b / M8 标注审核：三态单选组（未验收 / 合格 / 不合格）；M9 起迁移到画布左下角调整浮层，
+/// 折叠时由左下角胶囊（UpdateAdjustmentChip）同步状态。
 /// 状态持久化在 LabelMe JSON 顶层 checked（false / true / "failed"，与 X-AnyLabeling 互通），
 /// 与是否存在标注框解耦（空标注负样本也可标记为合格）。
 /// </summary>
@@ -53,6 +54,7 @@ public partial class MainWindow
         bool hasImage = !string.IsNullOrEmpty(_currentImagePath);
         ReviewStatusGroup.IsEnabled = hasImage;
 
+        string status = LabelmeIO.ReviewPending;
         _syncingReviewStatus = true;
         try
         {
@@ -61,17 +63,21 @@ public partial class MainWindow
                 ReviewPendingRadio.IsChecked = false;
                 ReviewApprovedRadio.IsChecked = false;
                 ReviewFailedRadio.IsChecked = false;
-                return;
             }
-
-            string status = LabelmeIO.GetReviewStatus(_currentImagePath!, _datasetRoot);
-            ReviewPendingRadio.IsChecked = status == LabelmeIO.ReviewPending;
-            ReviewApprovedRadio.IsChecked = status == LabelmeIO.ReviewApproved;
-            ReviewFailedRadio.IsChecked = status == LabelmeIO.ReviewFailed;
+            else
+            {
+                status = LabelmeIO.GetReviewStatus(_currentImagePath!, _datasetRoot);
+                ReviewPendingRadio.IsChecked = status == LabelmeIO.ReviewPending;
+                ReviewApprovedRadio.IsChecked = status == LabelmeIO.ReviewApproved;
+                ReviewFailedRadio.IsChecked = status == LabelmeIO.ReviewFailed;
+            }
         }
         finally
         {
             _syncingReviewStatus = false;
         }
+
+        // 同步左下角折叠胶囊的状态色点与文案
+        UpdateAdjustmentChip(hasImage ? status : null);
     }
 }

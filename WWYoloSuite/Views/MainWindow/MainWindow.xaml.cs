@@ -100,6 +100,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         ShowMasksToggle.IsChecked = _showMasks;
         ShowScoresToggle.IsChecked = _showScores;
 
+        // M9 画布调整浮层（填充/亮度/对比度/网格/审核状态）
+        InitAdjustmentPanel();
+
         // 快捷键：优先使用用户保存的配置，解析失败回退到默认 Alt+E
         _hotkey = HotkeyInfo.Parse(_settings.Hotkey) ?? HotkeyInfo.Default;
 
@@ -1518,6 +1521,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             image.Freeze();
 
             PreviewImage.Source = image;
+            _originalPreviewSource = image;
+            ApplyCanvasColorAdjustment();
             CapturePreviewImage.Source = image;
             ImageScrollViewer.Visibility = Visibility.Visible;
             EmptyHintTextBlock.Visibility = Visibility.Collapsed;
@@ -1544,6 +1549,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void ClearPreview()
     {
         PreviewImage.Source = null;
+        _originalPreviewSource = null;
+        GridCanvas.Children.Clear();
         CapturePreviewImage.Source = null;
         ImageScrollViewer.Visibility = Visibility.Collapsed;
         EmptyHintTextBlock.Visibility = Visibility.Visible;

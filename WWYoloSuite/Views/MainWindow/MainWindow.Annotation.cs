@@ -482,11 +482,15 @@ public partial class MainWindow
         ErrorHighlightCanvas.Width = w;
         ErrorHighlightCanvas.Height = h;
 
+        GridCanvas.Width = w;
+        GridCanvas.Height = h;
+
         ImageCanvas.Width = w;
         ImageCanvas.Height = h;
 
         RenderAnnotations();
         RenderErrorHighlight();
+        RenderGrid();
     }
 
     /// <summary>
@@ -598,6 +602,7 @@ public partial class MainWindow
             byte fillAlpha = selected
                 ? (_showMasks ? (byte)110 : (byte)56)
                 : (_showMasks ? (byte)72 : (byte)0);
+            fillAlpha = (byte)Math.Round(fillAlpha * _fillOpacityFactor);
             var rect = new Rectangle
             {
                 Stroke = new SolidColorBrush(strokeColor),

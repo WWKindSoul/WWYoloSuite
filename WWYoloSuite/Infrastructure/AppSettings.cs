@@ -18,6 +18,31 @@ internal sealed class AppSettings
     /// <summary>标注画布是否在形状内部显示模型置信度（M6.1，默认开启）。</summary>
     public bool AnnotationShowScores { get; set; } = true;
 
+    // ---- M9 画布调整浮层（参考 X-AnyLabeling canvas_adjustment）----
+    /// <summary>标注填充相对默认浓度的比例（0..1，默认 1，即不额外缩放）。</summary>
+    public double CanvasFillOpacity { get; set; } = 1.0;
+
+    /// <summary>底层图片亮度（50=中性，范围 0..150，factor=v/50）。</summary>
+    public int CanvasBrightness { get; set; } = 50;
+
+    /// <summary>底层图片对比度（50=中性，范围 0..150）。</summary>
+    public int CanvasContrast { get; set; } = 50;
+
+    /// <summary>图像网格不透明度（0=关闭，范围 0..100）。</summary>
+    public int GridOpacity { get; set; }
+
+    /// <summary>图像网格间距（图像像素，20..200）。</summary>
+    public int GridSpacing { get; set; } = 50;
+
+    /// <summary>图像网格颜色（十六进制，如 #FFFFFF）。</summary>
+    public string GridColor { get; set; } = "#FFFFFF";
+
+    /// <summary>图像网格是否显示坐标标签。</summary>
+    public bool GridShowLabels { get; set; }
+
+    /// <summary>画布调整浮层是否折叠为左下角小胶囊。</summary>
+    public bool AdjustmentPanelCollapsed { get; set; }
+
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "WWYoloSuite",

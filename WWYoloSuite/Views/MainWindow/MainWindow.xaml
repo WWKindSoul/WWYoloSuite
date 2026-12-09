@@ -2522,19 +2522,6 @@
                                     <ui:SymbolIcon Symbol="Tag16" FontSize="14" />
                                 </ToggleButton>
 
-                                <StackPanel x:Name="ReviewStatusGroup" Orientation="Horizontal" Height="24" Margin="6,0,0,0"
-                                            VerticalAlignment="Center" IsEnabled="False">
-                                    <RadioButton x:Name="ReviewPendingRadio" Content="未验收" GroupName="ReviewStatus"
-                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
-                                                 Checked="ReviewStatusRadio_Checked" />
-                                    <RadioButton x:Name="ReviewApprovedRadio" Content="合格" GroupName="ReviewStatus"
-                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
-                                                 Checked="ReviewStatusRadio_Checked" />
-                                    <RadioButton x:Name="ReviewFailedRadio" Content="不合格" GroupName="ReviewStatus"
-                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
-                                                 Checked="ReviewStatusRadio_Checked" />
-                                </StackPanel>
-
                                 <Button Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                         Click="DeleteSelectedShape_Click"
                                         ToolTip="删除当前选中的标注框（Delete）">
@@ -2597,6 +2584,9 @@
 
                                            RenderOptions.BitmapScalingMode="HighQuality" />
 
+                                    <!-- M9 图像网格层：位于图片之上、标注之下，不参与命中测试 -->
+                                    <Canvas x:Name="GridCanvas" Background="Transparent" IsHitTestVisible="False" />
+
                                     <Canvas x:Name="AnnotationCanvas" Background="Transparent"
 
                                             Focusable="True"
@@ -2649,6 +2639,185 @@
                                 </StackPanel>
 
                             </Border>
+
+                            <!-- M9 画布调整浮层：左下角，参考 X-AnyLabeling canvas_adjustment；可折叠为小胶囊 -->
+                            <Border x:Name="AdjustmentPanel" Style="{StaticResource FloatingBarStyle}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,10"
+                                    Padding="10,8" Width="252" Visibility="Visible">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,4">
+                                        <TextBlock Text="画布调整" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <Button x:Name="AdjustmentCollapseButton" HorizontalAlignment="Right"
+                                                Width="20" Height="20" Padding="0" Background="Transparent"
+                                                BorderThickness="0" Cursor="Hand" ToolTip="折叠为左下角小条"
+                                                Click="AdjustmentCollapseButton_Click">
+                                            <ui:SymbolIcon Symbol="ChevronDown16" FontSize="12" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- 填充不透明度（相对默认填充浓度，100% 为默认） -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="20" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="填充不透明度" FontSize="11" Foreground="#3A3F47"
+                                                   VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" x:Name="FillOpacitySlider" Minimum="0" Maximum="100" Value="100"
+                                                TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                                ValueChanged="FillOpacitySlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" x:Name="FillOpacityValueText" Text="100%" FontSize="11"
+                                                   Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
+                                        <Button Grid.Column="3" x:Name="FillOpacityResetButton" Width="20" Height="20" Padding="0"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 100%"
+                                                Click="FillOpacityResetButton_Click">
+                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- 亮度（50=中性，factor=值/50） -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="20" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="亮度" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" x:Name="BrightnessSlider" Minimum="0" Maximum="150" Value="50"
+                                                TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                                ValueChanged="BrightnessSlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" x:Name="BrightnessValueText" Text="1.00" FontSize="11"
+                                                   Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
+                                        <Button Grid.Column="3" x:Name="BrightnessResetButton" Width="20" Height="20" Padding="0"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 1.00"
+                                                Click="BrightnessResetButton_Click">
+                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- 对比度（50=中性） -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="20" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="对比度" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" x:Name="ContrastSlider" Minimum="0" Maximum="150" Value="50"
+                                                TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                                ValueChanged="ContrastSlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" x:Name="ContrastValueText" Text="1.00" FontSize="11"
+                                                   Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
+                                        <Button Grid.Column="3" x:Name="ContrastResetButton" Width="20" Height="20" Padding="0"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="重置为 1.00"
+                                                Click="ContrastResetButton_Click">
+                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- 图像网格透明度（0=关闭） -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="20" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="图像网格" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" x:Name="GridOpacitySlider" Minimum="0" Maximum="100" Value="0"
+                                                TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                                ValueChanged="GridOpacitySlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" x:Name="GridOpacityValueText" Text="0%" FontSize="11"
+                                                   Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
+                                        <Button Grid.Column="3" x:Name="GridOpacityResetButton" Width="20" Height="20" Padding="0"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="关闭网格"
+                                                Click="GridOpacityResetButton_Click">
+                                            <ui:SymbolIcon Symbol="ArrowReset16" FontSize="11" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- 网格间距 -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="网格间距" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" x:Name="GridSpacingSlider" Minimum="20" Maximum="200" Value="50"
+                                                TickFrequency="10" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                                ValueChanged="GridSpacingSlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" x:Name="GridSpacingValueText" Text="50px" FontSize="11"
+                                                   Foreground="#5A5F68" VerticalAlignment="Center" TextAlignment="Right" />
+                                    </Grid>
+
+                                    <!-- 网格颜色 + 坐标标签 -->
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="网格颜色" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ComboBox x:Name="GridColorComboBox" Width="66" Height="22" FontSize="11"
+                                                      SelectionChanged="GridColorComboBox_SelectionChanged">
+                                                <ComboBoxItem Content="白色" Tag="#FFFFFF" />
+                                                <ComboBoxItem Content="黑色" Tag="#000000" />
+                                                <ComboBoxItem Content="绿色" Tag="#00FF00" />
+                                                <ComboBoxItem Content="红色" Tag="#FF4D4F" />
+                                                <ComboBoxItem Content="蓝色" Tag="#40A9FF" />
+                                            </ComboBox>
+                                            <CheckBox x:Name="GridLabelsCheckBox" Content="坐标标签" FontSize="11" Margin="8,0,0,0"
+                                                      VerticalAlignment="Center" Checked="GridLabelsCheckBox_Changed"
+                                                      Unchecked="GridLabelsCheckBox_Changed" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Rectangle Height="1" Margin="0,6" Fill="#E6E8EB" />
+
+                                    <!-- 审核状态三态（M8，从顶部工具栏迁移到画布左下角浮层） -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="56" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="状态" FontSize="11" Foreground="#3A3F47" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" x:Name="ReviewStatusGroup" Orientation="Horizontal"
+                                                    VerticalAlignment="Center" IsEnabled="False">
+                                            <RadioButton x:Name="ReviewPendingRadio" Content="未验收" GroupName="ReviewStatus"
+                                                         FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                         Checked="ReviewStatusRadio_Checked" />
+                                            <RadioButton x:Name="ReviewApprovedRadio" Content="合格" GroupName="ReviewStatus"
+                                                         FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                         Checked="ReviewStatusRadio_Checked" />
+                                            <RadioButton x:Name="ReviewFailedRadio" Content="不合格" GroupName="ReviewStatus"
+                                                         FontSize="11" VerticalAlignment="Center"
+                                                         Checked="ReviewStatusRadio_Checked" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 折叠态：左下角小胶囊，点击展开 -->
+                            <Button x:Name="AdjustmentChip" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="10,0,0,10" Padding="10,5" Cursor="Hand" Visibility="Collapsed"
+                                    Background="#F0FFFFFF" BorderBrush="#1A000000" BorderThickness="1"
+                                    ToolTip="展开画布调整面板" Click="AdjustmentChip_Click">
+                                <Button.Effect>
+                                    <DropShadowEffect BlurRadius="14" ShadowDepth="1" Opacity="0.22" />
+                                </Button.Effect>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="AdjustmentChipDot" Width="9" Height="9" Fill="#B76E00" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="AdjustmentChipText" Text="未验收" FontSize="12" Foreground="#3A3F47"
+                                               Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    <ui:SymbolIcon Symbol="ChevronUp16" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
 
                         </Grid>
 
