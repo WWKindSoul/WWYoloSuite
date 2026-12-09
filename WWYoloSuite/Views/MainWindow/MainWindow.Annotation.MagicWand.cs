@@ -55,6 +55,9 @@ public partial class MainWindow
     /// <summary>全局相似模式（不要求连通）。</summary>
     private bool _magicWandGlobal;
 
+    /// <summary>选区占画面比例超过该值时给出“可能蔓延到背景”的软警告（不阻断右键强制提交）。</summary>
+    private const double MagicWandMaxSelectionRatio = 0.40;
+
     /// <summary>当前图片的像素缓存（Bgra32），同图重复播种不重复解码。</summary>
     private byte[]? _magicWandCachePixels;
     private string? _magicWandCachePath;
@@ -236,15 +239,17 @@ public partial class MainWindow
             return;
 
         // 增量始终相对按下时的基础容差（_magicWandBaseThreshold），不能用会被滑块反向同步的 _magicWandThreshold：
-        // 否则每帧在已增大的阈值上再叠加总位移，形成正反馈，轻微滑动就冲到 255 选中全屏。
+        // 否则每帧在已增大的阈值上再叠加总位移，形成正反馈。死区内视为单击不调容差；超出死区按 /6 缓增并设上限。
         double dragDistance = (canvasP - _magicWandStartCanvas).Length;
-        int threshold = Math.Clamp((int)Math.Round(_magicWandBaseThreshold + dragDistance / 3.0), 0, 255);
+        int threshold = MagicWandSelector.ComputeDragThreshold(_magicWandBaseThreshold, dragDistance);
 
         if (threshold != (int)MagicWandThresholdSlider.Value)
             MagicWandThresholdSlider.Value = threshold; // ValueChanged 同步 _magicWandThreshold 与文本
 
         UpdateMagicWandDragPreview();
-        StatusTextBlock.Text = $"魔棒：容差 {threshold}，松开后右键/回车确认；Shift 加选、Alt 减选";
+        StatusTextBlock.Text = dragDistance <= MagicWandSelector.DragDeadZoneDip
+            ? $"魔棒：容差 {threshold}（单击选色）；按住拖动可微调，松开后右键/回车确认"
+            : $"魔棒：容差 {threshold}，松开后右键/回车确认；Shift 加选、Alt 减选";
     }
 
     /// <summary>按当前容差与全局/连通模式计算单次播种 mask；无有效种子/距离时返回 null。</summary>
@@ -301,7 +306,16 @@ public partial class MainWindow
         if (_magicWandAccumMask != null)
             RenderMagicWandPreview(_magicWandAccumMask);
 
-        StatusTextBlock.Text = "魔棒：选区已保留，右键或回车确认生成多边形；可继续 Shift 加选 / Alt 减选，Esc 清空";
+        // 选区占比过大通常意味着容差过高、洪水填充跨过过渡带蔓延到背景：软警告并引导智能抠图，不阻断强制提交。
+        double ratio = MagicWandSelector.ForegroundRatio(_magicWandAccumMask ?? Array.Empty<byte>());
+        if (ratio > MagicWandMaxSelectionRatio)
+        {
+            StatusTextBlock.Text = $"魔棒：选区约占画面 {ratio * 100:F0}%，可能已蔓延到背景；请降低容差/减小拖动后重试，或改用智能抠图(G)。右键/回车仍可强制提交，Esc 清空";
+        }
+        else
+        {
+            StatusTextBlock.Text = "魔棒：选区已保留，右键或回车确认生成多边形；可继续 Shift 加选 / Alt 减选，Esc 清空";
+        }
     }
 
     /// <summary>把 mask 的所有外轮廓渲染为青色半透明预览多边形。</summary>

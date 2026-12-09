@@ -403,4 +403,38 @@ public static class MagicWandSelector
         List<List<(int X, int Y)>> contours = ExtractAllExternalContours(mask, width, height);
         return SimplifyContours(contours, simplifyEpsilon);
     }
+
+    // ===== M6.5e 手感优化：拖动容差死区/缓增/上限 + 选区占比检测 =====
+
+    /// <summary>鼠标拖动调容差的单击死区（画布 DIP）：位移小于该值视为单击，不改变容差。</summary>
+    public const double DragDeadZoneDip = 5.0;
+
+    /// <summary>拖动灵敏度：每移动约 6 DIP 容差 +1（比初版 /3 更钝，避免轻微抖动暴涨）。</summary>
+    public const double DragSensitivityDip = 6.0;
+
+    /// <summary>鼠标拖动从低基准上调时的容差上限，防止一滑就冲到 255 选中全屏；手动拖滑块不受此限。</summary>
+    public const int DragMaxThreshold = 90;
+
+    /// <summary>
+    /// 按鼠标拖动距离计算本次容差：死区内保持基准（单击不涨）；超出死区后按灵敏度缓增，
+    /// 且不超过 max(拖动上限, 基准)（高基准不被压低）。纯函数便于自检。
+    /// </summary>
+    public static int ComputeDragThreshold(int baseThreshold, double dragDistanceDip)
+    {
+        int baseT = Math.Clamp(baseThreshold, 0, 255);
+        double effective = Math.Max(0.0, dragDistanceDip - DragDeadZoneDip);
+        int raw = (int)Math.Round(baseT + effective / DragSensitivityDip);
+        int upper = Math.Max(DragMaxThreshold, baseT);
+        return Math.Clamp(raw, baseT, upper);
+    }
+
+    /// <summary>mask 前景像素占比（0..1），用于检测选区是否蔓延到整图。</summary>
+    public static double ForegroundRatio(byte[] mask)
+    {
+        if (mask == null || mask.Length == 0) return 0.0;
+        int count = 0;
+        for (int i = 0; i < mask.Length; i++)
+            if (mask[i] == 1) count++;
+        return (double)count / mask.Length;
+    }
 }
