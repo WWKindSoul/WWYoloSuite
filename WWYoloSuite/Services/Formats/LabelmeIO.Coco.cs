@@ -126,6 +126,7 @@ internal static partial class LabelmeIO
         string cocoDir = Path.Combine(outDir, "coco");
         string cocoImagesDir = Path.Combine(cocoDir, "images");
         int annId = 0;
+        var cocoConverted = new Dictionary<ShapeExportKind, int>();
 
         for (int imgId = 1; imgId <= records.Count; imgId++)
         {
@@ -156,13 +157,16 @@ internal static partial class LabelmeIO
                 }
 
                 double[] bbox = AnnotationFormatConverter.ToCocoBbox(shape, rec.Width, rec.Height);
+                var cocoKind = GetShapeExportKind(shape);
+                if (cocoKind is ShapeExportKind.Rotation or ShapeExportKind.Circle)
+                    cocoConverted[cocoKind] = cocoConverted.TryGetValue(cocoKind, out int cn) ? cn + 1 : 1;
                 annId++;
 
                 JsonArray segmentation;
                 double area;
-                if (shape.HasValidPolygon)
+                if (IsVertexPreservingGeometry(shape))
                 {
-                    // COCO polygon：外层为部件数组，内层为扁平像素坐标 [x1,y1,x2,y2,...]
+                    // COCO polygon：外层为部件数组，内层为扁平像素坐标 [x1,y1,x2,y2,...]；polygon/quadrilateral 均保留顶点
                     var flat = new JsonArray();
                     foreach (var p in shape.PolygonPoints!)
                     {
@@ -215,9 +219,15 @@ internal static partial class LabelmeIO
         File.WriteAllText(jsonPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
                           new UTF8Encoding(false));
 
+        string? cocoConvertedText = FormatConvertedCounts(cocoConverted);
+        if (!string.IsNullOrEmpty(cocoConvertedText))
+            result.Warnings.Add($"COCO 中旋转框/圆形无原生分割表示，已按轴对齐外接框导出：{cocoConvertedText}（旋转角度/圆形轮廓未保留）");
+
         result.Success = true;
         result.OutputDir = cocoDir;
         result.Message = $"COCO 导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{categoryNames.Count} 个类别";
+        if (!string.IsNullOrEmpty(cocoConvertedText))
+            result.Message += $"；{cocoConvertedText}已按外接框导出";
         if (result.SkippedLabels.Count > 0)
             result.Message += $"；跳过未登记标签：{string.Join("、", result.SkippedLabels)}";
         return result;

@@ -255,7 +255,18 @@ internal static partial class LabelmeIO
             return result;
         }
 
-        bool hasPolygon = records.Any(r => r.Shapes.Any(s => s.HasValidPolygon));
+        // polygon 与 quadrilateral 都属于可保留顶点的多边形几何，触发 seg 格式；
+        // rotation/circle 不触发 seg（走检测外接框），在 seg 通道内也会转外接四角。
+        bool hasPolygon = records.Any(r => r.Shapes.Any(s => IsVertexPreservingGeometry(s)));
+
+        // 预统计被转成外接框的形状：检测通道统计全部非矩形；seg 通道仅 rotation/circle（polygon/quad 保留顶点）。
+        var allShapes = records.SelectMany(r => r.Shapes).ToList();
+        var convertedAll = CountConvertedShapes(allShapes);
+        var convertedInSeg = new Dictionary<ShapeExportKind, int>();
+        foreach (var kind in new[] { ShapeExportKind.Rotation, ShapeExportKind.Circle })
+        {
+            if (convertedAll.TryGetValue(kind, out int n)) convertedInSeg[kind] = n;
+        }
 
         string yoloDir = Path.Combine(outDir, "yolo");
         string destImagesDir = Path.Combine(yoloDir, ImagesFolderName);
@@ -288,11 +299,25 @@ internal static partial class LabelmeIO
 
         result.Success = true;
         result.OutputDir = yoloDir;
+        string? convertedText = hasPolygon
+            ? FormatConvertedCounts(convertedInSeg)
+            : FormatConvertedCounts(convertedAll);
+
         result.Message = hasPolygon
-            ? $"YOLO 分割(seg)导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个标注、{labels.Count} 个类别（含多边形，矩形已转为四角点）"
+            ? $"YOLO 分割(seg)导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个标注、{labels.Count} 个类别（含多边形/四边形，矩形已转为四角点）"
             : $"YOLO 检测导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{labels.Count} 个类别";
         if (hasPolygon)
-            result.Warnings.Add("数据集含多边形标注，已统一按 YOLO 分割格式（seg）导出；矩形标注已转为四角点。");
+        {
+            result.Warnings.Add("数据集含多边形/四边形标注，已统一按 YOLO 分割格式（seg）导出；矩形标注已转为四角点。");
+            if (!string.IsNullOrEmpty(convertedText))
+                result.Warnings.Add($"YOLO 分割(seg)不保留旋转角度/圆形轮廓，{convertedText}已按轴对齐外接框转为四角点。");
+        }
+        else if (!string.IsNullOrEmpty(convertedText))
+        {
+            result.Warnings.Add($"YOLO 检测格式仅支持轴对齐矩形框，{convertedText}已按外接框导出（不保留旋转角度/圆形轮廓）。");
+        }
+        if (!string.IsNullOrEmpty(convertedText))
+            result.Message += $"；{convertedText}已按外接框导出";
         if (result.SkippedLabels.Count > 0)
             result.Message += $"；跳过未登记标签：{string.Join("、", result.SkippedLabels)}";
         return result;
@@ -323,15 +348,8 @@ internal static partial class LabelmeIO
                 continue;
             }
 
-            List<List<double>> pts = s.HasValidPolygon
-                ? s.PolygonPoints!
-                : new List<List<double>>
-                {
-                    new() { s.X, s.Y },
-                    new() { s.Right, s.Y },
-                    new() { s.Right, s.Bottom },
-                    new() { s.X, s.Bottom }
-                };
+            // polygon/quadrilateral 保留真实顶点；rotation/circle/rectangle 用轴对齐外接框四角，保证 seg 列数一致。
+            List<List<double>> pts = GetSegmentationPoints(s);
             if (pts.Count < 3) continue;
 
             sb.Append(classId);

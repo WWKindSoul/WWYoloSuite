@@ -107,7 +107,7 @@ internal static partial class LabelmeIO
         Directory.CreateDirectory(annDir);
         Directory.CreateDirectory(imgDir);
 
-        int polygonCount = 0;
+        var convertedCounts = new Dictionary<ShapeExportKind, int>();
 
         var xmlSettings = new XmlWriterSettings
         {
@@ -137,7 +137,9 @@ internal static partial class LabelmeIO
                     continue;
                 }
 
-                if (shape.HasValidPolygon) polygonCount++;
+                var exportKind = GetShapeExportKind(shape);
+                if (exportKind != ShapeExportKind.Rectangle)
+                    convertedCounts[exportKind] = convertedCounts.TryGetValue(exportKind, out int cn) ? cn + 1 : 1;
 
                 double[] b = AnnotationFormatConverter.ToVocBndbox(shape, rec.Width, rec.Height);
                 objects.Add(new XElement("object",
@@ -174,16 +176,17 @@ internal static partial class LabelmeIO
             progress?.Report($"已导出 {result.ImageCount}/{records.Count} 张图片");
         }
 
-        if (polygonCount > 0)
+        string? convertedText = FormatConvertedCounts(convertedCounts);
+        if (!string.IsNullOrEmpty(convertedText))
         {
-            result.Warnings.Add($"VOC 仅支持矩形 bndbox：{polygonCount} 个多边形标注已按外接矩形导出（多边形顶点形状未保留）");
+            result.Warnings.Add($"VOC 仅支持矩形 bndbox：{convertedText}已按轴对齐外接矩形导出（顶点/旋转角度/圆形轮廓未保留）");
         }
 
         result.Success = true;
         result.OutputDir = vocDir;
         result.Message = $"VOC 导出完成：{result.ImageCount} 张图片、{result.AnnotationCount} 个框、{categoryNames.Count} 个类别";
-        if (polygonCount > 0)
-            result.Message += $"；{polygonCount} 个多边形已按外接矩形导出（VOC 不支持多边形）";
+        if (!string.IsNullOrEmpty(convertedText))
+            result.Message += $"；{convertedText}已按外接矩形导出（VOC 不支持多边形/旋转/圆形）";
         if (result.SkippedLabels.Count > 0)
             result.Message += $"；跳过未登记标签：{string.Join("、", result.SkippedLabels)}";
         return result;
