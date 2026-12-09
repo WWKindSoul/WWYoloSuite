@@ -1218,8 +1218,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         var info = new FileInfo(path);
         DateTime created = info.CreationTime;
 
-        // 已有标注的图片在列表里显示为绿色文件名，并标注框数量（只读一次 JSON）
-        var (hasAnnotation, annotationCount) = LabelmeIO.GetAnnotationSummary(path, datasetRoot);
+        // 已有标注的图片在列表里显示为绿色文件名，并标注框数量；同时读取审核状态（只读一次 JSON）
+        var (hasAnnotation, annotationCount, reviewStatus) = LabelmeIO.GetAnnotationSummary(path, datasetRoot);
 
         var row = new FileTreeRow(
             path,
@@ -1228,7 +1228,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             created.ToString("HH:mm:ss"),
             created,
             hasAnnotation,
-            annotationCount);
+            annotationCount,
+            reviewStatus);
 
         // 列表缩略图在后台生成，回填后自动刷新；切目录/取消加载时丢弃过期回调
         ThumbnailCache.Request(path, thumb => row.Thumbnail = thumb, isStale);

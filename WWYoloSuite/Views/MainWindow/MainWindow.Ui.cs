@@ -31,9 +31,14 @@ public partial class MainWindow
     private const string FilterUnlabeled = "未标注";
     private const string FilterLabeled = "已标注";
 
+    private const string ReviewFilterAll = "全部审核";
+    private const string ReviewFilterPending = "待复核";
+    private const string ReviewFilterApproved = "已通过";
+
     /// <summary>搜索框与筛选条件（文件列表过滤）。</summary>
     private string _fileSearchText = "";
     private string _fileFilterMode = FilterAll;
+    private string _reviewFilterMode = ReviewFilterAll;
 
     /// <summary>标注撤销 / 重做栈。</summary>
     private readonly Stack<List<ShapeSnapshot>> _undoStack = new();
@@ -275,6 +280,17 @@ public partial class MainWindow
         RefreshFileFilter();
     }
 
+    /// <summary>审核状态筛选下拉切换：全部审核 / 待复核 / 已通过。</summary>
+    private void ReviewFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ReviewFilterComboBox?.SelectedItem is ComboBoxItem item && item.Content is string text)
+            _reviewFilterMode = text;
+        else
+            _reviewFilterMode = ReviewFilterAll;
+
+        RefreshFileFilter();
+    }
+
     /// <summary>重新应用搜索 + 筛选条件。</summary>
     private void RefreshFileFilter()
     {
@@ -287,6 +303,14 @@ public partial class MainWindow
 
             if (_fileSearchText.Length > 0 &&
                 !file.Name.Contains(_fileSearchText, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            // 审核状态维度（与有无标注解耦）：待复核 / 已通过
+            if (_reviewFilterMode == ReviewFilterPending &&
+                file.ReviewStatus == LabelmeIO.ReviewApproved)
+                return false;
+            if (_reviewFilterMode == ReviewFilterApproved &&
+                file.ReviewStatus != LabelmeIO.ReviewApproved)
                 return false;
 
             return _fileFilterMode switch

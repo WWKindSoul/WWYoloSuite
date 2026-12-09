@@ -354,6 +354,7 @@ public partial class MainWindow
         UpdateShapeCount();
         UpdateCurrentLabelCaption();
         UpdateAnnotationStatus();
+        UpdateReviewApproveButton();
     }
 
     /// <summary>清除预览时一并清空标注。</summary>
@@ -384,6 +385,7 @@ public partial class MainWindow
 
         UpdateShapeCount();
         UpdateAnnotationStatus();
+        UpdateReviewApproveButton();
 
         // 自动标注工具条：清空目标提示
         UpdateAutoLabelTarget();

@@ -2107,6 +2107,14 @@
 
                                 </ComboBox>
 
+                                <ComboBox x:Name="ReviewFilterComboBox" Height="24" Margin="0,3,0,0"
+                                          SelectionChanged="ReviewFilterComboBox_SelectionChanged"
+                                          ToolTip="按审核状态筛选文件（待复核 / 已通过）">
+                                    <ComboBoxItem Content="全部审核" IsSelected="True" />
+                                    <ComboBoxItem Content="待复核" />
+                                    <ComboBoxItem Content="已通过" />
+                                </ComboBox>
+
                                 <Button x:Name="DatasetHealthButton" Content="数据体检" Height="26" Margin="0,6,0,0"
                                         Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Stretch"
                                         Click="OpenDatasetHealth_Click"
@@ -2157,7 +2165,7 @@
 
                                     <DataTemplate DataType="{x:Type local:FileTreeRow}">
 
-                                        <Grid Height="52" Margin="0,2">
+                                        <Grid Height="64" Margin="0,2">
 
                                             <Grid.ColumnDefinitions>
 
@@ -2207,6 +2215,19 @@
 
                                                     </TextBlock.Style>
 
+                                                </TextBlock>
+
+                                                <TextBlock Text="{Binding ReviewStatusText}" FontSize="11" Margin="0,2,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="#B76E00" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsApproved}" Value="True">
+                                                                    <Setter Property="Foreground" Value="#1E8E3E" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
                                                 </TextBlock>
 
                                             </StackPanel>
@@ -2398,6 +2419,10 @@
                                 <ToggleButton x:Name="PolygonToolToggle" Content="多边形(P)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="PolygonToolToggle_Click"
                                               ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；切回矩形工具可编辑框" />
+
+                                <Button x:Name="ReviewApproveButton" Content="标记已通过" MinWidth="96" Height="26" Padding="8,0"
+                                        Click="ReviewApproveButton_Click"
+                                        ToolTip="把当前图片标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消" />
 
                                 <Button Content="删除选中框" MinWidth="82" Height="26" Padding="8,0"
 

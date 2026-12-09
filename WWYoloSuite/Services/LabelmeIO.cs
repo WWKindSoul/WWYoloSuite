@@ -358,20 +358,20 @@ internal static partial class LabelmeIO
     /// 有 Labelme JSON 时只读一次 JSON（shapes 计数）；否则回退数 YOLO txt 有效行。
     /// 供文件列表构建使用，避免 HasAnnotations + CountAnnotations 各读/解析一遍。
     /// </summary>
-    public static (bool HasAnnotation, int Count) GetAnnotationSummary(string imagePath, string? datasetRoot = null)
+    public static (bool HasAnnotation, int Count, string ReviewStatus) GetAnnotationSummary(string imagePath, string? datasetRoot = null)
     {
         try
         {
             string jsonPath = GetLabelmePath(imagePath, datasetRoot);
             if (File.Exists(jsonPath))
             {
-                int count = CountShapesInJson(File.ReadAllText(jsonPath));
-                return (count > 0, count);
+                var (count, review) = ParseJsonSummary(File.ReadAllText(jsonPath));
+                return (count > 0, count, review);
             }
 
             string txtPath = Path.Combine(GetYoloDirectory(imagePath, datasetRoot),
                                           Path.GetFileNameWithoutExtension(imagePath) + ".txt");
-            if (!File.Exists(txtPath)) return (false, 0);
+            if (!File.Exists(txtPath)) return (false, 0, ReviewPending);
 
             int txtCount = 0;
             foreach (string line in File.ReadLines(txtPath))
@@ -379,12 +379,29 @@ internal static partial class LabelmeIO
                 var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length >= 5) txtCount++;
             }
-            return (txtCount > 0, txtCount);
+            // YOLO txt 不承载审核状态，默认待复核
+            return (txtCount > 0, txtCount, ReviewPending);
         }
         catch
         {
-            // 文件损坏或读不到时按「未标注」处理
-            return (false, 0);
+            // 文件损坏或读不到时按「未标注 / 待复核」处理
+            return (false, 0, ReviewPending);
+        }
+    }
+
+    /// <summary>一次解析 LabelMe JSON，同时得到 shapes 数量与顶层 checked 审核状态。</summary>
+    private static (int Count, string ReviewStatus) ParseJsonSummary(string jsonText)
+    {
+        try
+        {
+            var node = JsonNode.Parse(jsonText);
+            int count = node?["shapes"] is JsonArray shapes ? shapes.Count : 0;
+            bool approved = node?["checked"] is JsonValue cv && cv.TryGetValue<bool>(out bool ck) && ck;
+            return (count, approved ? ReviewApproved : ReviewPending);
+        }
+        catch
+        {
+            return (0, ReviewPending);
         }
     }
 

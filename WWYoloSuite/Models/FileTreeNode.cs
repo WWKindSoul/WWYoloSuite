@@ -12,10 +12,11 @@ internal sealed class FileTreeRow : INotifyPropertyChanged
 {
     private bool _hasAnnotation;
     private int _annotationCount;
+    private string _reviewStatus = LabelmeIO.ReviewPending;
     private ImageSource? _thumbnail;
 
     public FileTreeRow(string fullPath, string name, string sizeText, string timeText, DateTime sortTime,
-                       bool hasAnnotation = false, int annotationCount = 0)
+                       bool hasAnnotation = false, int annotationCount = 0, string? reviewStatus = null)
     {
         FullPath = fullPath;
         Name = name;
@@ -24,6 +25,7 @@ internal sealed class FileTreeRow : INotifyPropertyChanged
         SortTime = sortTime;
         _hasAnnotation = hasAnnotation;
         _annotationCount = annotationCount;
+        ReviewStatus = reviewStatus ?? LabelmeIO.ReviewPending;
     }
 
     /// <summary>图片完整路径。</summary>
@@ -71,6 +73,32 @@ internal sealed class FileTreeRow : INotifyPropertyChanged
 
     /// <summary>标注状态文案：已标注 N 项 / 未标注。</summary>
     public string AnnotationStatusText => _annotationCount > 0 ? $"已标注 {_annotationCount} 项" : "未标注";
+
+    /// <summary>
+    /// 审核状态："approved"（已通过）或 "pending"（待复核，默认）。
+    /// 与有无标注框解耦：空标注的负样本也可以是 approved。
+    /// </summary>
+    public string ReviewStatus
+    {
+        get => _reviewStatus;
+        set
+        {
+            string normalized = string.Equals(value, LabelmeIO.ReviewApproved, StringComparison.OrdinalIgnoreCase)
+                ? LabelmeIO.ReviewApproved
+                : LabelmeIO.ReviewPending;
+            if (_reviewStatus == normalized) return;
+            _reviewStatus = normalized;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ReviewStatusText));
+            OnPropertyChanged(nameof(IsApproved));
+        }
+    }
+
+    /// <summary>是否已通过审核（用于列表徽标颜色触发器）。</summary>
+    public bool IsApproved => _reviewStatus == LabelmeIO.ReviewApproved;
+
+    /// <summary>审核状态文案：✓ 已通过 / 待复核。</summary>
+    public string ReviewStatusText => IsApproved ? "✓ 已通过" : "待复核";
 
     /// <summary>
     /// 列表缩略图（小尺寸解码，避免加载原图占用大量内存）。
