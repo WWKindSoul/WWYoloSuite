@@ -271,12 +271,17 @@ public partial class MainWindow
             StatusTextBlock.Text =
                 "标注模式：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除，双击改类别";
 
+            // 若当前工具是多边形，提示多边形操作（工具选择在退出标注后保留）
+            if (_annotationTool == AnnotationTool.Polygon)
+                StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点";
+
             // 后台预热常驻推理服务：提前加载模型并建好 CUDA 上下文，
             // 这样第一次点「运行」也是秒回，而不是等几秒的模型加载。
             PrewarmAutoLabelServer();
         }
         else
         {
+            CancelPolygonDrawing(silent: true);
             ImageCanvas.Cursor = Cursors.Arrow;
             StatusTextBlock.Text = "已退出标注模式";
         }
@@ -310,6 +315,7 @@ public partial class MainWindow
         _imagePixelHeight = pixelHeight;
         _selectedShape = null;
         _shapes.Clear();
+        CancelPolygonDrawing(silent: true);
 
         LoadAnnotationFromDisk(path);
 
@@ -484,6 +490,15 @@ public partial class MainWindow
         {
             // 被面板勾选掉（隐藏）的框不画在画布上
             if (!shape.Visible) continue;
+
+            // 多边形走独立几何渲染（M4.2a），不使用矩形 ShapeVisual / 手柄
+            if (shape.HasValidPolygon)
+            {
+                RenderPolygonShape(shape, ReferenceEquals(shape, _selectedShape),
+                    hasSelection && !ReferenceEquals(shape, _selectedShape) ? 0.5 : 1.0,
+                    _labelManager.GetColor(shape.Label));
+                continue;
+            }
 
             Color color = _labelManager.GetColor(shape.Label);
             bool selected = ReferenceEquals(shape, _selectedShape);
@@ -855,6 +870,13 @@ public partial class MainWindow
         _lastClickTime = DateTime.Now;
         _lastClickPoint = p;
 
+        // 多边形工具：多点点击绘制 / 双击或点首点闭合，不进入矩形拖拽状态机
+        if (_annotationTool == AnnotationTool.Polygon && HandlePolygonMouseDown(p, isDoubleClick))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (isDoubleClick)
         {
             var dblHit = FindShapeAt(p);
@@ -876,7 +898,7 @@ public partial class MainWindow
 
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
-        if (handle >= 0 && _selectedShape != null && !forceDraw)
+        if (handle >= 0 && _selectedShape != null && !forceDraw && !_selectedShape.HasValidPolygon)
         {
             PushUndoSnapshot();
             _dragMode = DragMode.Resize;
@@ -903,6 +925,14 @@ public partial class MainWindow
                 // 重建画布，让控制点出现
                 RenderAnnotations();
                 SyncObjectPanelSelection();
+            }
+
+            // M4.2a：多边形暂不支持拖拽移动 / 缩放（顶点编辑在 M4.2b），仅选中高亮
+            if (hit.HasValidPolygon)
+            {
+                UpdateShapeInfo(hit);
+                e.Handled = true;
+                return;
             }
 
             PushUndoSnapshot();
@@ -943,6 +973,12 @@ public partial class MainWindow
         if (!_annotationMode || _currentImagePath == null) return;
 
         Point p = e.GetPosition(AnnotationCanvas);
+
+        if (_isDrawingPolygon)
+        {
+            HandlePolygonMouseMove(p);
+            return;
+        }
 
         switch (_dragMode)
         {
@@ -1071,6 +1107,7 @@ public partial class MainWindow
     private void AnnotationCanvas_MouseLeave(object sender, MouseEventArgs e)
     {
         if (_dragMode != DragMode.None) return;
+        if (_isDrawingPolygon) return; // 多边形绘制中保留预览与鼠标捕获
         HideOverlay();
         ImageCanvas.Cursor = Cursors.Cross;
     }
@@ -1426,6 +1463,13 @@ public partial class MainWindow
         // 文本输入时不拦截按键
         if (e.OriginalSource is TextBox || e.OriginalSource is ComboBox) return;
 
+        // 多边形绘制中：Enter/空格闭合、Esc 取消、Backspace/Delete 撤点
+        if (_isDrawingPolygon && HandlePolygonKeyDown(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.W)
         {
             e.Handled = true;
@@ -1489,8 +1533,8 @@ public partial class MainWindow
             return;
         }
 
-        // 方向键微调选中框的位置
-        if (_annotationMode && _selectedShape != null &&
+        // 方向键微调选中框的位置（多边形顶点平移在 M4.2b 支持，此处跳过避免外接框与顶点不一致）
+        if (_annotationMode && _selectedShape != null && !_selectedShape.HasValidPolygon &&
             e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             e.Handled = true;

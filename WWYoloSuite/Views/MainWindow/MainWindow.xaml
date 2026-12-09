@@ -2390,6 +2390,10 @@
                                            Margin="14,0,0,0" Foreground="#5A5F68"
                                            Visibility="Collapsed" />
 
+                                <ToggleButton x:Name="PolygonToolToggle" Content="多边形(P)" MinWidth="72" Height="26" Padding="8,0"
+                                              Click="PolygonToolToggle_Click"
+                                              ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点；切回矩形工具可编辑框" />
+
                                 <Button Content="删除选中框" MinWidth="82" Height="26" Padding="8,0"
 
                                         Click="DeleteSelectedShape_Click" />

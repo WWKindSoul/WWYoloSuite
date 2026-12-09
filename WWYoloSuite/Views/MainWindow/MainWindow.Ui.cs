@@ -337,12 +337,15 @@ public partial class MainWindow
     // ============================================================
 
     /// <summary>一个标注框的快照。</summary>
-    private readonly record struct ShapeSnapshot(string Label, double X, double Y, double Width, double Height, bool Visible);
+    private readonly record struct ShapeSnapshot(
+        string Label, double X, double Y, double Width, double Height, bool Visible,
+        string ShapeType, List<List<double>>? PolygonPoints);
 
     /// <summary>在修改标注之前调用：记录当前状态以便撤销。</summary>
     private void PushUndoSnapshot()
     {
-        var snapshot = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        var snapshot = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible,
+                    s.ShapeType, s.PolygonPoints?.Select(p => p.ToList()).ToList())).ToList();
         _undoStack.Push(snapshot);
         if (_undoStack.Count > 100) _undoStack.Pop();   // 最多保留 100 步
         _redoStack.Clear();
@@ -372,7 +375,8 @@ public partial class MainWindow
             return;
         }
 
-        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible,
+                    s.ShapeType, s.PolygonPoints?.Select(p => p.ToList()).ToList())).ToList();
         ApplyShapeSnapshot(_undoStack.Pop());
         _redoStack.Push(current);
 
@@ -389,7 +393,8 @@ public partial class MainWindow
             return;
         }
 
-        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible)).ToList();
+        var current = _shapes.Select(s => new ShapeSnapshot(s.Label, s.X, s.Y, s.Width, s.Height, s.Visible,
+                    s.ShapeType, s.PolygonPoints?.Select(p => p.ToList()).ToList())).ToList();
         ApplyShapeSnapshot(_redoStack.Pop());
         _undoStack.Push(current);
 
@@ -410,7 +415,9 @@ public partial class MainWindow
                 Y = s.Y,
                 Width = s.Width,
                 Height = s.Height,
-                Visible = s.Visible
+                Visible = s.Visible,
+                ShapeType = s.ShapeType ?? "rectangle",
+                PolygonPoints = s.PolygonPoints?.Select(p => p.ToList()).ToList()
             });
         }
 
