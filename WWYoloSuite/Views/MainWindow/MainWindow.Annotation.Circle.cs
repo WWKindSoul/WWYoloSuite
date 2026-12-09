@@ -39,7 +39,9 @@ public partial class MainWindow
             RectangleToolToggle.IsChecked = false;
             PolygonToolToggle.IsChecked = false;
             QuadToolToggle.IsChecked = false;
+            RotationToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
+            CancelRotationDrag(silent: true);
             EnsureCirclePreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "圆形工具：空白处按住左键拖拽定圆心与半径，松开完成；Esc 取消";

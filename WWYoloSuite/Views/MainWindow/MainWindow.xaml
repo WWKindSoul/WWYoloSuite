@@ -2428,6 +2428,10 @@
                                               Click="CircleToolToggle_Click"
                                               ToolTip="圆形工具：空白处按住左键拖拽定圆心与半径，松开完成（C 键切换）；完成后可整体拖动，半径编辑后续支持" />
 
+                                <ToggleButton x:Name="RotationToolToggle" Content="旋转框(O)" MinWidth="84" Height="26" Padding="8,0"
+                                              Click="RotationToolToggle_Click"
+                                              ToolTip="旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转（O 键切换）；标签条显示角度" />
+
                                 <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
                                               IsChecked="True" Click="ShowMasksToggle_Click"
                                               ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />

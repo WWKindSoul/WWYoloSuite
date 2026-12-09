@@ -198,7 +198,9 @@ public partial class MainWindow
         /// <summary>拖拽多边形顶点。</summary>
         PolygonVertex,
         /// <summary>拖拽绘制圆形（圆心 + 半径）。</summary>
-        CircleDraw
+        CircleDraw,
+        /// <summary>拖拽旋转框手柄改变角度。</summary>
+        Rotate
     }
 
     /// <summary>当前交互类型。</summary>
@@ -245,6 +247,10 @@ public partial class MainWindow
         public readonly List<Ellipse> PolyHandles = new();
         /// <summary>圆形几何（M6.3b）；矩形/多边形时为 null。</summary>
         public Ellipse? Circle;
+        /// <summary>旋转框选中时的旋转手柄（M6.4）。</summary>
+        public Ellipse? RotationHandle;
+        /// <summary>旋转手柄到框边的连线（M6.4）。</summary>
+        public Line? RotationHandleLine;
     }
 
     private readonly Dictionary<AnnotationShape, ShapeVisual> _visuals = new();
@@ -291,6 +297,8 @@ public partial class MainWindow
                 StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
             else if (_annotationTool == AnnotationTool.Circle)
                 StatusTextBlock.Text = "圆形工具：空白处按住左键拖拽定圆心与半径，松开完成，Esc 取消";
+            else if (_annotationTool == AnnotationTool.Rotation)
+                StatusTextBlock.Text = "旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转，O 键切换";
 
             // 后台预热常驻推理服务：提前加载模型并建好 CUDA 上下文，
             // 这样第一次点「运行」也是秒回，而不是等几秒的模型加载。
@@ -300,6 +308,7 @@ public partial class MainWindow
         {
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
+            CancelRotationDrag(silent: true);
             ImageCanvas.Cursor = Cursors.Arrow;
             StatusTextBlock.Text = "已退出标注模式";
         }
@@ -531,6 +540,16 @@ public partial class MainWindow
                 continue;
             }
 
+            // 旋转框走 Polygon + 旋转手柄独立渲染（M6.4）
+            if (shape.IsRotation)
+            {
+                var rotationVisual = BuildRotationVisual(shape, ReferenceEquals(shape, _selectedShape),
+                    hasSelection && !ReferenceEquals(shape, _selectedShape) ? 0.5 : 1.0,
+                    _labelManager.GetColor(shape.Label));
+                _visuals[shape] = rotationVisual;
+                continue;
+            }
+
             Color color = _labelManager.GetColor(shape.Label);
             bool selected = ReferenceEquals(shape, _selectedShape);
 
@@ -700,6 +719,13 @@ public partial class MainWindow
             return;
         }
 
+        // 旋转框走独立刷新（含旋转手柄，M6.4）
+        if (shape.IsRotation && visual.Poly != null)
+        {
+            UpdateRotationVisual(shape, visual);
+            return;
+        }
+
         // 多边形走独立几何刷新（M4.2b）
         if (visual.Poly != null)
         {
@@ -802,6 +828,11 @@ public partial class MainWindow
                 double r = s.Width / 2.0;
                 double d2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
                 if (d2 <= r * r)
+                    return s;
+            }
+            else if (s.IsRotation && s.PolygonPoints is { Count: >= 4 })
+            {
+                if (GeometryHelper.PointInPolygon(px, py, s.PolygonPoints))
                     return s;
             }
             else if (px >= s.X && px <= s.Right && py >= s.Y && py <= s.Bottom)
@@ -960,6 +991,19 @@ public partial class MainWindow
         bool forceDraw = Keyboard.Modifiers == ModifierKeys.Control ||
                          Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift);
 
+        // -1) 选中旋转框的旋转手柄 → 拖拽旋转（优先于移动 / 缩放）
+        if (!forceDraw && _selectedShape?.IsRotation == true)
+        {
+            int rotHandle = FindRotationHandleAt(p);
+            if (rotHandle >= 0)
+            {
+                PushUndoSnapshot();
+                StartRotationDrag(p);
+                e.Handled = true;
+                return;
+            }
+        }
+
         // 0) 选中多边形的顶点手柄 → 拖拽顶点（优先于矩形 8 手柄与整体移动）
         if (!forceDraw && _selectedShape?.HasPolygonGeometry == true)
         {
@@ -977,7 +1021,8 @@ public partial class MainWindow
 
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
-        if (handle >= 0 && _selectedShape != null && !forceDraw && !_selectedShape.HasPolygonGeometry)
+        if (handle >= 0 && _selectedShape != null && !forceDraw &&
+            !_selectedShape.HasPolygonGeometry && !_selectedShape.IsRotation)
         {
             PushUndoSnapshot();
             _dragMode = DragMode.Resize;
@@ -1014,7 +1059,7 @@ public partial class MainWindow
             _dragOrigY = hit.Y;
             _dragOrigW = hit.Width;
             _dragOrigH = hit.Height;
-            _dragOrigPolygonPoints = (hit.HasPolygonGeometry || hit.IsCircle)
+            _dragOrigPolygonPoints = (hit.HasPolygonGeometry || hit.IsCircle || hit.IsRotation)
                 ? hit.PolygonPoints!.Select(pt => pt.ToList()).ToList()
                 : null;
             AnnotationCanvas.CaptureMouse();
@@ -1083,6 +1128,10 @@ public partial class MainWindow
             case DragMode.CircleDraw:
                 UpdateCircleDrawPreview(p);
                 return;
+
+            case DragMode.Rotate:
+                UpdateRotationDrag(p);
+                return;
         }
 
         // 未拖拽：显示十字辅助线，便于对齐（X-AnyLabeling 同款行为）
@@ -1144,6 +1193,13 @@ public partial class MainWindow
         if (_selectedShape.IsCircle)
         {
             UpdateCircleMove(p);
+            return;
+        }
+
+        // 旋转框整体平移：同步 4 角点，角度保持不变（M6.4）
+        if (_selectedShape.IsRotation)
+        {
+            UpdateRotationMove(p);
             return;
         }
 
@@ -1234,6 +1290,7 @@ public partial class MainWindow
         _resizeHandle = -1;
         _polyVertexIndex = -1;
         _dragOrigPolygonPoints = null;
+        _dragOrigRotationPoints = null;
         AnnotationCanvas.ReleaseMouseCapture();
 
         if (mode == DragMode.Draw)
@@ -1257,7 +1314,7 @@ public partial class MainWindow
                 $"    位于 ({_selectedShape.X:F0}, {_selectedShape.Y:F0})";
 
             // 位置/尺寸确实变了 → 自动写盘；多边形顶点拖拽即使外接框未变也强制保存
-            if (mode == DragMode.PolygonVertex ||
+            if (mode == DragMode.PolygonVertex || mode == DragMode.Rotate ||
                 Math.Abs(_selectedShape.X - _dragOrigX) > 0.01 ||
                 Math.Abs(_selectedShape.Y - _dragOrigY) > 0.01 ||
                 Math.Abs(_selectedShape.Width - _dragOrigW) > 0.01 ||
@@ -1327,13 +1384,25 @@ public partial class MainWindow
 
         PushUndoSnapshot();
 
+        bool isRotation = _annotationTool == AnnotationTool.Rotation;
         var shape = new AnnotationShape
         {
             Label = dlg.SelectedLabel,
             X = origX,
             Y = origY,
             Width = origW,
-            Height = origH
+            Height = origH,
+            ShapeType = isRotation ? "rotation" : "rectangle",
+            AngleDegrees = isRotation ? 0 : null,
+            PolygonPoints = isRotation
+                ? new List<List<double>>
+                {
+                    new() { origX, origY },
+                    new() { origX + origW, origY },
+                    new() { origX + origW, origY + origH },
+                    new() { origX, origY + origH }
+                }
+                : null
         };
 
         _shapes.Add(shape);
@@ -1628,6 +1697,13 @@ public partial class MainWindow
             CircleToolToggle_Click(this, new RoutedEventArgs());
             return;
         }
+        if (e.Key == Key.O)
+        {
+            e.Handled = true;
+            RotationToolToggle.IsChecked = true;
+            RotationToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
 
         if (e.Key == Key.W)
         {
@@ -1711,6 +1787,10 @@ public partial class MainWindow
             if (_selectedShape.IsCircle)
             {
                 NudgeCircle(_selectedShape, dx, dy);
+            }
+            else if (_selectedShape.IsRotation)
+            {
+                NudgeRotation(_selectedShape, dx, dy);
             }
             else if (_selectedShape.HasPolygonGeometry)
             {

@@ -21,7 +21,8 @@ public partial class MainWindow
         Rectangle,
         Polygon,
         Quadrilateral,
-        Circle
+        Circle,
+        Rotation
     }
 
     private AnnotationTool _annotationTool = AnnotationTool.Rectangle;
@@ -64,8 +65,10 @@ public partial class MainWindow
             RectangleToolToggle.IsChecked = false;
             QuadToolToggle.IsChecked = false;
             CircleToolToggle.IsChecked = false;
+            RotationToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
+            CancelRotationDrag(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤销上一点";
@@ -98,8 +101,10 @@ public partial class MainWindow
             RectangleToolToggle.IsChecked = false;
             PolygonToolToggle.IsChecked = false;
             CircleToolToggle.IsChecked = false;
+            RotationToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
+            CancelRotationDrag(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
             StatusTextBlock.Text = "四边形工具：单击依次添加 4 个顶点，第 4 点自动闭合，Esc 取消，Backspace 撤点";
@@ -129,10 +134,12 @@ public partial class MainWindow
         _annotationTool = AnnotationTool.Rectangle;
         CancelPolygonDrawing(silent: true);
         CancelCircleDrawing(silent: true);
+        CancelRotationDrag(silent: true);
         RectangleToolToggle.IsChecked = true;
         PolygonToolToggle.IsChecked = false;
         QuadToolToggle.IsChecked = false;
         CircleToolToggle.IsChecked = false;
+        RotationToolToggle.IsChecked = false;
         ImageCanvas.Cursor = Cursors.Cross;
         StatusTextBlock.Text = "矩形工具：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除";
     }

@@ -28,9 +28,51 @@ internal sealed class AnnotationShape
     /// <summary>画布标签文本：开启置信度且有分数时，在类别名后追加两位小数分数（对齐 X-AnyLabeling 标签条）。</summary>
     public string FormatLabelText(bool showScores)
     {
-        if (showScores && ScoreText != null)
-            return $"{Label} {ScoreText}";
-        return Label;
+        string text = showScores && ScoreText != null ? $"{Label} {ScoreText}" : Label;
+        // 旋转框始终在标签条末尾显示角度（对齐 X-AnyLabeling 框上方角度）
+        if (IsRotation && AngleDegrees.HasValue)
+            text += $"  {AngleDegrees.Value:F0}°";
+        return text;
+    }
+
+    /// <summary>
+    /// 绕中心 (cx,cy) 把轴对齐矩形（半宽 hw、半高 hh）旋转 angleDeg 度，返回 4 个角点（像素坐标，y 向下、顺时针为正）。
+    /// 角点顺序：左上、右上、右下、左下（与 LabelMe rotation 四点顺序一致）。
+    /// </summary>
+    public static List<List<double>> RotatedRectangleCorners(double cx, double cy, double hw, double hh, double angleDeg)
+    {
+        double rad = angleDeg * Math.PI / 180.0;
+        double cos = Math.Cos(rad), sin = Math.Sin(rad);
+        var local = new (double Lx, double Ly)[]
+        {
+            (-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)
+        };
+
+        var pts = new List<List<double>>(4);
+        foreach (var (lx, ly) in local)
+        {
+            double x = cx + lx * cos - ly * sin;
+            double y = cy + lx * sin + ly * cos;
+            pts.Add(new List<double> { Math.Round(x, 3), Math.Round(y, 3) });
+        }
+        return pts;
+    }
+
+    /// <summary>
+    /// 旋转框手柄位置：手柄位于「上边中点」沿当前角度法线向外 offsetPx 处。
+    /// 返回 (手柄x, 手柄y, 上边中点x, 上边中点y)，均为像素坐标。
+    /// </summary>
+    public static (double Hx, double Hy, double Ax, double Ay) RotationHandlePosition(
+        double cx, double cy, double halfHeight, double angleDeg, double offsetPx)
+    {
+        double rad = angleDeg * Math.PI / 180.0;
+        double sin = Math.Sin(rad), cos = Math.Cos(rad);
+        // 局部上边中点 (0,-hh) 经旋转后方向为 (sinθ, -cosθ)
+        double ax = cx + halfHeight * sin;
+        double ay = cy - halfHeight * cos;
+        double hx = cx + (halfHeight + offsetPx) * sin;
+        double hy = cy - (halfHeight + offsetPx) * cos;
+        return (hx, hy, ax, ay);
     }
 
     /// <summary>左上角 X（图片像素）。</summary>
@@ -267,7 +309,7 @@ internal sealed class AnnotationShape
     }
 
     /// <summary>把角度归一化到 [0,360)。</summary>
-    private static double NormalizeAngleDegrees(double degrees)
+    public static double NormalizeAngleDegrees(double degrees)
     {
         degrees %= 360.0;
         if (degrees < 0) degrees += 360.0;
