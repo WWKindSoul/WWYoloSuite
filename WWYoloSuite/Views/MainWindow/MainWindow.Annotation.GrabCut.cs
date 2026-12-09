@@ -85,6 +85,7 @@ public partial class MainWindow
         _grabCutCts = null;
         _grabCutContours = null;
         ClearGrabCutPreview();
+        RemoveGrabCutRubber();
 
         _selectedShape = null;
         RenderAnnotations();
@@ -132,7 +133,8 @@ public partial class MainWindow
     /// <summary>左键松开：把画布矩形换算成图像像素，启动后台 GrabCut。</summary>
     private void FinishGrabCutDrag()
     {
-        if (_dragMode != DragMode.GrabCutRect) return;
+        // 注意：MouseLeftButtonUp 处理器在调用本方法前已把 _dragMode 置为 None，
+        // 这里不能再用 _dragMode == GrabCutRect 做守卫，否则会直接返回、橡皮筋不清理也不启动分割。
         _dragMode = DragMode.None;
         try { if (AnnotationCanvas.IsMouseCaptured) AnnotationCanvas.ReleaseMouseCapture(); } catch { }
         RemoveGrabCutRubber();
