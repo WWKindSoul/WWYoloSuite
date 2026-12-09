@@ -153,6 +153,7 @@ public partial class MainWindow
                 Workers = ParseInt(WorkersTextBox.Text, 2),
                 Classes = ClassesTextBox.Text.Trim(),
                 SingleClass = SingleClassCheckBox.IsChecked == true,
+                TaskType = TrainingTaskKinds.ToKey(GetSelectedTrainingTask()),
             },
             Advanced = new AdvancedConfig
             {
@@ -226,6 +227,7 @@ public partial class MainWindow
             if (train.Workers.HasValue) WorkersTextBox.Text = train.Workers.Value.ToString(CultureInfo.InvariantCulture);
             if (!string.IsNullOrWhiteSpace(train.Classes)) ClassesTextBox.Text = train.Classes;
             if (train.SingleClass.HasValue) SingleClassCheckBox.IsChecked = train.SingleClass.Value;
+            if (!string.IsNullOrWhiteSpace(train.TaskType)) SetSelectedTrainingTask(train.TaskType);
         }
 
         var adv = config.Advanced;

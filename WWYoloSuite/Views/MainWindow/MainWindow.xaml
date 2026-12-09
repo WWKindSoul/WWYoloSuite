@@ -3099,13 +3099,121 @@
 
                             </Grid.RowDefinitions>
 
-                            <!-- 有效图片统计 -->
+                            <!-- 任务类型选择 + 有效图片统计 -->
 
-                            <TextBlock x:Name="TrainingValidImageTextBlock" Grid.Row="0" Text="有效图片：0，要求：0"
+                            <Grid Grid.Row="0" Margin="0,2,0,12">
 
-                                       Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                <Grid.Resources>
 
-                                       Margin="0,2,0,16" />
+                                    <Style x:Key="TrainingTaskRadioStyle" TargetType="RadioButton">
+
+                                        <Setter Property="Margin" Value="0,0,8,0" />
+
+                                        <Setter Property="Padding" Value="14,6" />
+
+                                        <Setter Property="FontSize" Value="12" />
+
+                                        <Setter Property="Cursor" Value="Hand" />
+
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+
+                                        <Setter Property="Template">
+
+                                            <Setter.Value>
+
+                                                <ControlTemplate TargetType="RadioButton">
+
+                                                    <Border x:Name="Bd" CornerRadius="6" BorderThickness="1"
+
+                                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderStrongBrush}"
+
+                                                            Padding="{TemplateBinding Padding}">
+
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                                                    </Border>
+
+                                                    <ControlTemplate.Triggers>
+
+                                                        <Trigger Property="IsChecked" Value="True">
+
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentBrush}" />
+
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+
+                                                            <Setter Property="Foreground" Value="White" />
+
+                                                        </Trigger>
+
+                                                        <Trigger Property="IsMouseOver" Value="True">
+
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+
+                                                        </Trigger>
+
+                                                    </ControlTemplate.Triggers>
+
+                                                </ControlTemplate>
+
+                                            </Setter.Value>
+
+                                        </Setter>
+
+                                    </Style>
+
+                                </Grid.Resources>
+
+                                <Grid.ColumnDefinitions>
+
+                                    <ColumnDefinition Width="*" />
+
+                                    <ColumnDefinition Width="Auto" />
+
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+                                        <TextBlock Text="任务类型：" VerticalAlignment="Center" Margin="0,0,8,0"
+
+                                                   Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" />
+
+                                        <RadioButton x:Name="TrainingTaskDetectRadio" Content="检测 Detect" GroupName="TrainingTask"
+
+                                                     Style="{StaticResource TrainingTaskRadioStyle}" IsChecked="True"
+
+                                                     Checked="TrainingTask_Changed" />
+
+                                        <RadioButton x:Name="TrainingTaskSegmentRadio" Content="分割 Segment" GroupName="TrainingTask"
+
+                                                     Style="{StaticResource TrainingTaskRadioStyle}"
+
+                                                     Checked="TrainingTask_Changed" />
+
+                                        <RadioButton x:Name="TrainingTaskObbRadio" Content="旋转框 OBB" GroupName="TrainingTask"
+
+                                                     Style="{StaticResource TrainingTaskRadioStyle}"
+
+                                                     Checked="TrainingTask_Changed" />
+
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="TrainingTaskHintTextBlock" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap"
+
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+
+                                               Text="检测：矩形/外接框，输出 5 列 YOLO 检测标签；多边形、旋转框、圆形按外接框导出。" />
+
+                                </StackPanel>
+
+                                <TextBlock x:Name="TrainingValidImageTextBlock" Grid.Column="1" Text="有效图片：0，要求：0"
+
+                                           Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"
+
+                                           Margin="12,0,0,0" />
+
+                            </Grid>
 
                             <TextBlock Grid.Row="1" Text="数据集概要：" Margin="0,0,0,10"
 
@@ -3219,7 +3327,7 @@
 
                                         </DataGridTextColumn>
 
-                                        <DataGridTextColumn Header="矩形框" Binding="{Binding Rectangle}" Width="*">
+                                        <DataGridTextColumn Header="多边形" Binding="{Binding Polygon}" Width="64">
 
                                             <DataGridTextColumn.ElementStyle>
 
@@ -3235,7 +3343,71 @@
 
                                         </DataGridTextColumn>
 
-                                        <DataGridTextColumn Header="合计" Binding="{Binding Total}" Width="*">
+                                        <DataGridTextColumn Header="矩形框" Binding="{Binding Rectangle}" Width="64">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="旋转框" Binding="{Binding Rotation}" Width="64">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="四边形" Binding="{Binding Quadrilateral}" Width="64">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="圆形" Binding="{Binding Circle}" Width="64">
+
+                                            <DataGridTextColumn.ElementStyle>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="HorizontalAlignment" Value="Center" />
+
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+
+                                                </Style>
+
+                                            </DataGridTextColumn.ElementStyle>
+
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="合计" Binding="{Binding Total}" Width="64">
 
                                             <DataGridTextColumn.ElementStyle>
 

@@ -4,6 +4,54 @@ using System.Text;
 
 namespace WWYoloSuite;
 
+/// <summary>训练任务类型（与 Ultralytics 的 task 参数对齐）。</summary>
+internal enum TrainingTaskKind
+{
+    /// <summary>目标检测：5 列归一化 cx cy w h（矩形/外接框）。</summary>
+    Detect,
+
+    /// <summary>实例分割：class + 成对归一化多边形顶点。</summary>
+    Segment,
+
+    /// <summary>旋转框检测：class + 4 个归一化角点（9 列）。</summary>
+    Obb
+}
+
+/// <summary>训练数据集构建选项。</summary>
+internal sealed class TrainingBuildOptions
+{
+    /// <summary>跳过没有任何有效标注的图片（默认 false：保留空标签图作为背景负样本）。</summary>
+    public bool SkipEmptyFiles { get; init; }
+
+    /// <summary>仅纳入顶层 checked=true 的已审核图片（默认 false，向后兼容）。</summary>
+    public bool OnlyApproved { get; init; }
+}
+
+/// <summary>任务类型与字符串/中文显示的转换（配置 JSON 与 worker 脚本共用）。</summary>
+internal static class TrainingTaskKinds
+{
+    public static TrainingTaskKind Parse(string? key) => (key ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "segment" or "seg" => TrainingTaskKind.Segment,
+        "obb" => TrainingTaskKind.Obb,
+        _ => TrainingTaskKind.Detect
+    };
+
+    public static string ToKey(TrainingTaskKind task) => task switch
+    {
+        TrainingTaskKind.Segment => "segment",
+        TrainingTaskKind.Obb => "obb",
+        _ => "detect"
+    };
+
+    public static string DisplayName(TrainingTaskKind task) => task switch
+    {
+        TrainingTaskKind.Segment => "分割 Segment",
+        TrainingTaskKind.Obb => "旋转框 OBB",
+        _ => "检测 Detect"
+    };
+}
+
 /// <summary>
 /// 训练数据集准备：把当前工作区的「图片 + Labelme 标注」按指定比例随机切分成
 /// train / val，输出到实验目录下的 dataset 子目录（Ultralytics 标准布局）：
@@ -14,7 +62,11 @@ namespace WWYoloSuite;
 ///     labels/train/*.txt   labels/val/*.txt
 ///
 /// 图片用复制（Windows 下符号链接通常需要额外权限），标注从 Labelme JSON 按
-/// 当前类别顺序转换为 YOLO txt（归一化矩形框），未登记类别的框会被跳过。
+/// 当前类别顺序转换为对应任务的 YOLO txt：
+/// - Detect：归一化矩形框（class cx cy w h），polygon/rotation/quad/circle 取外接框；
+/// - Segment：class + 成对归一化顶点，polygon/quad 保留真实顶点，其余转外接四角；
+/// - OBB：class + 4 个归一化角点（rotation 原生四点，quad 凸四边形取四点，其余取外接四角）。
+/// 未登记类别的框会被跳过。
 /// </summary>
 internal static class TrainingDatasetBuilder
 {
@@ -28,7 +80,25 @@ internal static class TrainingDatasetBuilder
         public int ValCount;
         public int SkippedImages;
         public int TotalBoxes;
+
+        /// <summary>本次构建使用的任务类型 key（detect/segment/obb）。</summary>
+        public string TaskKey = "detect";
+
+        /// <summary>构建过程中的非致命告警（降级几何、跳过图片等），供训练日志展示。</summary>
+        public List<string> Warnings = new();
+
+        /// <summary>按形状中文名累计的降级数量（非该任务原生几何被转成标准格式）。</summary>
+        public Dictionary<string, int> DegradedByKind = new();
     }
+
+    /// <summary>
+    /// 构建切分数据集（旧签名：默认 Detect 任务、默认选项，保持向后兼容）。
+    /// </summary>
+    public static Result Build(string workspaceRoot, string outputDir, double ratio,
+                               IReadOnlyList<string> labelOrder,
+                               IReadOnlyList<string> imageExtensions)
+        => Build(workspaceRoot, outputDir, ratio, labelOrder, imageExtensions,
+                 TrainingTaskKind.Detect, new TrainingBuildOptions());
 
     /// <summary>
     /// 构建切分数据集。
@@ -38,21 +108,25 @@ internal static class TrainingDatasetBuilder
     /// <param name="ratio">训练集比例（0~1），例如 0.8</param>
     /// <param name="labelOrder">类别顺序（tag.yaml 的 names，决定 class_id）</param>
     /// <param name="imageExtensions">识别为图片的扩展名</param>
+    /// <param name="task">训练任务类型（Detect/Segment/Obb）</param>
+    /// <param name="options">构建选项（跳过空标签、仅审核通过）</param>
     public static Result Build(string workspaceRoot, string outputDir, double ratio,
                                IReadOnlyList<string> labelOrder,
-                               IReadOnlyList<string> imageExtensions)
+                               IReadOnlyList<string> imageExtensions,
+                               TrainingTaskKind task, TrainingBuildOptions options)
     {
-        var result = new Result();
+        var result = new Result { TaskKey = TrainingTaskKinds.ToKey(task) };
         if (string.IsNullOrWhiteSpace(workspaceRoot) || !Directory.Exists(workspaceRoot))
         {
             result.Message = "数据集根目录不存在";
             return result;
         }
 
+        options ??= new TrainingBuildOptions();
         ratio = Math.Clamp(ratio, 0.05, 0.95);
         string imagesSrc = LabelmeIO.GetImagesDirectory(workspaceRoot);
 
-        // 1. 收集工作区图片（只取 images 目录下、且有有效标注的）
+        // 1. 收集工作区图片（只取 images 目录下、且有同名 Labelme JSON 的）
         var candidates = new List<ImageEntry>();
         if (Directory.Exists(imagesSrc))
         {
@@ -70,13 +144,22 @@ internal static class TrainingDatasetBuilder
                 string jsonPath = LabelmeIO.GetLabelmePath(file, workspaceRoot);
                 if (!File.Exists(jsonPath)) continue;
 
+                // 仅审核通过：复用导出侧同款读取（顶层 checked=true）
+                if (options.OnlyApproved &&
+                    LabelmeIO.TryReadLabelmeChecked(file, workspaceRoot) != true)
+                {
+                    continue;
+                }
+
                 candidates.Add(new ImageEntry(file, jsonPath));
             }
         }
 
         if (candidates.Count == 0)
         {
-            result.Message = "工作区没有找到带标注的图片，请先在截图/标注页完成标注";
+            result.Message = options.OnlyApproved
+                ? "工作区没有找到「已审核通过」且带标注的图片，请先在标注页审核或关闭「仅审核通过」"
+                : "工作区没有找到带标注的图片，请先在截图/标注页完成标注";
             return result;
         }
 
@@ -103,12 +186,12 @@ internal static class TrainingDatasetBuilder
             ClearDirectoryFiles(d);
         }
 
-        // 4. 复制图片 + 生成 YOLO txt
+        // 4. 复制图片 + 生成对应任务的 YOLO txt
         int totalBoxes = 0;
-        WriteSplit(trainSet, imgTrain, lblTrain, labelOrder, ref totalBoxes, ref result);
-        WriteSplit(valSet, imgVal, lblVal, labelOrder, ref totalBoxes, ref result);
+        WriteSplit(trainSet, imgTrain, lblTrain, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result);
+        WriteSplit(valSet, imgVal, lblVal, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result);
 
-        // 5. 生成 data.yaml
+        // 5. 生成 data.yaml（Detect/Segment/OBB 的目录结构与 names 一致，任务由 worker 的 task= 区分）
         string dataYaml = Path.Combine(outputDir, "data.yaml");
         var sb = new StringBuilder();
         sb.Append("path: ").Append(NormalizePath(outputDir)).Append('\n');
@@ -125,18 +208,75 @@ internal static class TrainingDatasetBuilder
         result.TrainCount = trainSet.Count;
         result.ValCount = valSet.Count;
         result.TotalBoxes = totalBoxes;
-        result.Message = $"数据集已准备：训练 {trainSet.Count} 张，验证 {valSet.Count} 张，共 {totalBoxes} 个矩形框";
+
+        string unit = task switch
+        {
+            TrainingTaskKind.Segment => "个分割多边形",
+            TrainingTaskKind.Obb => "个旋转框",
+            _ => "个检测框"
+        };
+        result.Message = $"数据集已准备（{TrainingTaskKinds.DisplayName(task)}）：训练 {trainSet.Count} 张，验证 {valSet.Count} 张，共 {totalBoxes} {unit}";
+
+        // 降级几何汇总（非该任务原生的形状被转成标准格式）
+        if (result.DegradedByKind.Count > 0)
+        {
+            var parts = result.DegradedByKind
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => $"{kv.Value} 个{kv.Key}");
+            result.Warnings.Add("以下几何已按当前任务格式转换：" + string.Join("、", parts));
+        }
+        if (result.SkippedImages > 0)
+            result.Warnings.Add($"跳过 {result.SkippedImages} 张图片（复制失败、尺寸缺失或无有效标注）");
+
         return result;
     }
 
     private static void WriteSplit(List<ImageEntry> entries, string imgDir, string lblDir,
-                                   IReadOnlyList<string> labelOrder, ref int totalBoxes,
-                                   ref Result result)
+                                   string workspaceRoot, IReadOnlyList<string> labelOrder,
+                                   TrainingTaskKind task, TrainingBuildOptions options,
+                                   ref int totalBoxes, ref Result result)
     {
         foreach (var entry in entries)
         {
             string name = Path.GetFileNameWithoutExtension(entry.ImagePath);
             string ext = Path.GetExtension(entry.ImagePath);
+
+            // 读取图片尺寸（LabelMe JSON 的 imageWidth/imageHeight）；失败则无法归一化，跳过该图
+            if (!LabelmeIO.TryReadLabelmeImageSize(entry.ImagePath, workspaceRoot, out int imgW, out int imgH)
+                || imgW <= 0 || imgH <= 0)
+            {
+                result.SkippedImages++;
+                result.Warnings.Add($"跳过（缺少有效尺寸）：{Path.GetFileName(entry.ImagePath)}");
+                continue;
+            }
+
+            var shapes = LabelmeIO.LoadLabelme(entry.ImagePath, workspaceRoot);
+            var lines = new List<string>();
+
+            foreach (var s in shapes)
+            {
+                int classId = IndexOf(labelOrder, s.Label);
+                if (classId < 0) continue;              // 未登记类别跳过
+
+                string? line = task switch
+                {
+                    TrainingTaskKind.Segment => BuildSegmentLine(s, classId, imgW, imgH, result),
+                    TrainingTaskKind.Obb => BuildObbLine(s, classId, imgW, imgH, result),
+                    _ => BuildDetectLine(s, classId, imgW, imgH, result)
+                };
+                if (line != null)
+                {
+                    lines.Add(line);
+                    totalBoxes++;
+                }
+            }
+
+            // 跳过空标签：无任何有效行时不复制图片、不写 txt
+            if (options.SkipEmptyFiles && lines.Count == 0)
+            {
+                result.SkippedImages++;
+                continue;
+            }
 
             // 复制图片（覆盖同名旧文件）
             string destImg = Path.Combine(imgDir, name + ext);
@@ -150,41 +290,148 @@ internal static class TrainingDatasetBuilder
                 continue;
             }
 
-            // 读取标注并生成 YOLO txt（矩形框 → 归一化 cx cy w h）
-            int imgW = 0, imgH = 0;
-            try
-            {
-                var doc = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(entry.JsonPath));
-                if (doc?["imageWidth"] is System.Text.Json.Nodes.JsonValue wv) imgW = wv.GetValue<int>();
-                if (doc?["imageHeight"] is System.Text.Json.Nodes.JsonValue hv) imgH = hv.GetValue<int>();
-            }
-            catch { /* 尺寸读取失败则跳过该图标注 */ }
-
-            var shapes = LabelmeIO.LoadLabelme(entry.ImagePath);
-            var sb = new StringBuilder();
-            foreach (var s in shapes)
-            {
-                int classId = IndexOf(labelOrder, s.Label);
-                if (classId < 0) continue;              // 未登记类别跳过
-                if (imgW <= 0 || imgH <= 0) continue;
-
-                double cx = (s.X + s.Width / 2) / imgW;
-                double cy = (s.Y + s.Height / 2) / imgH;
-                double w = s.Width / imgW;
-                double h = s.Height / imgH;
-
-                sb.Append(classId).Append(' ')
-                  .Append(Fmt(cx)).Append(' ')
-                  .Append(Fmt(cy)).Append(' ')
-                  .Append(Fmt(w)).Append(' ')
-                  .Append(Fmt(h)).Append('\n');
-                totalBoxes++;
-            }
-
+            // 写 YOLO txt（lines 为空时写 0 字节文件，作为背景负样本；Ultralytics 支持空标签）
             string destLbl = Path.Combine(lblDir, name + ".txt");
-            File.WriteAllText(destLbl, sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(destLbl,
+                lines.Count == 0 ? "" : string.Join("\n", lines) + "\n",
+                new UTF8Encoding(false));
         }
     }
+
+    /// <summary>Detect：class cx cy w h（外接框归一化）。</summary>
+    private static string? BuildDetectLine(AnnotationShape s, int classId, int imgW, int imgH, Result result)
+    {
+        double cx = (s.X + s.Width / 2) / imgW;
+        double cy = (s.Y + s.Height / 2) / imgH;
+        double w = s.Width / imgW;
+        double h = s.Height / imgH;
+
+        // 非矩形几何在检测通道统一取外接框，记录降级
+        if (!string.Equals(s.ShapeType, "rectangle", StringComparison.OrdinalIgnoreCase))
+            AccumulateDegraded(result, ShapeDisplayName(s));
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{classId} {Fmt(cx)} {Fmt(cy)} {Fmt(w)} {Fmt(h)}");
+    }
+
+    /// <summary>Segment：class + 成对归一化顶点（polygon/quad 真实顶点，其余外接四角）。</summary>
+    private static string? BuildSegmentLine(AnnotationShape s, int classId, int imgW, int imgH, Result result)
+    {
+        // rotation/circle 在分割通道丢失角度/圆形轮廓，转外接四角，记录降级；
+        // rectangle 转四角是 seg 格式的标准要求，polygon/quad 保留真实顶点，均不告警。
+        if (s.IsRotation || s.IsCircle)
+            AccumulateDegraded(result, ShapeDisplayName(s));
+
+        var pts = LabelmeIO.GetSegmentationPoints(s);
+        if (pts == null || pts.Count < 3) return null;
+
+        var sb = new StringBuilder();
+        sb.Append(classId);
+        foreach (var p in pts)
+        {
+            double nx = Math.Clamp(p[0] / imgW, 0.0, 1.0);
+            double ny = Math.Clamp(p[1] / imgH, 0.0, 1.0);
+            sb.Append(' ').Append(Fmt(nx)).Append(' ').Append(Fmt(ny));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>OBB：class + 4 个归一化角点（9 列）。</summary>
+    private static string? BuildObbLine(AnnotationShape s, int classId, int imgW, int imgH, Result result)
+    {
+        bool native = false;
+        List<List<double>>? corners = null;
+
+        if (s.IsRotation && s.PolygonPoints is { Count: >= 4 })
+        {
+            // 旋转框：原生 4 角点（左上、右上、右下、左下，顺时针）
+            corners = s.PolygonPoints.Take(4)
+                .Select(p => new List<double> { p[0], p[1] }).ToList();
+            native = true;
+        }
+        else if (s.IsQuadrilateral && s.PolygonPoints is { Count: >= 4 })
+        {
+            var quad = s.PolygonPoints.Take(4)
+                .Select(p => new List<double> { p[0], p[1] }).ToList();
+            if (IsConvexQuad(quad))
+            {
+                corners = quad;
+                native = true;
+            }
+            else
+            {
+                // 凹/自交四边形无法作为 OBB，降级为轴对齐外接框四角
+                corners = AxisAlignedCorners(s);
+                AccumulateDegraded(result, "凹四边形");
+            }
+        }
+        else
+        {
+            // rectangle/circle/polygon：统一取轴对齐外接框四角
+            corners = AxisAlignedCorners(s);
+        }
+
+        if (!native && !string.Equals(s.ShapeType, "rectangle", StringComparison.OrdinalIgnoreCase))
+            AccumulateDegraded(result, ShapeDisplayName(s));
+        else if (!native && string.Equals(s.ShapeType, "rectangle", StringComparison.OrdinalIgnoreCase))
+            AccumulateDegraded(result, "矩形");
+
+        if (corners == null || corners.Count < 4) return null;
+
+        var sb = new StringBuilder();
+        sb.Append(classId);
+        for (int i = 0; i < 4; i++)
+        {
+            double nx = Math.Clamp(corners[i][0] / imgW, 0.0, 1.0);
+            double ny = Math.Clamp(corners[i][1] / imgH, 0.0, 1.0);
+            sb.Append(' ').Append(Fmt(nx)).Append(' ').Append(Fmt(ny));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>轴对齐外接框的 4 个角点（左上、右上、右下、左下）。</summary>
+    private static List<List<double>> AxisAlignedCorners(AnnotationShape s) => new()
+    {
+        new List<double> { s.X, s.Y },
+        new List<double> { s.Right, s.Y },
+        new List<double> { s.Right, s.Bottom },
+        new List<double> { s.X, s.Bottom }
+    };
+
+    /// <summary>判断 4 点是否为凸四边形（相邻边叉积同号且面积非零）；凹/自交返回 false。</summary>
+    private static bool IsConvexQuad(IReadOnlyList<List<double>> pts)
+    {
+        if (pts == null || pts.Count < 4) return false;
+        int sign = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            var a = pts[i];
+            var b = pts[(i + 1) % 4];
+            var c = pts[(i + 2) % 4];
+            double cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+            if (Math.Abs(cross) < 1e-6) continue;
+            int s = cross > 0 ? 1 : -1;
+            if (sign == 0) sign = s;
+            else if (sign != s) return false;
+        }
+        return sign != 0;
+    }
+
+    private static void AccumulateDegraded(Result result, string kindName)
+    {
+        result.DegradedByKind.TryGetValue(kindName, out int n);
+        result.DegradedByKind[kindName] = n + 1;
+    }
+
+    private static string ShapeDisplayName(AnnotationShape s) =>
+        LabelmeIO.GetShapeExportKind(s) switch
+        {
+            LabelmeIO.ShapeExportKind.Polygon => "多边形",
+            LabelmeIO.ShapeExportKind.Quadrilateral => "四边形",
+            LabelmeIO.ShapeExportKind.Rotation => "旋转框",
+            LabelmeIO.ShapeExportKind.Circle => "圆形",
+            _ => "矩形"
+        };
 
     private sealed record ImageEntry(string ImagePath, string JsonPath);
 

@@ -125,6 +125,12 @@ public partial class MainWindow
             UpdateExistingModelHint();
         }
 
+        // 训练任务（数据页选择）：Detect/Segment/OBB，决定数据集格式与 worker 的 task 参数
+        var task = GetSelectedTrainingTask();
+        model = TrainingModelTextBox.Text.Trim();   // 续训可能已把基座改为 best.pt，重新读取
+        if (!ConfirmTaskModelMatch(task, model))
+            return;
+
         Directory.CreateDirectory(runDir);
 
         // 备份已有的 best.pt，避免覆盖后无法回退
@@ -143,12 +149,24 @@ public partial class MainWindow
             Path.Combine(runDir, "dataset"),
             ratio,
             _labelManager.Labels,
-            ImageExtensions);
+            ImageExtensions,
+            task,
+            new TrainingBuildOptions());
 
         if (dsResult.Success)
         {
             trainData = dsResult.DataYamlPath;
             AppendLog($"=== 数据集准备 ===\n{dsResult.Message}\ndata={trainData}");
+            foreach (string warning in dsResult.Warnings)
+                AppendLog($"  · {warning}");
+
+            if (dsResult.TotalBoxes == 0)
+            {
+                var empty = MessageBox.Show(
+                    "数据集已切分，但没有生成任何有效标注行（可能类别未登记或标注为空）。\n继续训练大概率失败，是否仍要启动？",
+                    "无有效标注", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (empty != MessageBoxResult.Yes) return;
+            }
         }
         else if (!string.IsNullOrWhiteSpace(data) && File.Exists(data))
         {
@@ -174,14 +192,14 @@ public partial class MainWindow
         ArchivePreviousResultsCsv(runDir);
 
         // ---- 3. 生成 worker 脚本 ----
-        string scriptPath = BuildTrainScript(runDir, trainData);
+        string scriptPath = BuildTrainScript(runDir, trainData, task);
         string fullCommand = $"\"{pythonExe}\" -u \"{scriptPath}\"";
 
         // 重置界面
         TrainingLogTextBlock.Text = "";
         AppendLog("=== 开始训练 ===");
         AppendLog(fullCommand);
-        AppendLog(BuildConfigSummary(trainData));
+        AppendLog(BuildConfigSummary(trainData, task));
         AppendParameterEffectivenessNotes();
 
         // 继续训练时说明基座来源（已完成训练的权重被 strip_optimizer 清掉了 optimizer 状态，
@@ -342,7 +360,7 @@ public partial class MainWindow
     /// 生成 worker 脚本：把日志/完成/错误以带前缀 JSON 事件输出到 stdout，
     /// 同时把日志写入 logs 文件；训练用 YOLO API 参数（对齐参考命令）。
     /// </summary>
-    private string BuildTrainScript(string runDir, string trainData)
+    private string BuildTrainScript(string runDir, string trainData, TrainingTaskKind task)
     {
         string model = TrainingModelTextBox.Text.Trim();
         string project = TrainingProjectTextBox.Text.Trim();
@@ -403,7 +421,7 @@ public partial class MainWindow
         sb.AppendLine("        emit(\"training_started\", total_epochs=" + _trainEpochTotal + ")");
         sb.AppendLine("        model = YOLO(" + PyStr(model) + ")");
         sb.AppendLine("        model.train(");
-        AppendTrainKwargs(sb, trainData, project, name, classesPy, deviceArg);
+        AppendTrainKwargs(sb, trainData, project, name, classesPy, deviceArg, task);
         sb.AppendLine("            verbose=False, show=False, exist_ok=True,");   // exist_ok: 结果固定写到 detect/<Name>
         sb.AppendLine("        )");
         sb.AppendLine("        emit(\"training_completed\")");   // 训练成功事件（C# 据此判定成功，而非只看退出码）
@@ -434,9 +452,10 @@ public partial class MainWindow
 
     /// <summary>追加 model.train 的参数（每行一个），对齐参考命令。</summary>
     private void AppendTrainKwargs(StringBuilder sb, string trainData, string project, string name,
-                                   string classesPy, string deviceArg)
+                                   string classesPy, string deviceArg, TrainingTaskKind task)
     {
         sb.AppendLine($"            data={PyStr(trainData)},");
+        sb.AppendLine($"            task={PyStr(TrainingTaskKinds.ToKey(task))},");
         sb.AppendLine($"            project={PyStr(project)},");
         sb.AppendLine($"            name={PyStr(name)},");
         // device 用字符串传：cpu / "0" / "0,1"（多卡自动走 DDP）
@@ -474,7 +493,9 @@ public partial class MainWindow
         sb.AppendLine($"            perspective={PyNum(DecText(PerspectiveTextBox.Text, 0.0).ToString(CultureInfo.InvariantCulture))},");
         sb.AppendLine($"            dropout={PyNum(DecText(DropoutTextBox.Text, 0.0).ToString(CultureInfo.InvariantCulture))},");
         sb.AppendLine($"            fraction={PyNum(DecText(FractionTextBox.Text, 1.0).ToString(CultureInfo.InvariantCulture))},");
-        sb.AppendLine($"            rect={PyBool(RectCheckBox.IsChecked)},");
+        // rect 矩形批处理仅检测任务适用；分割/OBB 强制关闭，避免 Ultralytics 报参数不支持
+        bool rectEnabled = task == TrainingTaskKind.Detect && RectCheckBox.IsChecked == true;
+        sb.AppendLine($"            rect={PyBool(rectEnabled)},");
         sb.AppendLine($"            box={PyNum(DecText(BoxLossTextBox.Text, 7.5).ToString(CultureInfo.InvariantCulture))},");
         sb.AppendLine($"            cls={PyNum(DecText(ClsLossTextBox.Text, 0.5).ToString(CultureInfo.InvariantCulture))},");
         sb.AppendLine($"            dfl={PyNum(DecText(DflLossTextBox.Text, 1.5).ToString(CultureInfo.InvariantCulture))},");
@@ -484,9 +505,9 @@ public partial class MainWindow
     }
 
     /// <summary>供日志显示的配置摘要。</summary>
-    private string BuildConfigSummary(string trainData)
+    private string BuildConfigSummary(string trainData, TrainingTaskKind task)
     {
-        var sb = new StringBuilder("Training command: yolo detect train data=");
+        var sb = new StringBuilder($"Training command: yolo {TrainingTaskKinds.ToKey(task)} train data=");
         sb.Append(trainData);
         sb.Append(" model=").Append(TrainingModelTextBox.Text.Trim());
         sb.Append(" project=").Append(TrainingProjectTextBox.Text.Trim());
@@ -498,6 +519,34 @@ public partial class MainWindow
         sb.Append(" optimizer=").Append(OptimizerComboBox.Text.Trim());
         sb.Append(" multi_scale=").Append(MultiScaleComboBox.Text.Trim());
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 训练前软校验：任务与模型文件名是否明显匹配（seg/obb/detect）。
+    /// 仅警告不硬拦（自定义权重、续训 best.pt 可能不含任务后缀），用户确认后可继续。
+    /// </summary>
+    private bool ConfirmTaskModelMatch(TrainingTaskKind task, string model)
+    {
+        string fileName = Path.GetFileName(model);
+        string m = Path.GetFileNameWithoutExtension(model).ToLowerInvariant();
+        bool mismatch = task switch
+        {
+            TrainingTaskKind.Segment => !m.Contains("seg"),
+            TrainingTaskKind.Obb => !m.Contains("obb"),
+            _ => m.Contains("seg") || m.Contains("obb")
+        };
+        if (!mismatch) return true;
+
+        string hint = task switch
+        {
+            TrainingTaskKind.Segment => "分割任务通常使用 *-seg.pt（例如 yolo11n-seg.pt）。",
+            TrainingTaskKind.Obb => "旋转框任务通常使用 *-obb.pt（例如 yolo11n-obb.pt）。",
+            _ => "检测任务通常使用不含 seg/obb 的检测模型（例如 yolo11n.pt）。"
+        };
+        var r = MessageBox.Show(
+            $"当前任务为「{TrainingTaskKinds.DisplayName(task)}」，但模型「{fileName}」看起来与任务不匹配。\n{hint}\n\n仍要继续训练吗？",
+            "模型与任务可能不匹配", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        return r == MessageBoxResult.Yes;
     }
 
     /// <summary>
@@ -1158,6 +1207,14 @@ public partial class MainWindow
         string name = TrainingNameTextBox.Text.Trim();
         string model = TrainingModelTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(name)) return;
+
+        // 本轮仅打通 Detect 的训练后自动标注联动；Segment/OBB 的 ONNX 推理配置适配留待后续，
+        // 这里显式跳过，避免写出 type=detect 的错误配置误导自动标注。
+        if (GetSelectedTrainingTask() != TrainingTaskKind.Detect)
+        {
+            AppendLog($"当前为{TrainingTaskKinds.DisplayName(GetSelectedTrainingTask())}任务，其 ONNX 自动标注配置适配将在后续版本支持；本次仅导出 ONNX，不生成检测推理配置。");
+            return;
+        }
 
         string configPath = Path.Combine(runDir, name + ".yaml");
         var sb = new StringBuilder();

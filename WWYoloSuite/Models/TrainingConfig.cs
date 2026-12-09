@@ -82,6 +82,9 @@ public class TrainConfig
     public int? Workers { get; set; }
     public string? Classes { get; set; }
     public bool? SingleClass { get; set; }
+
+    /// <summary>训练任务类型：detect（默认）/ segment / obb。旧配置缺省按 detect 处理。</summary>
+    public string? TaskType { get; set; }
 }
 
 /// <summary>高级设置（训练策略 / 学习率 / 预热 / 数据增强 / 正则化 / 损失权重）。</summary>

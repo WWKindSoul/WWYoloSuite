@@ -35,7 +35,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     // 训练页数据集统计后台扫描 + 按目录缓存（原始标签计数，行拼装在 UI 线程按当前类别顺序进行）
     private CancellationTokenSource? _statsScanCts;
-    private Dictionary<string, int>? _datasetStatsCache;
+    private Dictionary<string, TrainingSummaryRow>? _datasetStatsCache;
     private string? _datasetStatsCacheRoot;
     private int _datasetStatsValidImages;
     private HwndSource? _hwndSource;
@@ -193,7 +193,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         _ = Task.Run(() =>
         {
-            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var counts = new Dictionary<string, TrainingSummaryRow>(StringComparer.Ordinal);
             int validImages = 0;
             try
             {
@@ -202,7 +202,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 if (Directory.Exists(imagesDir))
                     CollectImageFiles(imagesDir, images, 0);
 
-                // 按标签累加矩形框（当前项目标注 shape_type 均为 rectangle）
+                // 按标签 + 形状类型分桶统计（检测/分割/OBB 数据页矩阵共用）
                 foreach (string imagePath in images)
                 {
                     if (token.IsCancellationRequested) return;
@@ -216,8 +216,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     {
                         string label = shape.Label;
                         if (string.IsNullOrWhiteSpace(label)) continue;
-                        counts.TryGetValue(label, out int c);
-                        counts[label] = c + 1;
+                        if (!counts.TryGetValue(label, out var row))
+                        {
+                            row = new TrainingSummaryRow { Label = label };
+                            counts[label] = row;
+                        }
+                        switch ((shape.ShapeType ?? "rectangle").Trim().ToLowerInvariant())
+                        {
+                            case "polygon": row.Polygon++; break;
+                            case "rotation": row.Rotation++; break;
+                            case "quadrilateral": row.Quadrilateral++; break;
+                            case "circle": row.Circle++; break;
+                            default: row.Rectangle++; break;
+                        }
                     }
                 }
             }
@@ -246,42 +257,107 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _datasetStatsCacheRoot = null;
     }
 
-    /// <summary>在 UI 线程把后台扫描得到的原始标签计数拼成表格行（类别顺序取当前 tag.yaml）。</summary>
-    private void BindTrainingSummary(Dictionary<string, int> counts, int validImages)
+    /// <summary>在 UI 线程把后台扫描得到的按形状分桶计数拼成表格行（类别顺序取当前 tag.yaml）。</summary>
+    private void BindTrainingSummary(Dictionary<string, TrainingSummaryRow> counts, int validImages)
     {
         var rows = new List<TrainingSummaryRow>();
-        int total = 0;
+        int sumPolygon = 0, sumRectangle = 0, sumRotation = 0, sumQuad = 0, sumCircle = 0;
         var knownLabels = new HashSet<string>(_labelManager.Labels, StringComparer.Ordinal);
+
+        TrainingSummaryRow BuildRow(string label, TrainingSummaryRow? src)
+        {
+            int polygon = src?.Polygon ?? 0;
+            int rectangle = src?.Rectangle ?? 0;
+            int rotation = src?.Rotation ?? 0;
+            int quad = src?.Quadrilateral ?? 0;
+            int circle = src?.Circle ?? 0;
+            return new TrainingSummaryRow
+            {
+                Label = label,
+                Polygon = polygon,
+                Rectangle = rectangle,
+                Rotation = rotation,
+                Quadrilateral = quad,
+                Circle = circle,
+                Total = polygon + rectangle + rotation + quad + circle
+            };
+        }
 
         // 先按 tag.yaml 类别顺序输出
         foreach (string label in _labelManager.Labels)
         {
-            if (counts.TryGetValue(label, out int n))
-            {
-                rows.Add(new TrainingSummaryRow { Label = label, Rectangle = n, Total = n });
-                total += n;
-            }
-            else
-            {
-                rows.Add(new TrainingSummaryRow { Label = label, Rectangle = 0, Total = 0 });
-            }
+            counts.TryGetValue(label, out var src);
+            var row = BuildRow(label, src);
+            rows.Add(row);
+            sumPolygon += row.Polygon;
+            sumRectangle += row.Rectangle;
+            sumRotation += row.Rotation;
+            sumQuad += row.Quadrilateral;
+            sumCircle += row.Circle;
         }
 
         // JSON 中出现但未登记到 tag.yaml 的标签追加在后（不修改缓存字典）
         foreach (var kv in counts.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
             if (knownLabels.Contains(kv.Key)) continue;
-            rows.Add(new TrainingSummaryRow { Label = kv.Key, Rectangle = kv.Value, Total = kv.Value });
-            total += kv.Value;
+            var row = BuildRow(kv.Key, kv.Value);
+            rows.Add(row);
+            sumPolygon += row.Polygon;
+            sumRectangle += row.Rectangle;
+            sumRotation += row.Rotation;
+            sumQuad += row.Quadrilateral;
+            sumCircle += row.Circle;
         }
 
         rows.Add(new TrainingSummaryRow
         {
-            Label = "合计", Rectangle = total, Total = total, IsTotal = true
+            Label = "合计",
+            Polygon = sumPolygon,
+            Rectangle = sumRectangle,
+            Rotation = sumRotation,
+            Quadrilateral = sumQuad,
+            Circle = sumCircle,
+            Total = sumPolygon + sumRectangle + sumRotation + sumQuad + sumCircle,
+            IsTotal = true
         });
 
         TrainingSummaryDataGrid.ItemsSource = rows;
         TrainingValidImageTextBlock.Text = $"有效图片：{validImages}，要求：0";
+    }
+
+    /// <summary>读取数据页当前选中的训练任务。</summary>
+    private TrainingTaskKind GetSelectedTrainingTask()
+    {
+        if (TrainingTaskSegmentRadio.IsChecked == true) return TrainingTaskKind.Segment;
+        if (TrainingTaskObbRadio.IsChecked == true) return TrainingTaskKind.Obb;
+        return TrainingTaskKind.Detect;
+    }
+
+    /// <summary>按配置回填数据页任务单选（旧配置缺省 detect）。</summary>
+    private void SetSelectedTrainingTask(string? taskKey)
+    {
+        var task = TrainingTaskKinds.Parse(taskKey);
+        TrainingTaskDetectRadio.IsChecked = task == TrainingTaskKind.Detect;
+        TrainingTaskSegmentRadio.IsChecked = task == TrainingTaskKind.Segment;
+        TrainingTaskObbRadio.IsChecked = task == TrainingTaskKind.Obb;
+        UpdateTrainingTaskHint();
+    }
+
+    private void TrainingTask_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+        UpdateTrainingTaskHint();
+    }
+
+    private void UpdateTrainingTaskHint()
+    {
+        if (TrainingTaskHintTextBlock == null) return;
+        TrainingTaskHintTextBlock.Text = GetSelectedTrainingTask() switch
+        {
+            TrainingTaskKind.Segment => "分割：多边形/四边形保留真实顶点，矩形/旋转框/圆形转外接四角，输出 class + 成对归一化顶点。",
+            TrainingTaskKind.Obb => "旋转框：旋转框/合格四边形保留四点角度，矩形/圆形/多边形按外接四点导出，输出 9 列 OBB 标签。",
+            _ => "检测：矩形/外接框，输出 5 列 YOLO 检测标签；多边形、旋转框、圆形按外接框导出。"
+        };
     }
 
     /// <summary>
