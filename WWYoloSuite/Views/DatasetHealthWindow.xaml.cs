@@ -92,6 +92,7 @@ public partial class DatasetHealthWindow : Window
         SummaryEmptyText.Text = report.EmptyImageCount.ToString();
         SummaryApprovedText.Text = report.ApprovedImageCount.ToString();
         SummaryPendingText.Text = report.PendingReviewCount.ToString();
+        SummaryFailedText.Text = report.FailedReviewCount.ToString();
         SummaryErrorText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Error).ToString();
         SummaryWarningText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Warning).ToString();
         SummaryInfoText.Text = report.Issues.Count(i => i.Severity == IssueSeverity.Info).ToString();

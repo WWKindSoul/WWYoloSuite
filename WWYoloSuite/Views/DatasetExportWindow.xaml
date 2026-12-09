@@ -76,9 +76,9 @@
                           IsChecked="True" VerticalAlignment="Center" />
 
                 <CheckBox Grid.Row="4" Grid.Column="1" x:Name="OnlyApprovedCheckBox"
-                          Content="仅导出已通过审核的图片（跳过待复核；不勾选则全量导出）"
+                          Content="仅导出合格的图片（跳过未验收/不合格；不勾选则全量导出）"
                           Margin="0,10,0,0" IsChecked="False" VerticalAlignment="Center"
-                          ToolTip="勾选后只导出 LabelMe JSON 中 checked=true（已通过）的图片；不勾选则导出全部图片。审核状态在标注页工具栏「标记已通过」设置。" />
+                          ToolTip="勾选后只导出 LabelMe JSON 中 checked=true（合格）的图片；不勾选则导出全部图片。审核状态在标注页工具栏的「未验收/合格/不合格」单选组设置。" />
             </Grid>
         </Border>
 

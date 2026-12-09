@@ -60,14 +60,19 @@
                                Foreground="{StaticResource TextTertiaryBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="已通过" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock Text="合格" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
                     <TextBlock x:Name="SummaryApprovedText" Text="—" FontSize="22" FontWeight="SemiBold"
                                Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="待复核" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock Text="未验收" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
                     <TextBlock x:Name="SummaryPendingText" Text="—" FontSize="22" FontWeight="SemiBold"
                                Foreground="{StaticResource WarningBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="不合格" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                    <TextBlock x:Name="SummaryFailedText" Text="—" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource DangerBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="错误" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
@@ -92,7 +97,7 @@
                 BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
             <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                        TextWrapping="Wrap" LineHeight="18"
-                       Text="体检为只读扫描，不会修改或删除任何数据。「空标注」可能是 M2.5 导入的无目标负样本，属正常提示；「待复核」是审核流程提示，可在标注页标记「已通过」，导出时勾选「仅导出已通过审核」即可只导出合格图片；双击行或点「在标注页打开」可跳转修正。" />
+                       Text="体检为只读扫描，不会修改或删除任何数据。「空标注」可能是 M2.5 导入的无目标负样本，属正常提示；「未验收/不合格」是审核流程提示，可在标注页工具栏单选组设置「合格/不合格/未验收」，导出时勾选「仅导出合格」即可只导出合格图片；双击行或点「在标注页打开」可跳转修正。" />
         </Border>
 
         <!-- 问题列表 -->

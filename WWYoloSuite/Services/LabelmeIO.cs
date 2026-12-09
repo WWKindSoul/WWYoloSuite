@@ -90,11 +90,14 @@ internal static partial class LabelmeIO
         return Path.Combine(dir, name + ".json");
     }
 
-    /// <summary>审核状态：待复核（LabelMe 顶层 checked=false，默认）。</summary>
+    /// <summary>审核状态：未验收（LabelMe 顶层 checked=false 或缺省，默认）。</summary>
     public const string ReviewPending = "pending";
 
-    /// <summary>审核状态：已通过（LabelMe 顶层 checked=true）。</summary>
+    /// <summary>审核状态：合格（LabelMe 顶层 checked=true）。</summary>
     public const string ReviewApproved = "approved";
+
+    /// <summary>审核状态：不合格（LabelMe 顶层 checked="failed"，与 X-AnyLabeling 互通）。</summary>
+    public const string ReviewFailed = "failed";
 
     /// <summary>
     /// 写出 Labelme 格式的标注文件。
@@ -249,17 +252,45 @@ internal static partial class LabelmeIO
         }
     }
 
-    /// <summary>图片级审核状态字符串："approved"（已通过）或 "pending"（待复核，含无文件 / 缺字段）。</summary>
+    /// <summary>把 JSON 顶层 checked 节点归一化为三态：true→approved，"failed"→failed，false/缺省→pending。</summary>
+    public static string NormalizeReviewStatus(JsonNode? checkedNode)
+    {
+        if (checkedNode is JsonValue cv)
+        {
+            if (cv.TryGetValue<bool>(out bool boolValue))
+                return boolValue ? ReviewApproved : ReviewPending;
+            if (cv.TryGetValue<string>(out string? stringValue) &&
+                string.Equals(stringValue?.Trim(), ReviewFailed, StringComparison.OrdinalIgnoreCase))
+                return ReviewFailed;
+        }
+        return ReviewPending;
+    }
+
+    /// <summary>图片级审核状态字符串：approved（合格）/ failed（不合格）/ pending（未验收，含无文件 / 缺字段）。</summary>
     public static string GetReviewStatus(string imagePath, string? datasetRoot = null)
-        => TryReadLabelmeChecked(imagePath, datasetRoot) == true ? ReviewApproved : ReviewPending;
+    {
+        try
+        {
+            string path = GetLabelmePath(imagePath, datasetRoot);
+            if (!File.Exists(path)) return ReviewPending;
+            var node = JsonNode.Parse(File.ReadAllText(path));
+            return NormalizeReviewStatus(node?["checked"]);
+        }
+        catch
+        {
+            return ReviewPending;
+        }
+    }
 
     /// <summary>
     /// 设置图片级审核状态（checked），只更新该字段、保留 shapes 与其他字段。
+    /// status 取 <see cref="ReviewApproved"/>（写 true）/ <see cref="ReviewFailed"/>（写 "failed"）/
+    /// <see cref="ReviewPending"/>（写 false），与 X-AnyLabeling 三态格式互通。
     /// 若图片尚无 LabelMe JSON（例如无目标的负样本），则创建一个空 shapes 的最小 JSON，
-    /// 使审核状态与「有无标注框」解耦：空标注图也可标记为已通过（确认无目标）。
+    /// 使审核状态与「有无标注框」解耦：空标注图也可标记为合格（确认无目标）。
     /// </summary>
-    public static void SetLabelmeChecked(string imagePath, string? datasetRoot, bool approved,
-                                        int imageWidth = 0, int imageHeight = 0)
+    public static void SetReviewStatus(string imagePath, string? datasetRoot, string status,
+                                       int imageWidth = 0, int imageHeight = 0)
     {
         string path = GetLabelmePath(imagePath, datasetRoot);
 
@@ -289,7 +320,9 @@ internal static partial class LabelmeIO
             };
         }
 
-        root["checked"] = approved;
+        root["checked"] = status == ReviewApproved ? JsonValue.Create(true)
+            : status == ReviewFailed ? JsonValue.Create(ReviewFailed)
+            : JsonValue.Create(false);
         if (root["version"] is null) root["version"] = "4.3.4";
         if (root["flags"] is null) root["flags"] = new JsonObject();
         if (root["shapes"] is null) root["shapes"] = new JsonArray();
@@ -302,6 +335,12 @@ internal static partial class LabelmeIO
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
                           new UTF8Encoding(false));
     }
+
+    /// <summary>兼容旧调用：以布尔值设置审核状态（true=合格，false=未验收）。</summary>
+    public static void SetLabelmeChecked(string imagePath, string? datasetRoot, bool approved,
+                                        int imageWidth = 0, int imageHeight = 0)
+        => SetReviewStatus(imagePath, datasetRoot,
+            approved ? ReviewApproved : ReviewPending, imageWidth, imageHeight);
 
     /// <summary>
     /// 判断该图片是否已有实际标注（至少一个框）。
@@ -417,8 +456,7 @@ internal static partial class LabelmeIO
         {
             var node = JsonNode.Parse(jsonText);
             int count = node?["shapes"] is JsonArray shapes ? shapes.Count : 0;
-            bool approved = node?["checked"] is JsonValue cv && cv.TryGetValue<bool>(out bool ck) && ck;
-            return (count, approved ? ReviewApproved : ReviewPending);
+            return (count, NormalizeReviewStatus(node?["checked"]));
         }
         catch
         {

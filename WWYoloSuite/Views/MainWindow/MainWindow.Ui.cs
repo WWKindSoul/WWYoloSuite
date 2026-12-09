@@ -32,8 +32,9 @@ public partial class MainWindow
     private const string FilterLabeled = "已标注";
 
     private const string ReviewFilterAll = "全部审核";
-    private const string ReviewFilterPending = "待复核";
-    private const string ReviewFilterApproved = "已通过";
+    private const string ReviewFilterPending = "未验收";
+    private const string ReviewFilterApproved = "合格";
+    private const string ReviewFilterFailed = "不合格";
 
     /// <summary>搜索框与筛选条件（文件列表过滤）。</summary>
     private string _fileSearchText = "";
@@ -305,12 +306,15 @@ public partial class MainWindow
                 !file.Name.Contains(_fileSearchText, StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            // 审核状态维度（与有无标注解耦）：待复核 / 已通过
+            // 审核状态维度（与有无标注解耦）：未验收 / 合格 / 不合格
             if (_reviewFilterMode == ReviewFilterPending &&
-                file.ReviewStatus == LabelmeIO.ReviewApproved)
+                file.ReviewStatus != LabelmeIO.ReviewPending)
                 return false;
             if (_reviewFilterMode == ReviewFilterApproved &&
                 file.ReviewStatus != LabelmeIO.ReviewApproved)
+                return false;
+            if (_reviewFilterMode == ReviewFilterFailed &&
+                file.ReviewStatus != LabelmeIO.ReviewFailed)
                 return false;
 
             return _fileFilterMode switch

@@ -90,12 +90,12 @@ internal static partial class LabelmeIO
         {
             // 仅导出已通过但一张都没导出：给出可操作提示，避免误以为导出为空是 bug
             if (onlyApproved && r.ImageCount == 0 && r.SkippedReviewCount > 0)
-                r.Message = $"没有已通过审核的图片可导出（{r.SkippedReviewCount} 张待复核/未审核图片被跳过）。可取消「仅导出已通过审核」以全量导出。";
+                r.Message = $"没有合格的图片可导出（{r.SkippedReviewCount} 张未验收/不合格图片被跳过）。可取消「仅导出合格」以全量导出。";
             return r;
         }
 
         if (onlyApproved && r.SkippedReviewCount > 0)
-            r.Message += $"；审核过滤跳过 {r.SkippedReviewCount} 张待复核/未审核图片";
+            r.Message += $"；审核过滤跳过 {r.SkippedReviewCount} 张未验收/不合格图片";
 
         ct.ThrowIfCancellationRequested();
 
@@ -418,7 +418,7 @@ internal static partial class LabelmeIO
         sb.AppendLine("标注框数: " + r.AnnotationCount);
         if (r.OnlyApproved)
         {
-            sb.AppendLine("审核过滤: 仅导出已通过（LabelMe checked=true）");
+            sb.AppendLine("审核过滤: 仅导出合格（LabelMe checked=true）");
             sb.AppendLine("因未通过审核跳过图片数: " + r.SkippedReviewCount);
         }
         sb.AppendLine("类别数: " + labels.Count);

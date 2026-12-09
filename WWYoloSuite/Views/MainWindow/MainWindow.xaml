@@ -2109,10 +2109,11 @@
 
                                 <ComboBox x:Name="ReviewFilterComboBox" Height="24" Margin="0,3,0,0"
                                           SelectionChanged="ReviewFilterComboBox_SelectionChanged"
-                                          ToolTip="按审核状态筛选文件（待复核 / 已通过）">
+                                          ToolTip="按审核状态筛选文件（未验收 / 合格 / 不合格）">
                                     <ComboBoxItem Content="全部审核" IsSelected="True" />
-                                    <ComboBoxItem Content="待复核" />
-                                    <ComboBoxItem Content="已通过" />
+                                    <ComboBoxItem Content="未验收" />
+                                    <ComboBoxItem Content="合格" />
+                                    <ComboBoxItem Content="不合格" />
                                 </ComboBox>
 
                                 <Button x:Name="DatasetHealthButton" Content="数据体检" Height="26" Margin="0,6,0,0"
@@ -2224,6 +2225,9 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsApproved}" Value="True">
                                                                     <Setter Property="Foreground" Value="#1E8E3E" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                                                    <Setter Property="Foreground" Value="#D13438" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -2518,11 +2522,18 @@
                                     <ui:SymbolIcon Symbol="Tag16" FontSize="14" />
                                 </ToggleButton>
 
-                                <Button x:Name="ReviewApproveButton" Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
-                                        Click="ReviewApproveButton_Click"
-                                        ToolTip="标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消">
-                                    <ui:SymbolIcon x:Name="ReviewApproveIcon" Symbol="Circle16" FontSize="14" />
-                                </Button>
+                                <StackPanel x:Name="ReviewStatusGroup" Orientation="Horizontal" Height="24" Margin="6,0,0,0"
+                                            VerticalAlignment="Center" IsEnabled="False">
+                                    <RadioButton x:Name="ReviewPendingRadio" Content="未验收" GroupName="ReviewStatus"
+                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
+                                                 Checked="ReviewStatusRadio_Checked" />
+                                    <RadioButton x:Name="ReviewApprovedRadio" Content="合格" GroupName="ReviewStatus"
+                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
+                                                 Checked="ReviewStatusRadio_Checked" />
+                                    <RadioButton x:Name="ReviewFailedRadio" Content="不合格" GroupName="ReviewStatus"
+                                                 FontSize="12" VerticalAlignment="Center" Margin="2,0"
+                                                 Checked="ReviewStatusRadio_Checked" />
+                                </StackPanel>
 
                                 <Button Width="27" MinWidth="0" Height="24" Padding="0" Margin="1,0"
                                         Click="DeleteSelectedShape_Click"

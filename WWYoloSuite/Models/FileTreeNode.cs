@@ -83,22 +83,30 @@ internal sealed class FileTreeRow : INotifyPropertyChanged
         get => _reviewStatus;
         set
         {
-            string normalized = string.Equals(value, LabelmeIO.ReviewApproved, StringComparison.OrdinalIgnoreCase)
-                ? LabelmeIO.ReviewApproved
+            string normalized =
+                string.Equals(value, LabelmeIO.ReviewApproved, StringComparison.OrdinalIgnoreCase) ? LabelmeIO.ReviewApproved
+                : string.Equals(value, LabelmeIO.ReviewFailed, StringComparison.OrdinalIgnoreCase) ? LabelmeIO.ReviewFailed
                 : LabelmeIO.ReviewPending;
             if (_reviewStatus == normalized) return;
             _reviewStatus = normalized;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ReviewStatusText));
             OnPropertyChanged(nameof(IsApproved));
+            OnPropertyChanged(nameof(IsFailed));
         }
     }
 
-    /// <summary>是否已通过审核（用于列表徽标颜色触发器）。</summary>
+    /// <summary>是否合格（用于列表徽标绿色触发器）。</summary>
     public bool IsApproved => _reviewStatus == LabelmeIO.ReviewApproved;
 
-    /// <summary>审核状态文案：✓ 已通过 / 待复核。</summary>
-    public string ReviewStatusText => IsApproved ? "✓ 已通过" : "待复核";
+    /// <summary>是否不合格（用于列表徽标红色触发器）。</summary>
+    public bool IsFailed => _reviewStatus == LabelmeIO.ReviewFailed;
+
+    /// <summary>审核状态文案：✓ 合格 / ✗ 不合格 / 未验收。</summary>
+    public string ReviewStatusText =>
+        IsApproved ? "✓ 合格"
+        : IsFailed ? "✗ 不合格"
+        : "未验收";
 
     /// <summary>
     /// 列表缩略图（小尺寸解码，避免加载原图占用大量内存）。

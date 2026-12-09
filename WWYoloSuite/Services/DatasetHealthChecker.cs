@@ -59,8 +59,11 @@ internal sealed class DatasetHealthReport
     /// <summary>已标记为审核通过（LabelMe checked=true）的图片数（M4.4c）。</summary>
     public int ApprovedImageCount { get; set; }
 
-    /// <summary>尚未审核通过的图片数（含无 JSON 的未标注/负样本，M4.4c）。</summary>
+    /// <summary>未验收图片数（含无 JSON 的未标注/负样本，M4.4c/M8）。</summary>
     public int PendingReviewCount { get; set; }
+
+    /// <summary>被标记为不合格（checked="failed"）的图片数（M8）。</summary>
+    public int FailedReviewCount { get; set; }
 
     public int OrphanAnnotationCount { get; set; }
     public int OutOfBoundsCount { get; set; }
@@ -137,10 +140,12 @@ internal static class DatasetHealthChecker
                 ? LabelmeIO.LoadLabelme(imagePath, datasetRoot)
                 : new List<AnnotationShape>();
 
-            // 审核状态（M4.4c）：checked=true 计为已通过，其余（无 JSON / false / 缺省）均为待复核
-            bool approved = LabelmeIO.TryReadLabelmeChecked(imagePath, datasetRoot) == true;
-            if (approved)
+            // 审核状态（M8 三态）：合格 approved / 不合格 failed / 未验收 pending
+            string reviewStatus = LabelmeIO.GetReviewStatus(imagePath, datasetRoot);
+            if (reviewStatus == LabelmeIO.ReviewApproved)
                 report.ApprovedImageCount++;
+            else if (reviewStatus == LabelmeIO.ReviewFailed)
+                report.FailedReviewCount++;
             else if (pendingSampleNames.Count < 10)
                 pendingSampleNames.Add(imageName);
 
@@ -214,18 +219,18 @@ internal static class DatasetHealthChecker
             }
         }
 
-        // 1.5 审核进度汇总（M4.4c）：未 checked=true 的图片合并为一条提示，避免逐图刷屏
-        report.PendingReviewCount = report.ImageCount - report.ApprovedImageCount;
-        if (report.PendingReviewCount > 0)
+        // 1.5 审核进度汇总（M8 三态）：未验收 / 不合格合并为一条提示，避免逐图刷屏
+        report.PendingReviewCount = report.ImageCount - report.ApprovedImageCount - report.FailedReviewCount;
+        if (report.PendingReviewCount > 0 || report.FailedReviewCount > 0)
         {
             issues.Add(new DatasetIssue
             {
                 Type = DatasetIssueType.PendingReview,
-                Severity = IssueSeverity.Info,
+                Severity = report.FailedReviewCount > 0 ? IssueSeverity.Warning : IssueSeverity.Info,
                 ImagePath = "",
                 ImageName = "审核进度",
-                Detail = $"{report.PendingReviewCount} 张图片尚未标记为已通过（含未标注/负样本）；示例：{string.Join("、", pendingSampleNames)}{(report.PendingReviewCount > pendingSampleNames.Count ? " 等" : "")}",
-                Suggestion = "在标注页用左侧「待复核」筛选逐张检查，点工具栏「标记已通过」；导出时可勾选「仅导出已通过审核」"
+                Detail = $"合格 {report.ApprovedImageCount} 张、不合格 {report.FailedReviewCount} 张、未验收 {report.PendingReviewCount} 张；未验收示例：{string.Join("、", pendingSampleNames)}{(report.PendingReviewCount > pendingSampleNames.Count ? " 等" : "")}",
+                Suggestion = "在标注页用左侧审核筛选逐张检查，点工具栏单选组设置「合格 / 不合格 / 未验收」；导出时可勾选「仅导出合格」"
             });
         }
 
@@ -341,7 +346,7 @@ internal static class DatasetHealthChecker
         int infos = issues.Count(i => i.Severity == IssueSeverity.Info);
         report.Success = true;
         report.Message = $"体检完成：{report.ImageCount} 张图片、{report.AnnotatedImageCount} 张已标注；" +
-                         $"已通过 {report.ApprovedImageCount} / 待复核 {report.PendingReviewCount}；" +
+                         $"合格 {report.ApprovedImageCount} / 不合格 {report.FailedReviewCount} / 未验收 {report.PendingReviewCount}；" +
                          $"问题 {issues.Count} 项（错误 {errors} / 警告 {warnings} / 提示 {infos}）";
         progress?.Report(report.Message);
         return report;

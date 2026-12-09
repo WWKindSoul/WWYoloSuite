@@ -154,7 +154,7 @@ public partial class DatasetExportWindow : Window
 
         var lines = new List<string>();
         if (result.OnlyApproved && result.SkippedReviewCount > 0)
-            lines.Add($"审核过滤：仅导出已通过，已跳过 {result.SkippedReviewCount} 张待复核/未审核图片");
+            lines.Add($"审核过滤：仅导出合格，已跳过 {result.SkippedReviewCount} 张未验收/不合格图片");
         foreach (string label in result.SkippedLabels)
         {
             string disposition = result.Format == nameof(DatasetExportFormat.LabelMe) ? "已按原名保留" : "已跳过";
