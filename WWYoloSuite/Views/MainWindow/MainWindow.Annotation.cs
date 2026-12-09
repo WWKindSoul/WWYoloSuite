@@ -203,6 +203,8 @@ public partial class MainWindow
         CircleResize,
         /// <summary>拖拽旋转框手柄改变角度。</summary>
         Rotate,
+        /// <summary>拖拽旋转框四角手柄保持角度缩放（M7.3）。</summary>
+        RotationResize,
         /// <summary>魔棒按下播种 + 拖动调容差。</summary>
         MagicWand,
         /// <summary>智能抠图拖初始化矩形。</summary>
@@ -259,6 +261,8 @@ public partial class MainWindow
         public Ellipse? RotationHandle;
         /// <summary>旋转手柄到框边的连线（M6.4）。</summary>
         public Line? RotationHandleLine;
+        /// <summary>旋转框选中时的四角缩放手柄（M7.3）。</summary>
+        public readonly List<Ellipse> RotationResizeHandles = new();
     }
 
     private readonly Dictionary<AnnotationShape, ShapeVisual> _visuals = new();
@@ -1034,6 +1038,19 @@ public partial class MainWindow
             }
         }
 
+        // -0.2) 选中旋转框的四角缩放手柄 → 保持角度沿旋转轴缩放（中心固定）
+        if (!forceDraw && _selectedShape?.IsRotation == true)
+        {
+            int rotCorner = FindRotationResizeHandleAt(p);
+            if (rotCorner >= 0)
+            {
+                PushUndoSnapshot();
+                StartRotationResizeDrag(p);
+                e.Handled = true;
+                return;
+            }
+        }
+
         // -0.5) 选中圆形的半径手柄 → 拖拽改半径（优先于整体移动）
         if (!forceDraw && _selectedShape?.IsCircle == true)
         {
@@ -1194,6 +1211,10 @@ public partial class MainWindow
                 UpdateRotationDrag(p);
                 return;
 
+            case DragMode.RotationResize:
+                UpdateRotationResize(p);
+                return;
+
             case DragMode.MagicWand:
                 UpdateMagicWandDrag(p);
                 return;
@@ -1228,6 +1249,26 @@ public partial class MainWindow
                 : FindShapeAt(p) != null
                     ? Cursors.SizeAll
                     : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
+            return;
+        }
+
+        // 旋转框：上方圆点旋转，四角手柄缩放，内部移动
+        if (_selectedShape?.IsRotation == true)
+        {
+            if (FindRotationHandleAt(p) >= 0)
+            {
+                ImageCanvas.Cursor = Cursors.Hand;
+                return;
+            }
+            int rotCorner = FindRotationResizeHandleAt(p);
+            if (rotCorner >= 0)
+            {
+                ImageCanvas.Cursor = (rotCorner == 0 || rotCorner == 2) ? Cursors.SizeNWSE : Cursors.SizeNESW;
+                return;
+            }
+            ImageCanvas.Cursor = FindShapeAt(p) != null
+                ? Cursors.SizeAll
+                : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
             return;
         }
 
@@ -1419,6 +1460,7 @@ public partial class MainWindow
 
             // 位置/尺寸确实变了 → 自动写盘；多边形顶点拖拽即使外接框未变也强制保存
             if (mode == DragMode.PolygonVertex || mode == DragMode.Rotate ||
+                mode == DragMode.RotationResize ||
                 Math.Abs(_selectedShape.X - _dragOrigX) > 0.01 ||
                 Math.Abs(_selectedShape.Y - _dragOrigY) > 0.01 ||
                 Math.Abs(_selectedShape.Width - _dragOrigW) > 0.01 ||

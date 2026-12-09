@@ -2439,7 +2439,7 @@
 
                                 <ToggleButton x:Name="RotationToolToggle" Content="旋转框(O)" MinWidth="84" Height="26" Padding="8,0"
                                               Click="RotationToolToggle_Click"
-                                              ToolTip="旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转（O 键切换）；标签条显示角度" />
+                                              ToolTip="旋转框工具：空白处拖拽画矩形，松开后选中，拖动框上方圆点旋转（O 键切换），拖四角手柄沿旋转轴缩放（保持角度）；标签条显示角度" />
 
                                 <ToggleButton x:Name="MagicWandToolToggle" Content="魔棒(M)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="MagicWandToolToggle_Click"

@@ -165,6 +165,88 @@ public partial class MainWindow
         UpdateShapeInfo(s);
     }
 
+    /// <summary>命中选中旋转框的四角缩放手柄返回角索引 0~3，否则 -1（像素容差）。</summary>
+    private int FindRotationResizeHandleAt(Point canvasPoint)
+    {
+        if (_selectedShape?.IsRotation != true || _selectedShape.PolygonPoints is not { Count: >= 4 })
+            return -1;
+
+        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
+        double px = canvasPoint.X / scale;
+        double py = canvasPoint.Y / scale;
+        double tol = 9.0 / Math.Max(scale, 0.02);
+        double tol2 = tol * tol;
+
+        int best = -1;
+        double bestD2 = tol2;
+        for (int i = 0; i < 4; i++)
+        {
+            double dx = _selectedShape.PolygonPoints[i][0] - px;
+            double dy = _selectedShape.PolygonPoints[i][1] - py;
+            double d2 = dx * dx + dy * dy;
+            if (d2 <= bestD2)
+            {
+                bestD2 = d2;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>旋转框四角缩放开始：记录中心、角度与外接框，进入 RotationResize。</summary>
+    private void StartRotationResizeDrag(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints is not { Count: >= 4 }) return;
+
+        _dragMode = DragMode.RotationResize;
+        _dragStart = p;
+        _dragOrigRotationPoints = s.PolygonPoints.Select(pt => pt.ToList()).ToList();
+        _dragOrigRotationCenter = new Point(
+            s.PolygonPoints.Average(pt => pt[0]),
+            s.PolygonPoints.Average(pt => pt[1]));
+        _dragOrigAngleDegrees = s.AngleDegrees ?? 0;
+        _dragOrigX = s.X;
+        _dragOrigY = s.Y;
+        _dragOrigW = s.Width;
+        _dragOrigH = s.Height;
+        AnnotationCanvas.CaptureMouse();
+        StatusTextBlock.Text = "调整旋转框大小：拖动角点沿旋转轴缩放，角度保持不变";
+    }
+
+    /// <summary>四角缩放：中心固定，鼠标相对中心的局部坐标绝对值决定新半宽/半高，角度不变重建四角。</summary>
+    private void UpdateRotationResize(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints == null || _dragOrigRotationPoints == null) return;
+
+        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
+        double px = p.X / scale;
+        double py = p.Y / scale;
+        double cx = _dragOrigRotationCenter.X;
+        double cy = _dragOrigRotationCenter.Y;
+        double theta = _dragOrigAngleDegrees;
+        double rad = theta * Math.PI / 180.0;
+        double cos = Math.Cos(rad), sin = Math.Sin(rad);
+
+        double dx = px - cx;
+        double dy = py - cy;
+        // 逆旋转到局部坐标（与 RotatedRectangleCorners 正变换互逆）
+        double lx = dx * cos + dy * sin;
+        double ly = -dx * sin + dy * cos;
+
+        const double minHalf = 3.0;
+        double hw = Math.Max(minHalf, Math.Abs(lx));
+        double hh = Math.Max(minHalf, Math.Abs(ly));
+
+        s.PolygonPoints = AnnotationShape.RotatedRectangleCorners(cx, cy, hw, hh, theta);
+        s.AngleDegrees = theta;
+        s.EnsureBoundsFromPoints();
+
+        RefreshShapeVisual(s);
+        UpdateShapeInfo(s);
+    }
+
     /// <summary>构建旋转框可视元素（Polygon + 标签条 + 选中时的旋转手柄与连线）。</summary>
     private ShapeVisual BuildRotationVisual(AnnotationShape shape, bool selected, double opacity, Color color)
     {
@@ -231,6 +313,23 @@ public partial class MainWindow
             visual.RotationHandle = handle;
             AnnotationCanvas.Children.Add(line);
             AnnotationCanvas.Children.Add(handle);
+
+            // 四角缩放手柄（M7.3）
+            for (int i = 0; i < 4; i++)
+            {
+                var cornerHandle = new Ellipse
+                {
+                    Width = 10,
+                    Height = 10,
+                    Fill = Brushes.White,
+                    Stroke = new SolidColorBrush(strokeColor),
+                    StrokeThickness = 2,
+                    IsHitTestVisible = false,
+                    Opacity = opacity
+                };
+                visual.RotationResizeHandles.Add(cornerHandle);
+                AnnotationCanvas.Children.Add(cornerHandle);
+            }
         }
 
         UpdateRotationVisual(shape, visual);
@@ -266,6 +365,14 @@ public partial class MainWindow
             visual.RotationHandleLine.Y2 = hy * scale;
             Canvas.SetLeft(visual.RotationHandle, hx * scale - 6);
             Canvas.SetTop(visual.RotationHandle, hy * scale - 6);
+        }
+
+        // 四角缩放手柄跟随旋转后的 4 个角点
+        for (int i = 0; i < visual.RotationResizeHandles.Count && i < shape.PolygonPoints.Count; i++)
+        {
+            var corner = visual.RotationResizeHandles[i];
+            Canvas.SetLeft(corner, shape.PolygonPoints[i][0] * scale - 5);
+            Canvas.SetTop(corner, shape.PolygonPoints[i][1] * scale - 5);
         }
     }
 
