@@ -23,6 +23,14 @@ internal sealed class AnnotationShape
         ? Score.Value.ToString("0.00", CultureInfo.InvariantCulture)
         : null;
 
+    /// <summary>画布标签文本：开启置信度且有分数时，在类别名后追加两位小数分数（对齐 X-AnyLabeling 标签条）。</summary>
+    public string FormatLabelText(bool showScores)
+    {
+        if (showScores && ScoreText != null)
+            return $"{Label} {ScoreText}";
+        return Label;
+    }
+
     /// <summary>左上角 X（图片像素）。</summary>
     public double X { get; set; }
 

@@ -331,32 +331,34 @@ public partial class MainWindow
             points.Add(new Point(p[0] * scale, p[1] * scale));
 
         Color strokeColor = selected ? DarkenForContrast(color) : color;
+        // 填充浓度与矩形一致：开关开时未选中 28%、选中 43%；关闭时未选中透明、选中保留 22%
+        byte fillAlpha = selected
+            ? (_showMasks ? (byte)110 : (byte)56)
+            : (_showMasks ? (byte)72 : (byte)0);
         var poly = new Polygon
         {
             Points = points,
             Stroke = new SolidColorBrush(strokeColor),
             StrokeThickness = selected ? 3.5 : 1.8,
-            Fill = selected
-                ? new SolidColorBrush(Color.FromArgb(48, color.R, color.G, color.B))
-                : (_showMasks ? new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)) : Brushes.Transparent),
+            Fill = fillAlpha > 0
+                ? new SolidColorBrush(Color.FromArgb(fillAlpha, color.R, color.G, color.B))
+                : Brushes.Transparent,
             IsHitTestVisible = false,
             Opacity = opacity,
             Tag = shape
         };
         AnnotationCanvas.Children.Add(poly);
 
-        // 标签贴在外接框左上角（与矩形标签一致的选中样式）
+        // 标签贴在外接框左上角：白字 + 半透明底板，开启置信度时类别名后追加分数
         double x = shape.X * scale;
         double y = shape.Y * scale;
         Color plateColor = DarkenForContrast(color);
         var text = new TextBlock
         {
-            Text = shape.Label,
-            Foreground = selected ? Brushes.White : new SolidColorBrush(color),
-            Background = selected
-                ? new SolidColorBrush(Color.FromArgb(235, plateColor.R, plateColor.G, plateColor.B))
-                : null,
-            Padding = selected ? new Thickness(4, 1, 4, 1) : new Thickness(0),
+            Text = shape.FormatLabelText(_showScores),
+            Foreground = Brushes.White,
+            Background = new SolidColorBrush(Color.FromArgb(selected ? (byte)235 : (byte)175, plateColor.R, plateColor.G, plateColor.B)),
+            Padding = new Thickness(4, 1, 4, 1),
             FontSize = selected ? 13 : 12,
             FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold,
             IsHitTestVisible = false,
@@ -369,24 +371,7 @@ public partial class MainWindow
         Canvas.SetTop(text, ty);
         AnnotationCanvas.Children.Add(text);
 
-        TextBlock? scoreText = null;
-        if (_showScores && shape.ScoreText != null)
-        {
-            scoreText = new TextBlock
-            {
-                Text = shape.ScoreText,
-                Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)),
-                Padding = new Thickness(4, 1, 4, 1),
-                FontSize = 11,
-                FontWeight = FontWeights.SemiBold,
-                IsHitTestVisible = false,
-                Opacity = opacity
-            };
-            AnnotationCanvas.Children.Add(scoreText);
-        }
-
-        var visual = new ShapeVisual { Poly = poly, Label = text, Score = scoreText };
+        var visual = new ShapeVisual { Poly = poly, Label = text };
 
         if (selected)
         {
@@ -430,9 +415,6 @@ public partial class MainWindow
         if (ty < 0) ty = y + 1;
         Canvas.SetLeft(visual.Label, Math.Max(0, x));
         Canvas.SetTop(visual.Label, ty);
-
-        PositionScoreText(visual.Score, x, y,
-            Math.Max(shape.Width * scale, 1), Math.Max(shape.Height * scale, 1));
 
         for (int i = 0; i < visual.PolyHandles.Count && i < shape.PolygonPoints.Count; i++)
         {

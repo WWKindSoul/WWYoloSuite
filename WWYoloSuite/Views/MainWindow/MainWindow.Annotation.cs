@@ -234,8 +234,6 @@ public partial class MainWindow
     {
         public Rectangle Rect = null!;
         public TextBlock Label = null!;
-        /// <summary>形状内部的模型置信度文本（M6.1）；无分数或关闭显示时为 null。</summary>
-        public TextBlock? Score;
         /// <summary>选中框背后的白色柔光外框；未选中时为 null。</summary>
         public Rectangle? Glow;
         public readonly List<Rectangle> Handles = new();
@@ -538,56 +536,41 @@ public partial class MainWindow
 
             // 选中框用更深的颜色 + 更粗的线 + 半透明填充；未选中保持空心线框
             Color strokeColor = selected ? DarkenForContrast(color) : color;
+            // 填充浓度：开关开时未选中 28%、选中 43%；关闭时未选中透明、选中保留 22% 选中反馈
+            byte fillAlpha = selected
+                ? (_showMasks ? (byte)110 : (byte)56)
+                : (_showMasks ? (byte)72 : (byte)0);
             var rect = new Rectangle
             {
                 Stroke = new SolidColorBrush(strokeColor),
                 StrokeThickness = selected ? 3.5 : 1.8,
-                Fill = selected
-                    ? new SolidColorBrush(Color.FromArgb(48, color.R, color.G, color.B))
+                Fill = fillAlpha > 0
+                    ? new SolidColorBrush(Color.FromArgb(fillAlpha, color.R, color.G, color.B))
                     : Brushes.Transparent,
                 IsHitTestVisible = false,
                 Tag = shape,
                 Opacity = opacity
             };
 
-            // 框左上角的标签：选中时加深色底和白字，未选中仍是彩色文字
+            // 框上方标签条：白字 + 半透明类别色底板；开启置信度时在类别名后追加分数（对齐 X-AnyLabeling）
             Color plateColor = DarkenForContrast(color);
             var text = new TextBlock
             {
-                Text = shape.Label,
-                Foreground = selected ? Brushes.White : new SolidColorBrush(color),
-                Background = selected
-                    ? new SolidColorBrush(Color.FromArgb(235, plateColor.R, plateColor.G, plateColor.B))
-                    : null,
-                Padding = selected ? new Thickness(4, 1, 4, 1) : new Thickness(0),
+                Text = shape.FormatLabelText(_showScores),
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(selected ? (byte)235 : (byte)175, plateColor.R, plateColor.G, plateColor.B)),
+                Padding = new Thickness(4, 1, 4, 1),
                 FontSize = selected ? 13 : 12,
                 FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold,
                 IsHitTestVisible = false,
                 Opacity = opacity
             };
 
-            TextBlock? scoreText = null;
-            if (_showScores && shape.ScoreText != null)
-            {
-                scoreText = new TextBlock
-                {
-                    Text = shape.ScoreText,
-                    Foreground = Brushes.White,
-                    Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)),
-                    Padding = new Thickness(4, 1, 4, 1),
-                    FontSize = 11,
-                    FontWeight = FontWeights.SemiBold,
-                    IsHitTestVisible = false,
-                    Opacity = opacity
-                };
-            }
-
-            var visual = new ShapeVisual { Rect = rect, Label = text, Glow = glow, Score = scoreText };
+            var visual = new ShapeVisual { Rect = rect, Label = text, Glow = glow };
             _visuals[shape] = visual;
 
             AnnotationCanvas.Children.Add(rect);
             AnnotationCanvas.Children.Add(text);
-            if (scoreText != null) AnnotationCanvas.Children.Add(scoreText);
 
             UpdateShapeVisual(shape, visual, color);
 
@@ -725,8 +708,6 @@ public partial class MainWindow
 
         Canvas.SetLeft(visual.Label, Math.Max(0, x));
         Canvas.SetTop(visual.Label, ty);
-
-        PositionScoreText(visual.Score, x, y, w, h);
 
         // 控制点跟随框边
         for (int i = 0; i < visual.Handles.Count && i < HandleFactors.Length; i++)
