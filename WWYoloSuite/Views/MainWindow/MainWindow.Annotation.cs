@@ -1528,6 +1528,21 @@ public partial class MainWindow
             return;
         }
 
+        // R / P：矩形 / 多边形工具切换（与工具栏按钮一致）
+        if (e.Key == Key.R)
+        {
+            e.Handled = true;
+            RectangleToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (e.Key == Key.P)
+        {
+            e.Handled = true;
+            PolygonToolToggle.IsChecked = true;
+            PolygonToolToggle_Click(this, new RoutedEventArgs());
+            return;
+        }
+
         if (e.Key == Key.W)
         {
             e.Handled = true;

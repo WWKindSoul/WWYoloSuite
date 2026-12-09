@@ -48,6 +48,7 @@ public partial class MainWindow
         {
             StatusTextBlock.Text = "请先在左侧文件列表中选择一张图片";
             PolygonToolToggle.IsChecked = false;
+            RectangleToolToggle.IsChecked = true;
             return;
         }
 
@@ -58,6 +59,7 @@ public partial class MainWindow
                 ToggleAnnotationMode();
 
             _annotationTool = AnnotationTool.Polygon;
+            RectangleToolToggle.IsChecked = false;
             CancelPolygonDrawing(silent: true);
             EnsurePolygonPreview();
             ImageCanvas.Cursor = Cursors.Cross;
@@ -65,11 +67,32 @@ public partial class MainWindow
         }
         else
         {
-            _annotationTool = AnnotationTool.Rectangle;
-            CancelPolygonDrawing(silent: true);
-            ImageCanvas.Cursor = _annotationMode ? Cursors.Cross : Cursors.Arrow;
-            StatusTextBlock.Text = "矩形工具：空白处拖拽画新框";
+            SelectRectangleTool();
         }
+    }
+
+    /// <summary>工具栏「矩形(R)」切换按钮（默认工具）；与多边形按钮手动互斥。</summary>
+    private void RectangleToolToggle_Click(object sender, RoutedEventArgs e)
+    {
+        // 互斥组内点击已选中项时 ToggleButton 可能被点成 false，这里强制保持选中
+        if (RectangleToolToggle.IsChecked != true)
+            RectangleToolToggle.IsChecked = true;
+
+        SelectRectangleTool();
+    }
+
+    /// <summary>切到矩形工具：进入标注模式、取消未完成多边形、同步按钮态与光标/状态提示。</summary>
+    private void SelectRectangleTool()
+    {
+        if (!_annotationMode)
+            ToggleAnnotationMode();
+
+        _annotationTool = AnnotationTool.Rectangle;
+        CancelPolygonDrawing(silent: true);
+        RectangleToolToggle.IsChecked = true;
+        PolygonToolToggle.IsChecked = false;
+        ImageCanvas.Cursor = Cursors.Cross;
+        StatusTextBlock.Text = "矩形工具：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除";
     }
 
     private void EnsurePolygonPreview()
