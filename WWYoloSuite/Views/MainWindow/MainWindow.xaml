@@ -2420,6 +2420,14 @@
                                               Click="PolygonToolToggle_Click"
                                               ToolTip="多边形工具：单击添加顶点，双击 / 回车 / 点击首点闭合（至少 3 点），Esc 取消，Backspace 撤点（P 键切换）；切回矩形工具可编辑框" />
 
+                                <ToggleButton x:Name="ShowMasksToggle" Content="半透明填充" MinWidth="84" Height="26" Padding="8,0"
+                                              IsChecked="True" Click="ShowMasksToggle_Click"
+                                              ToolTip="开启后所有标注形状以半透明色块填充；关闭则未选中形状仅显示线框（M6.1）" />
+
+                                <ToggleButton x:Name="ShowScoresToggle" Content="置信度" MinWidth="72" Height="26" Padding="8,0"
+                                              IsChecked="True" Click="ShowScoresToggle_Click"
+                                              ToolTip="在自动标注结果的形状内部显示模型置信度；手动绘制且无分数的框不显示（M6.1）" />
+
                                 <Button x:Name="ReviewApproveButton" Content="标记已通过" MinWidth="96" Height="26" Padding="8,0"
                                         Click="ReviewApproveButton_Click"
                                         ToolTip="把当前图片标记为「已通过」（写入 LabelMe JSON 的 checked 字段）；再次点击取消" />

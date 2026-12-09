@@ -94,6 +94,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         DirectoryTextBox.Text = "";
         IntervalTextBox.Text = _settings.IntervalSeconds.ToString();
 
+        // M6.1 标注画布显示开关：半透明填充 / 对象内置信度（状态持久化在 AppSettings）
+        _showMasks = _settings.AnnotationShowMasks;
+        _showScores = _settings.AnnotationShowScores;
+        ShowMasksToggle.IsChecked = _showMasks;
+        ShowScoresToggle.IsChecked = _showScores;
+
         // 快捷键：优先使用用户保存的配置，解析失败回退到默认 Alt+E
         _hotkey = HotkeyInfo.Parse(_settings.Hotkey) ?? HotkeyInfo.Default;
 

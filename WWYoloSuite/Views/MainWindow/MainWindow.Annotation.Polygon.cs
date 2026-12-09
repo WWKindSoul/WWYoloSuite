@@ -338,7 +338,7 @@ public partial class MainWindow
             StrokeThickness = selected ? 3.5 : 1.8,
             Fill = selected
                 ? new SolidColorBrush(Color.FromArgb(48, color.R, color.G, color.B))
-                : new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)),
+                : (_showMasks ? new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)) : Brushes.Transparent),
             IsHitTestVisible = false,
             Opacity = opacity,
             Tag = shape
@@ -369,7 +369,24 @@ public partial class MainWindow
         Canvas.SetTop(text, ty);
         AnnotationCanvas.Children.Add(text);
 
-        var visual = new ShapeVisual { Poly = poly, Label = text };
+        TextBlock? scoreText = null;
+        if (_showScores && shape.ScoreText != null)
+        {
+            scoreText = new TextBlock
+            {
+                Text = shape.ScoreText,
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)),
+                Padding = new Thickness(4, 1, 4, 1),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                IsHitTestVisible = false,
+                Opacity = opacity
+            };
+            AnnotationCanvas.Children.Add(scoreText);
+        }
+
+        var visual = new ShapeVisual { Poly = poly, Label = text, Score = scoreText };
 
         if (selected)
         {
@@ -413,6 +430,9 @@ public partial class MainWindow
         if (ty < 0) ty = y + 1;
         Canvas.SetLeft(visual.Label, Math.Max(0, x));
         Canvas.SetTop(visual.Label, ty);
+
+        PositionScoreText(visual.Score, x, y,
+            Math.Max(shape.Width * scale, 1), Math.Max(shape.Height * scale, 1));
 
         for (int i = 0; i < visual.PolyHandles.Count && i < shape.PolygonPoints.Count; i++)
         {

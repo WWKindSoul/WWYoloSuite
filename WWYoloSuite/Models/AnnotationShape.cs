@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace WWYoloSuite;
@@ -15,6 +16,12 @@ internal sealed class AnnotationShape
     /// 读取已有标注时保留原值，写回时原样输出，避免破坏数据集里原有的分数。
     /// </summary>
     public double? Score { get; set; }
+
+    /// <summary>画布上显示的置信度文本（两位小数、固定区域性格式）；无分数时为 null。</summary>
+    [JsonIgnore]
+    public string? ScoreText => Score.HasValue
+        ? Score.Value.ToString("0.00", CultureInfo.InvariantCulture)
+        : null;
 
     /// <summary>左上角 X（图片像素）。</summary>
     public double X { get; set; }

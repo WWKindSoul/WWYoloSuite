@@ -12,6 +12,12 @@ internal sealed class AppSettings
     /// <summary>截图快捷键，序列化为 Ctrl+Alt+E 形式；为空表示使用默认 Alt+E。</summary>
     public string Hotkey { get; set; } = "";
 
+    /// <summary>标注画布是否以半透明填充显示所有形状（M6.1，默认开启）。</summary>
+    public bool AnnotationShowMasks { get; set; } = true;
+
+    /// <summary>标注画布是否在形状内部显示模型置信度（M6.1，默认开启）。</summary>
+    public bool AnnotationShowScores { get; set; } = true;
+
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "WWYoloSuite",

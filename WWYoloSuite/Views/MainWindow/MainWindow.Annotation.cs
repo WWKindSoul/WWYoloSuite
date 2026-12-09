@@ -234,6 +234,8 @@ public partial class MainWindow
     {
         public Rectangle Rect = null!;
         public TextBlock Label = null!;
+        /// <summary>形状内部的模型置信度文本（M6.1）；无分数或关闭显示时为 null。</summary>
+        public TextBlock? Score;
         /// <summary>选中框背后的白色柔光外框；未选中时为 null。</summary>
         public Rectangle? Glow;
         public readonly List<Rectangle> Handles = new();
@@ -564,11 +566,28 @@ public partial class MainWindow
                 Opacity = opacity
             };
 
-            var visual = new ShapeVisual { Rect = rect, Label = text, Glow = glow };
+            TextBlock? scoreText = null;
+            if (_showScores && shape.ScoreText != null)
+            {
+                scoreText = new TextBlock
+                {
+                    Text = shape.ScoreText,
+                    Foreground = Brushes.White,
+                    Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)),
+                    Padding = new Thickness(4, 1, 4, 1),
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold,
+                    IsHitTestVisible = false,
+                    Opacity = opacity
+                };
+            }
+
+            var visual = new ShapeVisual { Rect = rect, Label = text, Glow = glow, Score = scoreText };
             _visuals[shape] = visual;
 
             AnnotationCanvas.Children.Add(rect);
             AnnotationCanvas.Children.Add(text);
+            if (scoreText != null) AnnotationCanvas.Children.Add(scoreText);
 
             UpdateShapeVisual(shape, visual, color);
 
@@ -706,6 +725,8 @@ public partial class MainWindow
 
         Canvas.SetLeft(visual.Label, Math.Max(0, x));
         Canvas.SetTop(visual.Label, ty);
+
+        PositionScoreText(visual.Score, x, y, w, h);
 
         // 控制点跟随框边
         for (int i = 0; i < visual.Handles.Count && i < HandleFactors.Length; i++)
