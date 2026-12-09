@@ -199,6 +199,8 @@ public partial class MainWindow
         PolygonVertex,
         /// <summary>拖拽绘制圆形（圆心 + 半径）。</summary>
         CircleDraw,
+        /// <summary>拖拽圆形半径手柄改变半径。</summary>
+        CircleResize,
         /// <summary>拖拽旋转框手柄改变角度。</summary>
         Rotate,
         /// <summary>魔棒按下播种 + 拖动调容差。</summary>
@@ -251,6 +253,8 @@ public partial class MainWindow
         public readonly List<Ellipse> PolyHandles = new();
         /// <summary>圆形几何（M6.3b）；矩形/多边形时为 null。</summary>
         public Ellipse? Circle;
+        /// <summary>圆形选中时的半径手柄（M7.2）。</summary>
+        public Ellipse? CircleHandle;
         /// <summary>旋转框选中时的旋转手柄（M6.4）。</summary>
         public Ellipse? RotationHandle;
         /// <summary>旋转手柄到框边的连线（M6.4）。</summary>
@@ -1030,6 +1034,19 @@ public partial class MainWindow
             }
         }
 
+        // -0.5) 选中圆形的半径手柄 → 拖拽改半径（优先于整体移动）
+        if (!forceDraw && _selectedShape?.IsCircle == true)
+        {
+            int circleHandle = FindCircleRadiusHandleAt(p);
+            if (circleHandle >= 0)
+            {
+                PushUndoSnapshot();
+                StartCircleResizeDrag(p);
+                e.Handled = true;
+                return;
+            }
+        }
+
         // 0) 选中多边形的顶点手柄 → 拖拽顶点（优先于矩形 8 手柄与整体移动）
         if (!forceDraw && _selectedShape?.HasPolygonGeometry == true)
         {
@@ -1048,7 +1065,8 @@ public partial class MainWindow
         // 1) 命中选中框的控制点 → 缩放
         int handle = FindHandleAt(p);
         if (handle >= 0 && _selectedShape != null && !forceDraw &&
-            !_selectedShape.HasPolygonGeometry && !_selectedShape.IsRotation)
+            !_selectedShape.HasPolygonGeometry && !_selectedShape.IsRotation &&
+            !_selectedShape.IsCircle)
         {
             PushUndoSnapshot();
             _dragMode = DragMode.Resize;
@@ -1168,6 +1186,10 @@ public partial class MainWindow
                 UpdateCircleDrawPreview(p);
                 return;
 
+            case DragMode.CircleResize:
+                UpdateCircleResize(p);
+                return;
+
             case DragMode.Rotate:
                 UpdateRotationDrag(p);
                 return;
@@ -1195,6 +1217,17 @@ public partial class MainWindow
             _annotationTool == AnnotationTool.GrabCut)
         {
             ImageCanvas.Cursor = Cursors.Cross;
+            return;
+        }
+
+        // 圆形：半径手柄显示左右尺寸光标，内部可移动，外部按工具给箭头/十字
+        if (_selectedShape?.IsCircle == true)
+        {
+            ImageCanvas.Cursor = FindCircleRadiusHandleAt(p) >= 0
+                ? Cursors.SizeWE
+                : FindShapeAt(p) != null
+                    ? Cursors.SizeAll
+                    : (_annotationTool == AnnotationTool.Select ? Cursors.Arrow : Cursors.Cross);
             return;
         }
 

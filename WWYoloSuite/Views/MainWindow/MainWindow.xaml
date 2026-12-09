@@ -2435,7 +2435,7 @@
 
                                 <ToggleButton x:Name="CircleToolToggle" Content="圆形(C)" MinWidth="72" Height="26" Padding="8,0"
                                               Click="CircleToolToggle_Click"
-                                              ToolTip="圆形工具：空白处按住左键拖拽定圆心与半径，松开完成（C 键切换）；完成后可整体拖动，半径编辑后续支持" />
+                                              ToolTip="圆形工具：空白处按住左键拖拽定圆心与半径，松开完成（C 键切换）；完成后可整体拖动，选中后拖右边缘手柄改半径" />
 
                                 <ToggleButton x:Name="RotationToolToggle" Content="旋转框(O)" MinWidth="84" Height="26" Padding="8,0"
                                               Click="RotationToolToggle_Click"

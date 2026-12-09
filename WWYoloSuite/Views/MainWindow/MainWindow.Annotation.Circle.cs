@@ -241,6 +241,23 @@ public partial class MainWindow
         var visual = new ShapeVisual { Circle = ellipse, Label = text };
         AnnotationCanvas.Children.Add(ellipse);
         AnnotationCanvas.Children.Add(text);
+
+        if (selected)
+        {
+            var radiusHandle = new Ellipse
+            {
+                Width = 12,
+                Height = 12,
+                Fill = Brushes.White,
+                Stroke = new SolidColorBrush(strokeColor),
+                StrokeThickness = 2,
+                IsHitTestVisible = false,
+                Opacity = opacity
+            };
+            visual.CircleHandle = radiusHandle;
+            AnnotationCanvas.Children.Add(radiusHandle);
+        }
+
         UpdateCircleVisual(shape, visual, color);
         return visual;
     }
@@ -267,6 +284,15 @@ public partial class MainWindow
         if (ty < 0) ty = y + 1;
         Canvas.SetLeft(visual.Label, Math.Max(0, x));
         Canvas.SetTop(visual.Label, ty);
+
+        // 半径手柄固定在右边缘圆周点（PolygonPoints[1]）
+        if (visual.CircleHandle != null && shape.PolygonPoints is { Count: >= 2 })
+        {
+            double hx = shape.PolygonPoints[1][0] * scale;
+            double hy = shape.PolygonPoints[1][1] * scale;
+            Canvas.SetLeft(visual.CircleHandle, hx - 6);
+            Canvas.SetTop(visual.CircleHandle, hy - 6);
+        }
     }
 
     /// <summary>整体平移圆形：从拖拽开始快照平移圆心与圆周点，再按圆心重算外接正方形。</summary>
@@ -288,6 +314,64 @@ public partial class MainWindow
         double cx = s.PolygonPoints[0][0];
         double cy = s.PolygonPoints[0][1];
         double r = s.Width / 2.0;
+        s.EnsureBoundsFromCircle(cx, cy, r);
+
+        RefreshShapeVisual(s);
+        UpdateShapeInfo(s);
+    }
+
+    /// <summary>命中选中圆形的半径手柄（右边缘圆周点）返回 0，否则 -1（像素容差）。</summary>
+    private int FindCircleRadiusHandleAt(Point canvasPoint)
+    {
+        if (_selectedShape?.IsCircle != true || _selectedShape.PolygonPoints is not { Count: >= 2 })
+            return -1;
+
+        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
+        double px = canvasPoint.X / scale;
+        double py = canvasPoint.Y / scale;
+        double hx = _selectedShape.PolygonPoints[1][0];
+        double hy = _selectedShape.PolygonPoints[1][1];
+        double tol = 9.0 / Math.Max(scale, 0.02);
+        return (px - hx) * (px - hx) + (py - hy) * (py - hy) <= tol * tol ? 0 : -1;
+    }
+
+    /// <summary>圆形半径手柄拖拽：记录初始外接框，进入 CircleResize。</summary>
+    private void StartCircleResizeDrag(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints is not { Count: >= 2 }) return;
+
+        _dragMode = DragMode.CircleResize;
+        _dragStart = p;
+        _dragOrigX = s.X;
+        _dragOrigY = s.Y;
+        _dragOrigW = s.Width;
+        _dragOrigH = s.Height;
+        AnnotationCanvas.CaptureMouse();
+        StatusTextBlock.Text = "调整圆形半径：拖动右边缘手柄，松开完成";
+    }
+
+    /// <summary>半径拖拽：鼠标到圆心的距离作为新半径，clamp 到图片范围，同步圆周点与外接正方形。</summary>
+    private void UpdateCircleResize(Point p)
+    {
+        var s = _selectedShape;
+        if (s?.PolygonPoints == null || s.PolygonPoints.Count < 2) return;
+
+        double scale = _displayScale <= 0 ? 1.0 : _displayScale;
+        double px = p.X / scale;
+        double py = p.Y / scale;
+        double cx = s.PolygonPoints[0][0];
+        double cy = s.PolygonPoints[0][1];
+
+        double r = Math.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
+        double maxR = Math.Min(cx, cy);
+        maxR = Math.Min(maxR, Math.Max(0, _imagePixelWidth - cx));
+        maxR = Math.Min(maxR, Math.Max(0, _imagePixelHeight - cy));
+        r = Math.Clamp(r, 2.0, Math.Max(2.0, maxR));
+
+        // 圆周存储点固定在圆心右侧，半径变化只改其 x
+        s.PolygonPoints[1][0] = cx + r;
+        s.PolygonPoints[1][1] = cy;
         s.EnsureBoundsFromCircle(cx, cy, r);
 
         RefreshShapeVisual(s);
