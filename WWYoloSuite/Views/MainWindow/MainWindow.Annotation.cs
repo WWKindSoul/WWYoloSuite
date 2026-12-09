@@ -286,6 +286,8 @@ public partial class MainWindow
 
         if (_annotationMode)
         {
+            // 进入标注模式时按当前工具强制同步按钮唯一高亮，防止历史残留导致多按钮同时激活。
+            SyncAnnotationToolToggles();
             RefreshLabelCombo();
             RefreshLabelPanel();
             RefreshObjectPanel();

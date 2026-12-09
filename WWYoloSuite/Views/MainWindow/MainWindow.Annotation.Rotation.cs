@@ -39,8 +39,8 @@ public partial class MainWindow
         if (wantRotation && _currentImagePath == null)
         {
             StatusTextBlock.Text = "请先在左侧文件列表中选择一张图片";
-            RotationToolToggle.IsChecked = false;
-            RectangleToolToggle.IsChecked = true;
+            _annotationTool = AnnotationTool.Rectangle;
+            SyncAnnotationToolToggles();
             return;
         }
 
@@ -50,10 +50,7 @@ public partial class MainWindow
                 ToggleAnnotationMode();
 
             _annotationTool = AnnotationTool.Rotation;
-            RectangleToolToggle.IsChecked = false;
-            PolygonToolToggle.IsChecked = false;
-            QuadToolToggle.IsChecked = false;
-            CircleToolToggle.IsChecked = false;
+            SyncAnnotationToolToggles();
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);

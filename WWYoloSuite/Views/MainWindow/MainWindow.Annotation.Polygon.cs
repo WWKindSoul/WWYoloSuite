@@ -52,8 +52,8 @@ public partial class MainWindow
         if (wantPolygon && _currentImagePath == null)
         {
             StatusTextBlock.Text = "请先在左侧文件列表中选择一张图片";
-            PolygonToolToggle.IsChecked = false;
-            RectangleToolToggle.IsChecked = true;
+            _annotationTool = AnnotationTool.Rectangle;
+            SyncAnnotationToolToggles();
             return;
         }
 
@@ -64,10 +64,7 @@ public partial class MainWindow
                 ToggleAnnotationMode();
 
             _annotationTool = AnnotationTool.Polygon;
-            RectangleToolToggle.IsChecked = false;
-            QuadToolToggle.IsChecked = false;
-            CircleToolToggle.IsChecked = false;
-            RotationToolToggle.IsChecked = false;
+            SyncAnnotationToolToggles();
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
@@ -92,8 +89,8 @@ public partial class MainWindow
         if (wantQuad && _currentImagePath == null)
         {
             StatusTextBlock.Text = "请先在左侧文件列表中选择一张图片";
-            QuadToolToggle.IsChecked = false;
-            RectangleToolToggle.IsChecked = true;
+            _annotationTool = AnnotationTool.Rectangle;
+            SyncAnnotationToolToggles();
             return;
         }
 
@@ -103,10 +100,7 @@ public partial class MainWindow
                 ToggleAnnotationMode();
 
             _annotationTool = AnnotationTool.Quadrilateral;
-            RectangleToolToggle.IsChecked = false;
-            PolygonToolToggle.IsChecked = false;
-            CircleToolToggle.IsChecked = false;
-            RotationToolToggle.IsChecked = false;
+            SyncAnnotationToolToggles();
             CancelPolygonDrawing(silent: true);
             CancelCircleDrawing(silent: true);
             CancelRotationDrag(silent: true);
@@ -146,13 +140,24 @@ public partial class MainWindow
         CancelMagicWandDrawing(silent: true);
         CancelGrabCutDrawing(silent: true);
         MagicWandOptionsPanel.Visibility = Visibility.Collapsed;
-        RectangleToolToggle.IsChecked = true;
-        PolygonToolToggle.IsChecked = false;
-        QuadToolToggle.IsChecked = false;
-        CircleToolToggle.IsChecked = false;
-        RotationToolToggle.IsChecked = false;
+        SyncAnnotationToolToggles();
         ImageCanvas.Cursor = Cursors.Cross;
         StatusTextBlock.Text = "矩形工具：空白处拖拽画新框；点击已有框选中，拖控制点缩放，Delete 删除";
+    }
+
+    /// <summary>
+    /// 按当前 <see cref="_annotationTool"/> 统一同步 7 个标注工具按钮的选中态，保证绘制工具唯一高亮（互斥）。
+    /// 新增绘制工具时务必在此登记，避免各 Click 手工同步遗漏而出现多按钮同时激活。
+    /// </summary>
+    private void SyncAnnotationToolToggles()
+    {
+        RectangleToolToggle.IsChecked = _annotationTool == AnnotationTool.Rectangle;
+        PolygonToolToggle.IsChecked = _annotationTool == AnnotationTool.Polygon;
+        QuadToolToggle.IsChecked = _annotationTool == AnnotationTool.Quadrilateral;
+        CircleToolToggle.IsChecked = _annotationTool == AnnotationTool.Circle;
+        RotationToolToggle.IsChecked = _annotationTool == AnnotationTool.Rotation;
+        MagicWandToolToggle.IsChecked = _annotationTool == AnnotationTool.MagicWand;
+        GrabCutToolToggle.IsChecked = _annotationTool == AnnotationTool.GrabCut;
     }
 
     private void EnsurePolygonPreview()
