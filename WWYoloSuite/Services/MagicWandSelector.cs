@@ -229,4 +229,178 @@ public static class MagicWandSelector
 
     private static byte GetB(byte[] p, int i, int bpp, bool bgra)
         => bpp == 4 && bgra ? p[i] : p[i + 2];
+
+    // ===== M6.5c-1 增强：LAB 感知距离 / 全局相似 / mask 运算 / 多轮廓 =====
+
+    private static double LinearizeSrgb(double c)
+        => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+
+    private static double LabF(double t)
+        => t > 0.008856 ? Math.Cbrt(t) : 7.787 * t + 16.0 / 116.0;
+
+    /// <summary>sRGB 字节转 LAB（D65，L∈0..100，a/b≈-128..127）。</summary>
+    private static (double L, double A, double B) RgbToLab(byte r, byte g, byte b)
+    {
+        double R = LinearizeSrgb(r / 255.0);
+        double G = LinearizeSrgb(g / 255.0);
+        double B = LinearizeSrgb(b / 255.0);
+
+        double x = (0.4124564 * R + 0.3575761 * G + 0.1804375 * B) / 0.95047;
+        double y = (0.2126729 * R + 0.7151522 * G + 0.0721750 * B) / 1.00000;
+        double z = (0.0193339 * R + 0.1191920 * G + 0.9503041 * B) / 1.08883;
+
+        double fx = LabF(x), fy = LabF(y), fz = LabF(z);
+        return (116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz));
+    }
+
+    /// <summary>LAB 感知颜色距离：亮度分量权重 <paramref name="luminanceWeight"/>，色度 a/b 全权重（等价参考 LAB 距离）。</summary>
+    public static double[] ComputeLabDistance(
+        byte[] pixels, int width, int height, int bpp, bool bgra,
+        int seedX, int seedY, double luminanceWeight)
+    {
+        var dist = new double[width * height];
+        if (seedX < 0 || seedX >= width || seedY < 0 || seedY >= height)
+            return dist;
+
+        int seedIdx = (seedY * width + seedX) * bpp;
+        var seed = RgbToLab(
+            GetR(pixels, seedIdx, bpp, bgra),
+            GetG(pixels, seedIdx),
+            GetB(pixels, seedIdx, bpp, bgra));
+        double w = Math.Clamp(luminanceWeight, 0.0, 1.0);
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = (y * width + x) * bpp;
+                var lab = RgbToLab(
+                    GetR(pixels, i, bpp, bgra),
+                    GetG(pixels, i),
+                    GetB(pixels, i, bpp, bgra));
+
+                double dl = lab.L - seed.L;
+                double da = lab.A - seed.A;
+                double db = lab.B - seed.B;
+                dist[y * width + x] = Math.Sqrt((w * dl) * (w * dl) + da * da + db * db);
+            }
+        }
+        return dist;
+    }
+
+    /// <summary>全局相似 mask：所有 distance &lt;= threshold 的像素（不要求与种子连通，对应 PS 色彩范围）。</summary>
+    public static byte[] SelectGlobalMask(double[] distance, int threshold)
+    {
+        var mask = new byte[distance.Length];
+        int t = Math.Clamp(threshold, 0, 255);
+        for (int i = 0; i < distance.Length; i++)
+            if (distance[i] <= t)
+                mask[i] = 1;
+        return mask;
+    }
+
+    /// <summary>mask 并集（Shift 加选）。</summary>
+    public static byte[] UnionMasks(byte[] a, byte[] b)
+    {
+        int n = Math.Min(a.Length, b.Length);
+        var r = new byte[a.Length];
+        for (int i = 0; i < n; i++)
+            r[i] = (byte)(a[i] | b[i]);
+        return r;
+    }
+
+    /// <summary>mask 差集（Alt 减选）：base 中去掉 remove 覆盖的像素。</summary>
+    public static byte[] SubtractMask(byte[] baseMask, byte[] remove)
+    {
+        int n = Math.Min(baseMask.Length, remove.Length);
+        var r = (byte[])baseMask.Clone();
+        for (int i = 0; i < n; i++)
+            if (remove[i] == 1)
+                r[i] = 0;
+        return r;
+    }
+
+    /// <summary>提取 mask 中所有前景连通域的外轮廓（4 邻域分域，每域 Moore 追踪）。</summary>
+    public static List<List<(int X, int Y)>> ExtractAllExternalContours(byte[] mask, int width, int height)
+    {
+        var result = new List<List<(int X, int Y)>>();
+        var visited = new bool[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int idx = y * width + x;
+                if (mask[idx] != 1 || visited[idx])
+                    continue;
+
+                // BFS 标记该 4 邻域连通域，并构造仅含该域的局部 mask
+                var domain = new byte[width * height];
+                var stack = new Stack<int>();
+                stack.Push(idx);
+                visited[idx] = true;
+                domain[idx] = 1;
+
+                while (stack.Count > 0)
+                {
+                    int cur = stack.Pop();
+                    int cx = cur % width;
+                    int cy = cur / width;
+
+                    if (cx > 0) { int n = cur - 1; if (mask[n] == 1 && !visited[n]) { visited[n] = true; domain[n] = 1; stack.Push(n); } }
+                    if (cx < width - 1) { int n = cur + 1; if (mask[n] == 1 && !visited[n]) { visited[n] = true; domain[n] = 1; stack.Push(n); } }
+                    if (cy > 0) { int n = cur - width; if (mask[n] == 1 && !visited[n]) { visited[n] = true; domain[n] = 1; stack.Push(n); } }
+                    if (cy < height - 1) { int n = cur + width; if (mask[n] == 1 && !visited[n]) { visited[n] = true; domain[n] = 1; stack.Push(n); } }
+                }
+
+                var contour = ExtractExternalContour(domain, width, height);
+                if (contour.Count >= 3)
+                    result.Add(contour);
+            }
+        }
+        return result;
+    }
+
+    /// <summary>批量 Douglas-Peucker 简化轮廓并转为图像像素坐标多边形列表。</summary>
+    public static List<List<List<double>>> SimplifyContours(
+        IEnumerable<List<(int X, int Y)>> contours, double epsilon)
+    {
+        var result = new List<List<List<double>>>();
+        foreach (var contour in contours)
+        {
+            var simplified = SimplifyDouglasPeucker(contour, epsilon);
+            if (simplified.Count < 3)
+                simplified = contour.Select(p => ((double)p.X, (double)p.Y)).ToList();
+            if (simplified.Count < 3)
+                continue;
+
+            result.Add(simplified
+                .Select(p => new List<double> { Math.Round(p.X, 3), Math.Round(p.Y, 3) })
+                .ToList());
+        }
+        return result;
+    }
+
+    /// <summary>一站式选区：LAB/RGB 距离 + 连通/全局 mask + 多轮廓简化；返回 0..N 个多边形。</summary>
+    public static List<List<List<double>>> SelectRegions(
+        byte[] pixels, int width, int height, int bpp, bool bgra,
+        int seedX, int seedY, int threshold, double luminanceWeight, double simplifyEpsilon,
+        bool useLab, bool globalSimilar)
+    {
+        if (pixels == null || width <= 0 || height <= 0 || bpp < 3)
+            return new List<List<List<double>>>();
+        if (seedX < 0 || seedX >= width || seedY < 0 || seedY >= height)
+            return new List<List<List<double>>>();
+
+        double[] dist = useLab
+            ? ComputeLabDistance(pixels, width, height, bpp, bgra, seedX, seedY, luminanceWeight)
+            : ComputeDistance(pixels, width, height, bpp, bgra, seedX, seedY, luminanceWeight);
+
+        byte[] mask = globalSimilar
+            ? SelectGlobalMask(dist, threshold)
+            : FloodFill(dist, width, height, seedX, seedY, threshold);
+
+        List<List<(int X, int Y)>> contours = ExtractAllExternalContours(mask, width, height);
+        return SimplifyContours(contours, simplifyEpsilon);
+    }
 }
