@@ -3,7 +3,7 @@
 #
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1
-#   powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1 -Version 1.1.0
+#   powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1 -Version 2.0.0
 #   powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1 -RebuildPublish
 #
 # 说明：
@@ -15,7 +15,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$Version = '1.1.0',
+    [string]$Version = '2.0.0',
     [string]$Configuration = 'Release',
     [switch]$RebuildPublish
 )

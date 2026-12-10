@@ -445,8 +445,8 @@ public partial class MainWindow
     {
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         var versionText = version == null
-            ? "1.1.0"
-            : (version.Build > 0 ? $"{version.Major}.{version.Minor}.{version.Build}" : $"{version.Major}.{version.Minor}");
+            ? "2.0.0"
+            : $"{version.Major}.{version.Minor}.{version.Build}";
 
         var win = new Window
         {

@@ -5,7 +5,7 @@
 ; ============================================================================
 
 #define AppName "WWYoloSuite"
-#define AppVersion "1.1.0"
+#define AppVersion "2.0.0"
 #define AppPublisher "WWYoloSuite"
 #define AppExeName "WWYoloSuite.exe"
 
