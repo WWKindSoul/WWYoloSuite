@@ -32,6 +32,7 @@ public static class TrainingEvaluator
         string? pythonExe,
         string? dataYamlPath,
         IProgress<string>? log = null,
+        string? task = null,
         CancellationToken ct = default)
     {
         var result = new TrainingEvalResult();
@@ -41,6 +42,10 @@ public static class TrainingEvaluator
             result.Error = "训练输出目录不存在，请先选择有效的 results.csv。";
             return result;
         }
+
+        // 任务类型：显式传入优先，否则由 args.yaml / results.csv 推断（detect/segment/obb）
+        task = string.IsNullOrWhiteSpace(task) ? TrainingTaskDetector.Resolve(runDir) : task;
+        result.Task = task;
 
         // ① 解释器：未显式指定则自动探测（优先装齐 ultralytics + torch 的环境）
         if (string.IsNullOrWhiteSpace(pythonExe))
@@ -85,7 +90,7 @@ public static class TrainingEvaluator
         var psi = new ProcessStartInfo
         {
             FileName = pythonExe,
-            Arguments = $"-u \"{scriptPath}\" --run-dir \"{runDir}\" --model \"{modelPath}\" --data \"{dataPath}\" --out-dir \"{outDir}\"",
+            Arguments = $"-u \"{scriptPath}\" --run-dir \"{runDir}\" --model \"{modelPath}\" --data \"{dataPath}\" --out-dir \"{outDir}\" --task \"{task}\"",
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -246,7 +251,12 @@ public static class TrainingEvaluator
                         break;
                     case "eval_completed":
                         if (root.TryGetProperty("map50", out var m50) && m50.ValueKind == JsonValueKind.Number)
-                            log?.Report($"验证完成：mAP50={m50.GetDouble() * 100:F1}%");
+                        {
+                            string msg = $"验证完成：mAP50={m50.GetDouble() * 100:F1}%";
+                            if (root.TryGetProperty("segMap50", out var sm50) && sm50.ValueKind == JsonValueKind.Number)
+                                msg += $"，Mask mAP50={sm50.GetDouble() * 100:F1}%";
+                            log?.Report(msg);
+                        }
                         else
                             log?.Report("验证完成。");
                         break;
@@ -417,12 +427,27 @@ def collect_errors(model, args, result, names):
                     if len(parts) < 5:
                         continue
                     cid = int(float(parts[0]))
-                    cx, cy, bw, bh = map(float, parts[1:5])
-                    gts.append({
-                        "cls": cid,
-                        "xyxy": [(cx - bw / 2) * w, (cy - bh / 2) * h,
-                                 (cx + bw / 2) * w, (cy + bh / 2) * h],
-                    })
+                    coords = [float(x) for x in parts[1:]]
+                    if len(coords) == 4:
+                        # detect：class + cx cy w h（归一化中心宽高）
+                        cx, cy, bw, bh = coords
+                        gts.append({
+                            "cls": cid,
+                            "xyxy": [(cx - bw / 2) * w, (cy - bh / 2) * h,
+                                     (cx + bw / 2) * w, (cy + bh / 2) * h],
+                        })
+                    else:
+                        # seg 多边形（成对顶点）/ obb 四点（8 坐标）：统一取水平外接框，
+                        # 错例采集复用水平 IoU 匹配（旋转/mask 精确匹配为后续增强）
+                        pts = [(coords[i], coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
+                        if not pts:
+                            continue
+                        xs = [p[0] * w for p in pts]
+                        ys = [p[1] * h for p in pts]
+                        gts.append({
+                            "cls": cid,
+                            "xyxy": [min(xs), min(ys), max(xs), max(ys)],
+                        })
         except Exception:
             pass
         return gts
@@ -523,6 +548,7 @@ def main():
     ap.add_argument("--device", default="auto")
     ap.add_argument("--conf", type=float, default=0.001)
     ap.add_argument("--iou", type=float, default=0.6)
+    ap.add_argument("--task", default="detect")
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -536,6 +562,11 @@ def main():
         "recall": None,
         "map50": None,
         "map5095": None,
+        "task": args.task,
+        "segPrecision": None,
+        "segRecall": None,
+        "segMap50": None,
+        "segMap5095": None,
         "classes": [],
         "error": None,
     }
@@ -566,6 +597,17 @@ def main():
         result["recall"] = float(box.mr)
         result["map50"] = float(box.map50)
         result["map5095"] = float(box.map)
+
+        # seg 任务：mask 口径指标在 metrics.seg（SegmentMetrics）；obb 的 metrics.box 即旋转框指标
+        seg = getattr(metrics, "seg", None)
+        if args.task == "segment" and seg is not None:
+            try:
+                result["segPrecision"] = float(seg.mp)
+                result["segRecall"] = float(seg.mr)
+                result["segMap50"] = float(seg.map50)
+                result["segMap5095"] = float(seg.map)
+            except Exception:
+                pass
 
         names = model.names or {}
         ap_index = list(box.ap_class_index)
@@ -604,6 +646,28 @@ def main():
                 except Exception:
                     map5095 = None
 
+            # seg 逐类 mask 指标（seg 指标对象与 box 同类别顺序，按同一 i 对齐）
+            seg_map50 = None
+            seg_map5095 = None
+            if seg is not None:
+                try:
+                    s_ap = getattr(seg, "ap", None)
+                    s_ap50 = getattr(seg, "ap50", None)
+                    s_maps = list(getattr(seg, "maps", []) or [])
+                    s_ap_is_2d = s_ap is not None and getattr(s_ap, "ndim", 1) == 2
+                    if s_ap_is_2d and i < s_ap.shape[0]:
+                        seg_map50 = float(s_ap[i, 0])
+                        seg_map5095 = float(s_ap[i].mean())
+                    if seg_map50 is None and s_ap50 is not None:
+                        s_ap50_list = list(s_ap50)
+                        if i < len(s_ap50_list):
+                            seg_map50 = float(s_ap50_list[i])
+                    if seg_map5095 is None and i < len(s_maps):
+                        seg_map5095 = float(s_maps[i])
+                except Exception:
+                    seg_map50 = None
+                    seg_map5095 = None
+
             row = {
                 "index": int(cid),
                 "name": str(names.get(int(cid), str(cid))),
@@ -611,6 +675,8 @@ def main():
                 "recall": float(r[i]) if i < len(r) else None,
                 "map50": map50,
                 "map5095": map5095,
+                "segMap50": seg_map50,
+                "segMap5095": seg_map5095,
             }
             result["classes"].append(row)
 
@@ -626,7 +692,8 @@ def main():
             result["errorCollectWarning"] = str(ce)
 
         result["ok"] = True
-        emit("eval_completed", map50=result["map50"], map5095=result["map5095"])
+        emit("eval_completed", map50=result["map50"], map5095=result["map5095"],
+             segMap50=result.get("segMap50"), segMap5095=result.get("segMap5095"))
     except Exception as ex:
         result["error"] = traceback.format_exc()
         emit("eval_error", error=str(ex))

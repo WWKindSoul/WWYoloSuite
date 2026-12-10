@@ -24,17 +24,32 @@ public sealed class TrainingEvalResult
     /// <summary>混淆矩阵图片绝对路径（ultralytics plots=True 生成）。</summary>
     public string? ConfusionMatrixPath { get; set; }
 
-    /// <summary>整体 Precision（0–1）。</summary>
+    /// <summary>整体 Precision（0–1；seg 时为检测框口径）。</summary>
     public double? Precision { get; set; }
 
-    /// <summary>整体 Recall（0–1）。</summary>
+    /// <summary>整体 Recall（0–1；seg 时为检测框口径）。</summary>
     public double? Recall { get; set; }
 
-    /// <summary>整体 mAP50（0–1）。</summary>
+    /// <summary>整体 mAP50（0–1；detect/obb 为框指标，seg 为框指标）。</summary>
     public double? Map50 { get; set; }
 
-    /// <summary>整体 mAP50-95（0–1）。</summary>
+    /// <summary>整体 mAP50-95（0–1；detect/obb 为框指标，seg 为框指标）。</summary>
     public double? Map5095 { get; set; }
+
+    /// <summary>任务类型：detect / segment / obb（由 args.yaml 或 results.csv 推断）。</summary>
+    public string? Task { get; set; }
+
+    /// <summary>分割 Mask 整体 Precision（仅 segment，0–1）。</summary>
+    public double? SegPrecision { get; set; }
+
+    /// <summary>分割 Mask 整体 Recall（仅 segment，0–1）。</summary>
+    public double? SegRecall { get; set; }
+
+    /// <summary>分割 Mask 整体 mAP50（仅 segment，0–1）。</summary>
+    public double? SegMap50 { get; set; }
+
+    /// <summary>分割 Mask 整体 mAP50-95（仅 segment，0–1）。</summary>
+    public double? SegMap5095 { get; set; }
 
     /// <summary>逐类指标（按 ultralytics ap_class_index 顺序）。</summary>
     public List<ClassMetricRow> Classes { get; set; } = new();
@@ -63,4 +78,10 @@ public sealed class ClassMetricRow
 
     /// <summary>该类 mAP50-95（0–1）。</summary>
     public double? Map5095 { get; set; }
+
+    /// <summary>该类分割 Mask mAP50（仅 segment，0–1）。</summary>
+    public double? SegMap50 { get; set; }
+
+    /// <summary>该类分割 Mask mAP50-95（仅 segment，0–1）。</summary>
+    public double? SegMap5095 { get; set; }
 }

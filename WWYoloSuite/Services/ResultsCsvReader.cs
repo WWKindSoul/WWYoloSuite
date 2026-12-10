@@ -8,6 +8,7 @@ namespace WWYoloSuite.Services;
 /// 解析 Ultralytics 训练产出的 results.csv。
 /// 按表头名取值（兼容列顺序、表头前导空格、缺列），并容忍训练进程正在写入的半行/共享读。
 /// M2.1 只产出 epoch 曲线与最佳 mAP 汇总；逐类指标与混淆矩阵由 M2.2 离线评估补充。
+/// seg 训练同时含框 (B) 与 mask (M) 两套指标，分别解析到 Map50* 与 SegMap50*。
 /// </summary>
 public static class ResultsCsvReader
 {
@@ -62,6 +63,11 @@ public static class ResultsCsvReader
         int cR = Col("metrics/recall(B)", "metrics/recall");
         int cMap50 = Col("metrics/mAP50(B)", "metrics/mAP50");
         int cMap5095 = Col("metrics/mAP50-95(B)", "metrics/mAP50-95");
+        // seg 训练的 mask 口径列（仅分割任务存在；不与 (B) 框列混用）
+        int cSegP = Col("metrics/precision(M)");
+        int cSegR = Col("metrics/recall(M)");
+        int cSegMap50 = Col("metrics/mAP50(M)");
+        int cSegMap5095 = Col("metrics/mAP50-95(M)");
         int cVBox = Col("val/box_loss");
         int cVCls = Col("val/cls_loss");
         int cVDfl = Col("val/dfl_loss");
@@ -87,6 +93,10 @@ public static class ResultsCsvReader
                 Recall = GetDouble(cells, cR),
                 Map50 = GetDouble(cells, cMap50),
                 Map5095 = GetDouble(cells, cMap5095),
+                SegPrecision = GetDouble(cells, cSegP),
+                SegRecall = GetDouble(cells, cSegR),
+                SegMap50 = GetDouble(cells, cSegMap50),
+                SegMap5095 = GetDouble(cells, cSegMap5095),
                 ValBoxLoss = GetDouble(cells, cVBox),
                 ValClsLoss = GetDouble(cells, cVCls),
                 ValDflLoss = GetDouble(cells, cVDfl),
@@ -105,6 +115,8 @@ public static class ResultsCsvReader
 
         Best(epochs, e => e.Map50, out int? best50Epoch, out double? best50);
         Best(epochs, e => e.Map5095, out int? best95Epoch, out double? best95);
+        Best(epochs, e => e.SegMap50, out int? bestSeg50Epoch, out double? bestSeg50);
+        Best(epochs, e => e.SegMap5095, out int? bestSeg95Epoch, out double? bestSeg95);
 
         return new TrainingRunSummary
         {
@@ -119,6 +131,12 @@ public static class ResultsCsvReader
             BestMap50 = best50,
             BestEpochMap5095 = best95Epoch,
             BestMap5095 = best95,
+            LastSegMap50 = LastValue(epochs, e => e.SegMap50),
+            LastSegMap5095 = LastValue(epochs, e => e.SegMap5095),
+            BestEpochSegMap50 = bestSeg50Epoch,
+            BestSegMap50 = bestSeg50,
+            BestEpochSegMap5095 = bestSeg95Epoch,
+            BestSegMap5095 = bestSeg95,
         };
     }
 

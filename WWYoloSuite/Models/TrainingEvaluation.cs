@@ -18,6 +18,12 @@ public sealed class EpochMetric
     public double? Map50 { get; init; }
     public double? Map5095 { get; init; }
 
+    /// <summary>分割 Mask 口径指标（仅 seg 训练的 results.csv 含 (M) 列）。</summary>
+    public double? SegPrecision { get; init; }
+    public double? SegRecall { get; init; }
+    public double? SegMap50 { get; init; }
+    public double? SegMap5095 { get; init; }
+
     public double? ValBoxLoss { get; init; }
     public double? ValClsLoss { get; init; }
     public double? ValDflLoss { get; init; }
@@ -42,6 +48,14 @@ public sealed class TrainingRunSummary
     public double? LastMap50 { get; init; }
     public double? LastMap5095 { get; init; }
     public double? LastTrainBoxLoss { get; init; }
+
+    /// <summary>分割 Mask 口径最佳/末轮 mAP（仅 seg 训练有值）。</summary>
+    public int? BestEpochSegMap50 { get; init; }
+    public int? BestEpochSegMap5095 { get; init; }
+    public double? BestSegMap50 { get; init; }
+    public double? BestSegMap5095 { get; init; }
+    public double? LastSegMap50 { get; init; }
+    public double? LastSegMap5095 { get; init; }
 
     public List<EpochMetric> Epochs { get; init; } = new();
 }

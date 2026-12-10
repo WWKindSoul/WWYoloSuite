@@ -147,6 +147,7 @@
                     <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
                             BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                             CornerRadius="10" Padding="14,10" Margin="0,0,0,10">
+                        <StackPanel>
                         <UniformGrid Columns="4">
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="验证 Precision" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
@@ -169,6 +170,35 @@
                                            Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                         </UniformGrid>
+
+                        <!-- seg 分割 Mask 指标（仅 segment 任务显示） -->
+                        <StackPanel x:Name="SegMetricsPanel" Visibility="Collapsed" Margin="0,12,0,0">
+                            <TextBlock Text="分割 Mask 指标（segment）" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                            <UniformGrid Columns="4">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Mask Precision" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                    <TextBlock x:Name="SegPrecisionText" Text="—" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Mask Recall" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                    <TextBlock x:Name="SegRecallText" Text="—" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Mask mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                    <TextBlock x:Name="SegMap50Text" Text="—" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Mask mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                                    <TextBlock x:Name="SegMap5095Text" Text="—" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </UniformGrid>
+                        </StackPanel>
+                        </StackPanel>
                     </Border>
 
                     <!-- 混淆矩阵 + 逐类指标 -->
@@ -266,6 +296,22 @@
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
                                     <DataGridTextColumn Header="mAP50-95" Binding="{Binding Map5095, StringFormat=0.000, TargetNullValue=—}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn x:Name="SegMap50Column" Header="Mask mAP50" Binding="{Binding SegMap50, StringFormat=0.000, TargetNullValue=—}" Width="*" Visibility="Collapsed">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn x:Name="SegMap5095Column" Header="Mask mAP50-95" Binding="{Binding SegMap5095, StringFormat=0.000, TargetNullValue=—}" Width="*" Visibility="Collapsed">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="HorizontalAlignment" Value="Center" />

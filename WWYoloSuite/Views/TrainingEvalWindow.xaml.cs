@@ -24,6 +24,7 @@ public partial class TrainingEvalWindow : Window
 {
     private string? _runDir;
     private string? _csvPath;
+    private string? _task;
     private string? _dataYamlPath;
     private string? _reportPath;
     private CancellationTokenSource? _evalCts;
@@ -60,6 +61,7 @@ public partial class TrainingEvalWindow : Window
     private void LoadRun(string? runDir)
     {
         _runDir = runDir;
+        _task = TrainingTaskDetector.Resolve(runDir);
         string? csv = null;
         if (!string.IsNullOrWhiteSpace(runDir))
         {
@@ -88,6 +90,7 @@ public partial class TrainingEvalWindow : Window
 
         _csvPath = csvPath;
         _runDir = summary.RunDir;
+        _task = TrainingTaskDetector.Resolve(summary.RunDir, csvPath);
         RunDirTextBlock.Text = csvPath;
 
         string runName = string.IsNullOrWhiteSpace(summary.RunDir)
@@ -125,6 +128,20 @@ public partial class TrainingEvalWindow : Window
             new("Recall", new SolidColorBrush(Color.FromRgb(0xD6, 0x45, 0x45)),
                 epochs.Select(e => e.Recall).ToList()),
         };
+
+        // seg 任务追加 mask 口径曲线（与框指标对照）
+        if (_task == TrainingTaskDetector.Segment)
+        {
+            var segSeries = new List<ChartSeries>();
+            if (epochs.Any(e => e.SegMap50.HasValue))
+                segSeries.Add(new ChartSeries("Mask mAP50", new SolidColorBrush(Color.FromRgb(0x8E, 0x44, 0xAD)),
+                    epochs.Select(e => e.SegMap50).ToList()));
+            if (epochs.Any(e => e.SegMap5095.HasValue))
+                segSeries.Add(new ChartSeries("Mask mAP50-95", new SolidColorBrush(Color.FromRgb(0x00, 0x8B, 0x8B)),
+                    epochs.Select(e => e.SegMap5095).ToList()));
+            if (segSeries.Count > 0)
+                MapChart.Series = MapChart.Series.Concat(segSeries).ToList();
+        }
 
         EmptyStatePanel.Visibility = Visibility.Collapsed;
     }
@@ -264,7 +281,7 @@ public partial class TrainingEvalWindow : Window
         try
         {
             TrainingEvalResult result = await TrainingEvaluator.RunAsync(
-                _runDir, null, _dataYamlPath, progress, _evalCts.Token);
+                _runDir, null, _dataYamlPath, progress, task: _task, ct: _evalCts.Token);
 
             if (!_evalCts.IsCancellationRequested)
                 ApplyEvalResult(result, fromCache: false);
@@ -335,6 +352,17 @@ public partial class TrainingEvalWindow : Window
         EvalRecallText.Text = FormatMetric(result.Recall);
         EvalMap50Text.Text = FormatMetric(result.Map50);
         EvalMap5095Text.Text = FormatMetric(result.Map5095);
+
+        bool isSeg = string.Equals(result.Task, TrainingTaskDetector.Segment, StringComparison.OrdinalIgnoreCase);
+        _task = result.Task ?? _task;
+        SegMetricsPanel.Visibility = isSeg ? Visibility.Visible : Visibility.Collapsed;
+        SegPrecisionText.Text = FormatMetric(result.SegPrecision);
+        SegRecallText.Text = FormatMetric(result.SegRecall);
+        SegMap50Text.Text = FormatMetric(result.SegMap50);
+        SegMap5095Text.Text = FormatMetric(result.SegMap5095);
+        SegMap50Column.Visibility = isSeg ? Visibility.Visible : Visibility.Collapsed;
+        SegMap5095Column.Visibility = isSeg ? Visibility.Visible : Visibility.Collapsed;
+
         ClassDataGrid.ItemsSource = result.Classes;
         ApplyErrors(result.Errors);
 
@@ -358,9 +386,12 @@ public partial class TrainingEvalWindow : Window
             }
         }
 
-        EvalStatusText.Text = fromCache
+        string statusText = fromCache
             ? "已加载上次验证结果（可重新运行）"
             : $"验证完成 · mAP50 {FormatMetric(result.Map50)} · mAP50-95 {FormatMetric(result.Map5095)}";
+        if (isSeg && result.SegMap50.HasValue)
+            statusText += $" · Mask mAP50 {FormatMetric(result.SegMap50)}";
+        EvalStatusText.Text = statusText;
     }
 
     private void AppendEvalLog(string? line)

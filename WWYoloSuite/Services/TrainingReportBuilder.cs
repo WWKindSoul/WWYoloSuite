@@ -161,6 +161,13 @@ public static class TrainingReportBuilder
         sb.AppendLine($"| Recall | {Pct(eval.Recall)} |");
         sb.AppendLine($"| mAP50 | {Pct(eval.Map50)} |");
         sb.AppendLine($"| mAP50-95 | {Pct(eval.Map5095)} |");
+        if (string.Equals(eval.Task, TrainingTaskDetector.Segment, StringComparison.OrdinalIgnoreCase))
+        {
+            sb.AppendLine($"| Mask Precision | {Pct(eval.SegPrecision)} |");
+            sb.AppendLine($"| Mask Recall | {Pct(eval.SegRecall)} |");
+            sb.AppendLine($"| Mask mAP50 | {Pct(eval.SegMap50)} |");
+            sb.AppendLine($"| Mask mAP50-95 | {Pct(eval.SegMap5095)} |");
+        }
         sb.AppendLine();
 
         string? cmRel = RelativeImage(reportDir, eval.ConfusionMatrixPath ?? "");
@@ -176,11 +183,24 @@ public static class TrainingReportBuilder
         {
             sb.AppendLine("**逐类指标**");
             sb.AppendLine();
-            sb.AppendLine("| 类别 | Precision | Recall | mAP50 | mAP50-95 |");
-            sb.AppendLine("|---|---:|---:|---:|---:|");
-            foreach (var c in eval.Classes)
+            bool seg = string.Equals(eval.Task, TrainingTaskDetector.Segment, StringComparison.OrdinalIgnoreCase);
+            if (seg)
             {
-                sb.AppendLine($"| {c.Index}:{c.Name} | {F3(c.Precision)} | {F3(c.Recall)} | {F3(c.Map50)} | {F3(c.Map5095)} |");
+                sb.AppendLine("| 类别 | Precision | Recall | mAP50 | mAP50-95 | Mask mAP50 | Mask mAP50-95 |");
+                sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|");
+                foreach (var c in eval.Classes)
+                {
+                    sb.AppendLine($"| {c.Index}:{c.Name} | {F3(c.Precision)} | {F3(c.Recall)} | {F3(c.Map50)} | {F3(c.Map5095)} | {F3(c.SegMap50)} | {F3(c.SegMap5095)} |");
+                }
+            }
+            else
+            {
+                sb.AppendLine("| 类别 | Precision | Recall | mAP50 | mAP50-95 |");
+                sb.AppendLine("|---|---:|---:|---:|---:|");
+                foreach (var c in eval.Classes)
+                {
+                    sb.AppendLine($"| {c.Index}:{c.Name} | {F3(c.Precision)} | {F3(c.Recall)} | {F3(c.Map50)} | {F3(c.Map5095)} |");
+                }
             }
             sb.AppendLine();
         }
