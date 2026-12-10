@@ -24,6 +24,12 @@ internal sealed class VerifyDetection
     public double Width { get; set; }
     public double Height { get; set; }
 
+    /// <summary>seg 分割掩码轮廓（原图像素坐标）；detect 模型或掩码顶点不足时为 null。</summary>
+    public List<Point>? MaskPolygon { get; set; }
+
+    /// <summary>是否具备可绘制的 seg 多边形（≥3 点）。</summary>
+    public bool HasMask => MaskPolygon is { Count: >= 3 };
+
     public string Display =>
         $"{Label}  {Score:0.00}  [{X:0},{Y:0} – {X + Width:0},{Y + Height:0}]";
 }
@@ -940,6 +946,8 @@ public partial class MainWindow
         L("        boxes = getattr(r, \"boxes\", None)");
         L("        if boxes is None or len(boxes) == 0:");
         L("            continue");
+        L("        masks = getattr(r, 'masks', None)");
+        L("        mask_xy = getattr(masks, 'xy', None) if masks is not None else None");
         L("        for i in range(len(boxes)):");
         L("            cls = int(boxes.cls[i].item())");
         L("            score = float(boxes.conf[i].item())");
@@ -949,8 +957,22 @@ public partial class MainWindow
         L("            x2 = max(0.0, min(float(w), xyxy[2]))");
         L("            y2 = max(0.0, min(float(h), xyxy[3]))");
         L("            name = STATE[\"names\"][cls] if 0 <= cls < len(STATE[\"names\"]) else str(cls)");
-        L("            dets.append({\"label\": name, \"score\": round(score, 4),");
-        L("                         \"x\": x1, \"y\": y1, \"w\": max(0.0, x2-x1), \"h\": max(0.0, y2-y1)})");
+        L("            det = {'label': name, 'score': round(score, 4),");
+        L("                   'x': x1, 'y': y1, 'w': max(0.0, x2-x1), 'h': max(0.0, y2-y1)}");
+        L("            if mask_xy is not None and i < len(mask_xy):");
+        L("                try:");
+        L("                    poly = mask_xy[i]");
+        L("                    if poly is not None and len(poly) >= 3:");
+        L("                        pts = []");
+        L("                        for p in poly:");
+        L("                            px = max(0.0, min(float(w), float(p[0])))");
+        L("                            py = max(0.0, min(float(h), float(p[1])))");
+        L("                            pts.append([round(px, 2), round(py, 2)])");
+        L("                        if len(pts) >= 3:");
+        L("                            det['mask'] = pts");
+        L("                except Exception:");
+        L("                    pass");
+        L("            dets.append(det)");
         L("    elapsed = (time.perf_counter() - t0) * 1000.0");
         L("    emit(\"verify_result\", detections=dets, elapsed=round(elapsed, 1))");
         L();
@@ -1302,7 +1324,7 @@ public partial class MainWindow
         {
             foreach (var d in detsEl.EnumerateArray())
             {
-                _verifyDetections.Add(new VerifyDetection
+                var det = new VerifyDetection
                 {
                     Label = d.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "",
                     Score = d.TryGetProperty("score", out var s) ? s.GetDouble() : 0,
@@ -1310,7 +1332,20 @@ public partial class MainWindow
                     Y = d.TryGetProperty("y", out var y) ? y.GetDouble() : 0,
                     Width = d.TryGetProperty("w", out var w) ? w.GetDouble() : 0,
                     Height = d.TryGetProperty("h", out var h) ? h.GetDouble() : 0,
-                });
+                };
+
+                if (d.TryGetProperty("mask", out var maskEl) && maskEl.ValueKind == JsonValueKind.Array)
+                {
+                    var pts = new List<Point>();
+                    foreach (var p in maskEl.EnumerateArray())
+                    {
+                        if (p.ValueKind == JsonValueKind.Array && p.GetArrayLength() >= 2)
+                            pts.Add(new Point(p[0].GetDouble(), p[1].GetDouble()));
+                    }
+                    if (pts.Count >= 3) det.MaskPolygon = pts;
+                }
+
+                _verifyDetections.Add(det);
             }
         }
 
@@ -1355,9 +1390,27 @@ public partial class MainWindow
 
             foreach (var d in detections)
             {
-                var pen = new Pen(Brushes.LimeGreen, 2.0);
-                var rect = new Rect(d.X, d.Y, d.Width, d.Height);
-                dc.DrawRectangle(null, pen, rect);
+                if (d.MaskPolygon is { Count: >= 3 } poly)
+                {
+                    // seg 分割掩码：半透明填充 + 轮廓描边（坐标为原图像素，与绘制画布同尺寸）
+                    var geo = new StreamGeometry();
+                    using (var gc = geo.Open())
+                    {
+                        gc.BeginFigure(poly[0], true, true);
+                        for (int i = 1; i < poly.Count; i++)
+                            gc.LineTo(poly[i], true, false);
+                    }
+                    geo.Freeze();
+                    var maskFill = new SolidColorBrush(Color.FromArgb(58, 30, 136, 229));
+                    var maskPen = new Pen(new SolidColorBrush(Color.FromRgb(79, 195, 247)), 2.0);
+                    dc.DrawGeometry(maskFill, maskPen, geo);
+                }
+                else
+                {
+                    var pen = new Pen(Brushes.LimeGreen, 2.0);
+                    var rect = new Rect(d.X, d.Y, d.Width, d.Height);
+                    dc.DrawRectangle(null, pen, rect);
+                }
 
                 string text = $"{d.Label} {d.Score:0.00}";
                 var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
