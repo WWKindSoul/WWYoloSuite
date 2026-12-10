@@ -33,6 +33,8 @@ public static class TrainingEvaluator
         string? dataYamlPath,
         IProgress<string>? log = null,
         string? task = null,
+        double? errorConf = null,
+        int? errorTopN = null,
         CancellationToken ct = default)
     {
         var result = new TrainingEvalResult();
@@ -87,10 +89,16 @@ public static class TrainingEvaluator
         string resultJson = Path.Combine(outDir, "eval_result.json");
         string scriptPath = EnsureWorkerScript();
 
+        string arguments = $"-u \"{scriptPath}\" --run-dir \"{runDir}\" --model \"{modelPath}\" --data \"{dataPath}\" --out-dir \"{outDir}\" --task \"{task}\"";
+        if (errorConf.HasValue)
+            arguments += $" --error-conf {errorConf.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}";
+        if (errorTopN.HasValue)
+            arguments += $" --error-top-n {errorTopN.Value}";
+
         var psi = new ProcessStartInfo
         {
             FileName = pythonExe,
-            Arguments = $"-u \"{scriptPath}\" --run-dir \"{runDir}\" --model \"{modelPath}\" --data \"{dataPath}\" --out-dir \"{outDir}\" --task \"{task}\"",
+            Arguments = arguments,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

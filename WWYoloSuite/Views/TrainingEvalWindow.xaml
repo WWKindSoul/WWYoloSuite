@@ -399,9 +399,35 @@
 
                     <Border Grid.Row="1" Margin="0,0,0,8" Background="{StaticResource Brand50Brush}"
                             BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
-                        <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap" LineHeight="18"
-                                   Text="误检 = 模型在没有标注目标的位置多检出了目标（假阳性）；正确检出的目标不会列出。点「框对比」列的「查看」叠加预测结果（红；seg/obb 为多边形或旋转框）与标注真值（绿），或双击行跳转标注页修正。" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" LineHeight="18" VerticalAlignment="Center"
+                                       Text="误检 = 模型在没有标注目标的位置多检出了目标（假阳性）；正确检出的目标不会列出。点「框对比」列的「查看」叠加预测结果（红；seg/obb 为多边形或旋转框）与标注真值（绿），或双击行跳转标注页修正。" />
+                            <Grid Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="错例置信度下限" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="ErrorConfTextBox" Text="0.25" Width="56"
+                                         VerticalAlignment="Center" FontSize="12"
+                                         ToolTip="错例采集的预测置信度下限（0.01-0.99）；低于该值的预测不计入分类/定位/误检错例，漏检由标注侧产生、不受此限。在「验证评估」页点运行验证后生效。" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="错例条数上限" VerticalAlignment="Center"
+                                           Margin="0,6,6,0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="ErrorTopNTextBox" Text="50" Width="56"
+                                         VerticalAlignment="Center" Margin="0,6,0,0" FontSize="12"
+                                         ToolTip="错例列表最多展示条数（1-500），按漏检 / 分类错误 / 定位偏差 / 误检顺序配额选取。在「验证评估」页点运行验证后生效。" />
+                            </Grid>
+                        </Grid>
                     </Border>
 
                     <Grid Grid.Row="2">

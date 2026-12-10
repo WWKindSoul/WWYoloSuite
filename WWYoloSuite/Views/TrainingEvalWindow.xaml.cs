@@ -298,10 +298,19 @@ public partial class TrainingEvalWindow : Window
         _evalCts = new CancellationTokenSource();
         var progress = new Progress<string>(AppendEvalLog);
 
+        double errorConf = 0.25;
+        if (double.TryParse(ErrorConfTextBox.Text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedErrorConf))
+            errorConf = Math.Clamp(parsedErrorConf, 0.01, 0.99);
+
+        int errorTopN = 50;
+        if (int.TryParse(ErrorTopNTextBox.Text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedErrorTopN))
+            errorTopN = Math.Clamp(parsedErrorTopN, 1, 500);
+
         try
         {
             TrainingEvalResult result = await TrainingEvaluator.RunAsync(
-                _runDir, null, _dataYamlPath, progress, task: _task, ct: _evalCts.Token);
+                _runDir, null, _dataYamlPath, progress, task: _task,
+                errorConf: errorConf, errorTopN: errorTopN, ct: _evalCts.Token);
 
             if (!_evalCts.IsCancellationRequested)
                 ApplyEvalResult(result, fromCache: false);
