@@ -1635,7 +1635,7 @@
 
                         <!-- 右下角悬浮日志：原底部独立日志区迁入，半透明、可滚动、尺寸克制 -->
                         <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                Margin="10" Width="430" MaxHeight="176"
+                                Margin="8" Width="330" MaxHeight="132"
                                 Background="#D910151B" BorderBrush="#66FFFFFF" BorderThickness="1"
                                 CornerRadius="8" ClipToBounds="True">
 
@@ -1650,16 +1650,16 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock Grid.Row="0" Text="抽帧日志" FontSize="11"
-                                           Foreground="#CCFFFFFF" Margin="10,6,10,2" />
+                                           Foreground="#CCFFFFFF" Margin="8,4,8,1" />
 
                                 <ScrollViewer Grid.Row="1" x:Name="VideoExtractLogScrollViewer"
-                                              MaxHeight="142"
+                                              MaxHeight="100"
                                               VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Auto">
 
                                     <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
                                                FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
-                                               Margin="8,4,8,8" />
+                                               Margin="7,3,7,7" />
 
                                 </ScrollViewer>
 
@@ -1905,12 +1905,8 @@
 
                         <StackPanel>
 
-                            <TextBlock Text="输出" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
-
-                                       Margin="0,0,0,3" />
-
-                            <!-- 格式/质量在左，操作按钮在右，同一行压缩高度 -->
-                            <Grid Margin="0,1,0,0">
+                            <!-- 标题行：输出标题在左，操作按钮上移到卡片右上角 -->
+                            <Grid Margin="0,0,0,2">
 
                                 <Grid.ColumnDefinitions>
 
@@ -1920,31 +1916,8 @@
 
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-
-                                    <TextBlock Text="格式" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-
-                                    <ComboBox x:Name="VideoFormatComboBox" Width="70" Height="24"
-
-                                              Margin="6,0,0,0" VerticalContentAlignment="Center"
-
-                                              SelectionChanged="VideoFormat_Changed">
-
-                                        <ComboBoxItem Content="jpg" Tag="jpg" IsSelected="True" />
-
-                                        <ComboBoxItem Content="png" Tag="png" />
-
-                                    </ComboBox>
-
-                                    <TextBlock Text="质量" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
-
-                                               Margin="16,0,0,0" />
-
-                                    <TextBox x:Name="VideoQualityTextBox" Text="95" Width="52"
-
-                                             Margin="6,0,0,0" TextAlignment="Center" />
-
-                                </StackPanel>
+                                <TextBlock Grid.Column="0" Text="输出" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
 
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
 
@@ -1974,14 +1947,41 @@
 
                             </Grid>
 
-                            <!-- 目录：标签 + 弹性路径框 + 选择/重置 -->
+                            <!-- 格式 / 质量 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+
+                                <TextBlock Text="格式" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+
+                                <ComboBox x:Name="VideoFormatComboBox" Width="70" Height="24"
+
+                                          Margin="6,0,0,0" VerticalContentAlignment="Center"
+
+                                          SelectionChanged="VideoFormat_Changed">
+
+                                    <ComboBoxItem Content="jpg" Tag="jpg" IsSelected="True" />
+
+                                    <ComboBoxItem Content="png" Tag="png" />
+
+                                </ComboBox>
+
+                                <TextBlock Text="质量" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+
+                                           Margin="16,0,0,0" />
+
+                                <TextBox x:Name="VideoQualityTextBox" Text="95" Width="52"
+
+                                         Margin="6,0,0,0" TextAlignment="Center" />
+
+                            </StackPanel>
+
+                            <!-- 目录：标签 + 固定短路径框 + 选择/重置（按钮紧跟，右侧留白） -->
                             <Grid Margin="0,2,0,0">
 
                                 <Grid.ColumnDefinitions>
 
                                     <ColumnDefinition Width="Auto" />
 
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
 
                                     <ColumnDefinition Width="Auto" />
 
@@ -1991,7 +1991,7 @@
 
                                 <TextBlock Grid.Column="0" Text="目录" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
 
-                                <TextBox Grid.Column="1" x:Name="VideoOutputTextBox" Margin="6,0,0,0"
+                                <TextBox Grid.Column="1" x:Name="VideoOutputTextBox" Width="340" Margin="6,0,0,0"
 
                                          TextChanged="VideoOutputTextBox_TextChanged"
 
