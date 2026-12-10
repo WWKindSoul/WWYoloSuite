@@ -33,6 +33,9 @@ public sealed class TrainingErrorCase
     /// <summary>匹配 IoU（分类错误 / 定位偏差时有值）。</summary>
     public double? IoU { get; set; }
 
+    /// <summary>IoU 口径：box（水平框）/ mask（seg 多边形栅格）/ obb（旋转框）；缺省按 box。</summary>
+    public string? IoUType { get; set; }
+
     /// <summary>表格「真实类别」显示文本：误检无 GT 时明确提示为多报，其余缺失显示 —。</summary>
     [JsonIgnore]
     public string GtDisplay =>

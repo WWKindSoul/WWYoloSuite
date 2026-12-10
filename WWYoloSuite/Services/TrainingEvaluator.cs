@@ -431,6 +431,48 @@ def collect_errors(model, args, result, names):
         union = aa + ba - inter
         return inter / union if union > 0 else 0.0
 
+    try:
+        import numpy as np
+        import cv2
+    except Exception:
+        np = None
+        cv2 = None
+
+    def rasterize_poly(points, w, h):
+        # 像素点集（seg 多边形 / obb 四点）栅格化为 uint8 二值 mask；失败返回 None
+        if np is None or cv2 is None or points is None or len(points) < 3:
+            return None
+        try:
+            m = np.zeros((h, w), dtype=np.uint8)
+            arr = np.asarray(points, dtype=np.int32).reshape(-1, 1, 2)
+            cv2.fillPoly(m, [arr], 1)
+            return m
+        except Exception:
+            return None
+
+    def mask_iou(ma, mb):
+        if np is None or ma is None or mb is None:
+            return None
+        inter = int(np.logical_and(ma, mb).sum())
+        union = int(np.logical_or(ma, mb).sum())
+        return float(inter) / float(union) if union > 0 else 0.0
+
+    def obb_poly_iou(pa, pb):
+        # 两个凸四边形（4x2 像素点）的旋转 IoU；cv2 交集面积，失败返回 None 由调用方回退水平框
+        if cv2 is None or np is None or pa is None or pb is None or len(pa) < 3 or len(pb) < 3:
+            return None
+        try:
+            a = np.asarray(pa, dtype=np.float32).reshape(-1, 1, 2)
+            b = np.asarray(pb, dtype=np.float32).reshape(-1, 1, 2)
+            ok, inter_pts = cv2.intersectConvexConvex(a, b)
+            area_a = abs(float(cv2.contourArea(a)))
+            area_b = abs(float(cv2.contourArea(b)))
+            area_i = abs(float(cv2.contourArea(inter_pts))) if ok and inter_pts is not None else 0.0
+            union = area_a + area_b - area_i
+            return area_i / union if union > 0 else 0.0
+        except Exception:
+            return None
+
     def gt_label_path(img_path):
         # 按路径段把 images 替换为 labels（保留 val/train 子目录），避免混合斜杠/大小写导致字面替换失配
         p = os.path.normpath(img_path)
@@ -494,6 +536,13 @@ def collect_errors(model, args, result, names):
         gts = read_gt(img, w, h)
         preds = preds_by_img.get(os.path.abspath(img), [])
         gt_used = [False] * len(gts)
+        # seg 任务预栅格化每个 GT 多边形；obb/detect 不需要（obb 直接用点集算旋转 IoU）
+        gt_masks = []
+        if args.task == "segment":
+            for g in gts:
+                gt_masks.append(rasterize_poly(g.get("polygon"), w, h))
+        else:
+            gt_masks = [None] * len(gts)
         order = sorted(range(len(preds)), key=lambda i: -preds[i]["conf"])
 
         for pi in order:
@@ -501,13 +550,32 @@ def collect_errors(model, args, result, names):
             _pg = pr.get("geometry") if isinstance(pr.get("geometry"), dict) else None
             pred_poly = _pg.get("points") if _pg else None
             pred_geom_type = _pg.get("kind") if _pg else None
-            best_g, best_iou = -1, 0.0
+            pred_mask = None
+            if args.task == "segment":
+                pred_mask = rasterize_poly(pred_poly, w, h)
+            pred_iou_kind = "mask" if (args.task == "segment" and pred_mask is not None) else \
+                            "obb" if (args.task == "obb" and pred_poly is not None and len(pred_poly) >= 3) else "box"
+            best_g, best_iou, best_kind = -1, 0.0, "box"
             for gi, g in enumerate(gts):
                 if gt_used[gi]:
                     continue
-                v = box_iou(pr["xyxy"], g["xyxy"])
+                # 水平框快速预筛：外接框不重叠时 mask/旋转 IoU 必为 0，跳过昂贵几何运算
+                box_v = box_iou(pr["xyxy"], g["xyxy"])
+                if box_v <= 0.0:
+                    continue
+                v, kind = None, "box"
+                if args.task == "segment":
+                    if pred_mask is not None and gt_masks[gi] is not None:
+                        v = mask_iou(pred_mask, gt_masks[gi])
+                        kind = "mask"
+                elif args.task == "obb":
+                    if pred_poly is not None and g.get("polygon") is not None:
+                        v = obb_poly_iou(pred_poly, g["polygon"])
+                        kind = "obb"
+                if v is None:
+                    v, kind = box_v, "box"
                 if v > best_iou:
-                    best_iou, best_g = v, gi
+                    best_iou, best_g, best_kind = v, gi, kind
 
             if best_g >= 0 and best_iou >= 0.5:
                 gt = gts[best_g]
@@ -520,6 +588,7 @@ def collect_errors(model, args, result, names):
                         "predClassName": cname(pr["cls"]),
                         "gtClassName": cname(gt["cls"]),
                         "confidence": pr["conf"], "iou": best_iou,
+                        "iouType": best_kind,
                         "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
                         "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
                         "predPolygon": pred_poly,
@@ -536,6 +605,7 @@ def collect_errors(model, args, result, names):
                     "predClassName": cname(pr["cls"]),
                     "gtClassName": cname(gt["cls"]),
                     "confidence": pr["conf"], "iou": best_iou,
+                    "iouType": best_kind,
                     "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
                     "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
                     "predPolygon": pred_poly,
@@ -552,6 +622,7 @@ def collect_errors(model, args, result, names):
                         "predClassName": cname(pr["cls"]),
                         "gtClassName": None,
                         "confidence": pr["conf"], "iou": None,
+                        "iouType": pred_iou_kind,
                         "predBox": pr["xyxy"], "gtBox": None,
                         "geometryType": pred_geom_type,
                         "predPolygon": pred_poly,
@@ -561,6 +632,8 @@ def collect_errors(model, args, result, names):
 
         for gi, g in enumerate(gts):
             if not gt_used[gi]:
+                fn_kind = "mask" if (args.task == "segment" and g.get("polygon")) else \
+                          "obb" if (args.task == "obb" and g.get("polygon")) else "box"
                 errors.append({
                     "imagePath": img, "imageName": os.path.basename(img),
                     "errorType": "漏检",
@@ -568,6 +641,7 @@ def collect_errors(model, args, result, names):
                     "predClassName": None,
                     "gtClassName": cname(g["cls"]),
                     "confidence": None, "iou": None,
+                    "iouType": fn_kind,
                     "predBox": None, "gtBox": g["xyxy"],
                     "geometryType": "polygon" if g.get("polygon") else None,
                     "predPolygon": None,

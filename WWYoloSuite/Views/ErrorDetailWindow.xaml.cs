@@ -32,7 +32,13 @@ public partial class ErrorDetailWindow : Window
         AddInfo("预测类别", _error.PredClassName ?? "—");
         AddInfo("真实类别", _error.GtClassName ?? "—");
         AddInfo("置信度", _error.Confidence.HasValue ? _error.Confidence.Value.ToString("0.000") : "—");
-        AddInfo("IoU", _error.IoU.HasValue ? _error.IoU.Value.ToString("0.000") : "—");
+        string iouLabel = _error.IoUType switch
+        {
+            "mask" => "Mask IoU",
+            "obb" => "OBB IoU",
+            _ => "IoU"
+        };
+        AddInfo(iouLabel, _error.IoU.HasValue ? _error.IoU.Value.ToString("0.000") : "—");
         AddInfo("尺寸", $"{_error.ImageWidth}×{_error.ImageHeight}");
 
         int w = _error.ImageWidth;
