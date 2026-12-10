@@ -478,7 +478,7 @@
                                     <DataGridTextColumn Header="预测类别" Binding="{Binding PredDisplay}" Width="0.9*" />
                                     <DataGridTextColumn Header="真实类别" Binding="{Binding GtDisplay}" Width="1.15*" />
                                     <DataGridTextColumn Header="置信度" Binding="{Binding Confidence, StringFormat=0.000, TargetNullValue=—}" Width="0.8*" />
-                                    <DataGridTextColumn Header="IoU" Binding="{Binding IoU, StringFormat=0.000, TargetNullValue=—}" Width="0.7*" />
+                                    <DataGridTextColumn Header="IoU/口径" Binding="{Binding IoUDisplay}" Width="1.0*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

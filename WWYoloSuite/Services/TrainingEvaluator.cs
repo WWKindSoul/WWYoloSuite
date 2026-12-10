@@ -368,7 +368,7 @@ def collect_errors(model, args, result, names):
     preds_by_img = {}
     try:
         pred_results = model.predict(
-            source=val_dir, stream=True, conf=0.001, iou=0.6,
+            source=val_dir, stream=True, conf=args.conf, iou=args.iou,
             device=(None if args.device == "auto" else args.device),
             verbose=False, save=False,
         )
@@ -580,7 +580,7 @@ def collect_errors(model, args, result, names):
             if best_g >= 0 and best_iou >= 0.5:
                 gt = gts[best_g]
                 gt_used[best_g] = True
-                if pr["cls"] != gt["cls"]:
+                if pr["conf"] >= args.error_conf and pr["cls"] != gt["cls"]:
                     errors.append({
                         "imagePath": img, "imageName": os.path.basename(img),
                         "errorType": "分类错误",
@@ -598,23 +598,24 @@ def collect_errors(model, args, result, names):
             elif best_g >= 0 and best_iou >= 0.3 and pr["cls"] == gts[best_g]["cls"]:
                 gt = gts[best_g]
                 gt_used[best_g] = True
-                errors.append({
-                    "imagePath": img, "imageName": os.path.basename(img),
-                    "errorType": "定位偏差",
-                    "className": cname(pr["cls"]),
-                    "predClassName": cname(pr["cls"]),
-                    "gtClassName": cname(gt["cls"]),
-                    "confidence": pr["conf"], "iou": best_iou,
-                    "iouType": best_kind,
-                    "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
-                    "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
-                    "predPolygon": pred_poly,
-                    "gtPolygon": gt.get("polygon"),
-                    "imageWidth": w, "imageHeight": h,
-                })
+                if pr["conf"] >= args.error_conf:
+                    errors.append({
+                        "imagePath": img, "imageName": os.path.basename(img),
+                        "errorType": "定位偏差",
+                        "className": cname(pr["cls"]),
+                        "predClassName": cname(pr["cls"]),
+                        "gtClassName": cname(gt["cls"]),
+                        "confidence": pr["conf"], "iou": best_iou,
+                        "iouType": best_kind,
+                        "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
+                        "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
+                        "predPolygon": pred_poly,
+                        "gtPolygon": gt.get("polygon"),
+                        "imageWidth": w, "imageHeight": h,
+                    })
             else:
-                # 未匹配 pred：仅保留置信度 >=0.15 的误检，过滤低置信度候选噪声
-                if pr["conf"] >= 0.15:
+                # 未匹配 pred：仅保留置信度 >= error_conf 的误检，过滤低置信度候选噪声
+                if pr["conf"] >= args.error_conf:
                     errors.append({
                         "imagePath": img, "imageName": os.path.basename(img),
                         "errorType": "误检",
@@ -649,15 +650,42 @@ def collect_errors(model, args, result, names):
                     "imageWidth": w, "imageHeight": h,
                 })
 
-    type_rank = {"漏检": 0, "误检": 1, "分类错误": 2, "定位偏差": 3}
+    # 错例展示配额：漏检/分类错误/定位偏差等“模型漏判/错判”信息密度高，优先保留；
+    # 误检数量大且多为重复高置信多报，用剩余名额按置信度补足，避免列表被误检占满而淹没分类错误。
+    def _group_errors(etype):
+        return [e for e in errors if e.get("errorType") == etype]
 
-    def sort_key(e):
-        rank = type_rank.get(e.get("errorType"), 9)
-        conf = e.get("confidence")
-        return (rank, -(conf if conf is not None else 0.0))
+    fn_errs = _group_errors("漏检")
+    cls_errs = _group_errors("分类错误")
+    loc_errs = _group_errors("定位偏差")
+    fp_errs = _group_errors("误检")
 
-    errors.sort(key=sort_key)
-    result["errors"] = errors[:50]
+    # 组内严重度排序：漏检按图/类；分类按 IoU 降序（高重叠却分错最能反映类别混淆）；
+    # 定位按 IoU 升序（重叠越低定位越差）；误检按置信度降序（高置信多报最严重）。
+    fn_errs.sort(key=lambda e: (e.get("imageName") or "", e.get("className") or ""))
+    cls_errs.sort(key=lambda e: -(e.get("iou") if e.get("iou") is not None else 0.0))
+    loc_errs.sort(key=lambda e: (e.get("iou") if e.get("iou") is not None else 0.0))
+    fp_errs.sort(key=lambda e: -(e.get("confidence") if e.get("confidence") is not None else 0.0))
+
+    top_n = max(1, int(getattr(args, "error_top_n", 50) or 50))
+    selected = []
+    budget = top_n
+    for grp in (fn_errs, cls_errs, loc_errs, fp_errs):
+        take = grp[:max(0, budget)]
+        selected.extend(take)
+        budget -= len(take)
+        if budget <= 0:
+            break
+
+    result["errors"] = selected
+    result["errorCounts"] = {
+        "total": len(errors),
+        "selected": len(selected),
+        "漏检": len(fn_errs),
+        "分类错误": len(cls_errs),
+        "定位偏差": len(loc_errs),
+        "误检": len(fp_errs),
+    }
 
 def main():
     ap = argparse.ArgumentParser()
@@ -669,6 +697,10 @@ def main():
     ap.add_argument("--conf", type=float, default=0.001)
     ap.add_argument("--iou", type=float, default=0.6)
     ap.add_argument("--task", default="detect")
+    ap.add_argument("--error-conf", type=float, default=0.25,
+                    help="错例采集记录的预测置信度下限（分类/定位/误检）；漏检由 GT 侧产生，不受此限")
+    ap.add_argument("--error-top-n", type=int, default=50,
+                    help="错例列表最多展示条数，按 漏检/分类错误/定位偏差/误检 顺序配额选取")
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)

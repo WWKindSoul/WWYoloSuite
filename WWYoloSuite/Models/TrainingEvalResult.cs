@@ -56,6 +56,9 @@ public sealed class TrainingEvalResult
 
     /// <summary>Top-N 错例（M2.4：漏检 / 误检 / 分类错误 / 定位偏差），由 worker 采集。</summary>
     public List<TrainingErrorCase> Errors { get; set; } = new();
+
+    /// <summary>错例采集计数（worker 配额前全量 total/selected 与各类型数量），用于界面展示配额与截断；旧结果可能为 null。</summary>
+    public Dictionary<string, int>? ErrorCounts { get; set; }
 }
 
 /// <summary>单个类别的验证指标行（M2.2 逐类 DataGrid 绑定）。</summary>

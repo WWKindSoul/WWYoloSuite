@@ -384,7 +384,7 @@ public partial class TrainingEvalWindow : Window
         SegMap5095Column.Visibility = isSeg ? Visibility.Visible : Visibility.Collapsed;
 
         ClassDataGrid.ItemsSource = result.Classes;
-        ApplyErrors(result.Errors);
+        ApplyErrors(result.Errors, result);
 
         if (!string.IsNullOrWhiteSpace(result.ConfusionMatrixPath) && File.Exists(result.ConfusionMatrixPath))
         {
@@ -431,18 +431,39 @@ public partial class TrainingEvalWindow : Window
         if (string.IsNullOrWhiteSpace(_runDir)) return;
         TrainingEvalResult? cached = TrainingEvaluator.LoadExistingResult(_runDir);
         if (cached != null)
-            ApplyErrors(cached.Errors);
+            ApplyErrors(cached.Errors, cached);
     }
 
-    private void ApplyErrors(List<TrainingErrorCase>? errors)
+    private void ApplyErrors(List<TrainingErrorCase>? errors, TrainingEvalResult? result = null)
     {
         _errors = errors ?? new List<TrainingErrorCase>();
         LoadErrorThumbnails(_errors);
         ErrorDataGrid.ItemsSource = _errors;
         ErrorEmptyPanel.Visibility = _errors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        ErrorStatusText.Text = _errors.Count == 0
-            ? "本次验证未采集到错例（或尚未运行验证）"
-            : $"共 {_errors.Count} 条错例（Top-N）；双击行或点「在标注页打开选中错例」跳转修正";
+        ErrorStatusText.Text = BuildErrorStatusText(_errors.Count, result?.ErrorCounts);
+    }
+
+    /// <summary>错例 Tab 顶部状态：展示选中条数、各类型分布，以及配额截断提示。</summary>
+    private static string BuildErrorStatusText(int shown, Dictionary<string, int>? counts)
+    {
+        if (shown == 0)
+            return "本次验证未采集到错例（或尚未运行验证）";
+
+        var parts = new List<string> { $"共 {shown} 条错例" };
+        if (counts is { Count: > 0 })
+        {
+            int? CountOf(string key) => counts.TryGetValue(key, out var v) ? v : null;
+            var seg = new List<string>();
+            if (CountOf("漏检") is int fn) seg.Add($"漏检 {fn}");
+            if (CountOf("分类错误") is int cls) seg.Add($"分类 {cls}");
+            if (CountOf("定位偏差") is int loc) seg.Add($"定位 {loc}");
+            if (CountOf("误检") is int fp) seg.Add($"误检 {fp}");
+            if (seg.Count > 0) parts.Add("（" + string.Join(" · ", seg) + "）");
+            if (CountOf("total") is int total && CountOf("selected") is int selected && total > selected)
+                parts.Add($"全量 {total} 条，已按类型配额展示前 {selected} 条");
+        }
+        parts.Add("双击行或点「在标注页打开选中错例」跳转修正");
+        return string.Join("；", parts);
     }
 
     private void LoadErrorThumbnails(List<TrainingErrorCase> errors)
@@ -495,7 +516,7 @@ public partial class TrainingEvalWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        ApplyErrors(cached.Errors);
+        ApplyErrors(cached.Errors, cached);
     }
 
     private void ViewErrorDetail_Click(object sender, RoutedEventArgs e)

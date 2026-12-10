@@ -47,6 +47,23 @@ public sealed class TrainingErrorCase
     public string PredDisplay =>
         !string.IsNullOrWhiteSpace(PredClassName) ? PredClassName! : "—";
 
+    /// <summary>表格「IoU」列显示文本：数值后附匹配口径（Mask/OBB/框）；无 IoU 显示 —。</summary>
+    [JsonIgnore]
+    public string IoUDisplay
+    {
+        get
+        {
+            if (!IoU.HasValue) return "—";
+            string tag = IoUType switch
+            {
+                "mask" => "Mask",
+                "obb" => "OBB",
+                _ => "框"
+            };
+            return $"{IoU.Value:0.000} ({tag})";
+        }
+    }
+
     /// <summary>GT 框 xyxy 像素坐标。</summary>
     public double[]? GtBox { get; set; }
 
