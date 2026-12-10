@@ -245,6 +245,16 @@
                                         <Setter Property="Padding" Value="6,8" />
                                         <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                                         <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                        <!-- 表头列宽不足时自动换行/省略，避免长表头被右缘硬裁；悬停显示完整名 -->
+                                        <Setter Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" TextAlignment="Center"
+                                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding}" />
+                                                </DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                     </Style>
                                 </DataGrid.ColumnHeaderStyle>
                                 <DataGrid.CellStyle>
@@ -391,6 +401,16 @@
                                         <Setter Property="Padding" Value="6,8" />
                                         <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                                         <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                        <!-- 表头列宽不足时自动换行/省略，避免长表头被右缘硬裁；悬停显示完整名 -->
+                                        <Setter Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" TextAlignment="Center"
+                                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding}" />
+                                                </DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                     </Style>
                                 </DataGrid.ColumnHeaderStyle>
                                 <DataGrid.CellStyle>
@@ -530,6 +550,16 @@
                                         <Setter Property="Padding" Value="6,8" />
                                         <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                                         <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                        <!-- 表头列宽不足时自动换行/省略，避免长表头被右缘硬裁；悬停显示完整名 -->
+                                        <Setter Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" TextAlignment="Center"
+                                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding}" />
+                                                </DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                     </Style>
                                 </DataGrid.ColumnHeaderStyle>
                                 <DataGrid.CellStyle>
