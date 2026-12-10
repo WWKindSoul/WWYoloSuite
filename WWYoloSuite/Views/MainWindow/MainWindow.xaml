@@ -1575,8 +1575,6 @@
 
                     <RowDefinition Height="Auto" />   <!-- 4 进度 -->
 
-                    <RowDefinition Height="Auto" />   <!-- 5 日志 -->
-
                 </Grid.RowDefinitions>
 
                 <!-- 视频信息 -->
@@ -1634,6 +1632,40 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
 
                                    Foreground="{StaticResource TextTertiaryBrush}" />
+
+                        <!-- 右下角悬浮日志：原底部独立日志区迁入，半透明、可滚动、尺寸克制 -->
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="10" Width="430" MaxHeight="176"
+                                Background="#D910151B" BorderBrush="#66FFFFFF" BorderThickness="1"
+                                CornerRadius="8" ClipToBounds="True">
+
+                            <Grid>
+
+                                <Grid.RowDefinitions>
+
+                                    <RowDefinition Height="Auto" />
+
+                                    <RowDefinition Height="*" />
+
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="抽帧日志" FontSize="11"
+                                           Foreground="#CCFFFFFF" Margin="10,6,10,2" />
+
+                                <ScrollViewer Grid.Row="1" x:Name="VideoExtractLogScrollViewer"
+                                              MaxHeight="142"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Auto">
+
+                                    <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
+                                               FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
+                                               Margin="8,4,8,8" />
+
+                                </ScrollViewer>
+
+                            </Grid>
+
+                        </Border>
 
                     </Grid>
 
@@ -1761,7 +1793,7 @@
 
                 <!-- 模式 / 参数 / 输出 -->
 
-                <Grid Grid.Row="3" Margin="0,10,0,0">
+                <Grid Grid.Row="3" Margin="0,8,0,0">
 
                     <Grid.ColumnDefinitions>
 
@@ -1777,29 +1809,33 @@
 
                     <Border Grid.Column="0" Style="{StaticResource CardPanelStyle}"
 
-                            Padding="12,10" MinWidth="120">
+                            Padding="10,6" MinWidth="196">
 
                         <StackPanel>
 
                             <TextBlock Text="抽帧模式" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
-                                       Margin="0,0,0,6" />
+                                       Margin="0,0,0,4" />
 
-                            <RadioButton x:Name="VideoFpsRadio" Content="按帧率" IsChecked="True"
+                            <UniformGrid Columns="2" Rows="2">
 
-                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+                                <RadioButton x:Name="VideoFpsRadio" Content="按帧率" IsChecked="True"
 
-                            <RadioButton x:Name="VideoIntervalRadio" Content="按间隔"
+                                             Margin="0,2,8,2" VerticalAlignment="Center" Checked="VideoMode_Changed" />
 
-                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+                                <RadioButton x:Name="VideoIntervalRadio" Content="按间隔"
 
-                            <RadioButton x:Name="VideoSceneRadio" Content="场景变化"
+                                             Margin="0,2,8,2" VerticalAlignment="Center" Checked="VideoMode_Changed" />
 
-                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+                                <RadioButton x:Name="VideoSceneRadio" Content="场景变化"
 
-                            <RadioButton x:Name="VideoMotionRadio" Content="运动检测"
+                                             Margin="0,2,8,2" VerticalAlignment="Center" Checked="VideoMode_Changed" />
 
-                                         Margin="0,4,0,0" Checked="VideoMode_Changed" />
+                                <RadioButton x:Name="VideoMotionRadio" Content="运动检测"
+
+                                             Margin="0,2,8,2" VerticalAlignment="Center" Checked="VideoMode_Changed" />
+
+                            </UniformGrid>
 
                         </StackPanel>
 
@@ -1809,19 +1845,19 @@
 
                     <Border Grid.Column="1" Style="{StaticResource CardPanelStyle}"
 
-                            Padding="12,10" MinWidth="230" Margin="10,0,0,0">
+                            Padding="10,6" MinWidth="230" Margin="10,0,0,0">
 
                         <StackPanel>
 
                             <TextBlock Text="参数" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
-                                       Margin="0,0,0,6" />
+                                       Margin="0,0,0,4" />
 
                             <StackPanel x:Name="VideoFpsPanel">
 
-                                <TextBlock Text="每秒提取" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="每秒提取" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
 
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                     <TextBox x:Name="VideoFpsTextBox" Text="1.0" Width="60"
 
@@ -1837,9 +1873,9 @@
 
                             <StackPanel x:Name="VideoIntervalPanel" Visibility="Collapsed">
 
-                                <TextBlock Text="每隔" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="每隔" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
 
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                     <TextBox x:Name="VideoIntervalTextBox" Text="2.0" Width="60"
 
@@ -1855,9 +1891,9 @@
 
                             <StackPanel x:Name="VideoScenePanel" Visibility="Collapsed">
 
-                                <TextBlock Text="变化阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="变化阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
 
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                     <TextBox x:Name="VideoSceneTextBox" Text="0.40" Width="60"
 
@@ -1873,9 +1909,9 @@
 
                             <StackPanel x:Name="VideoMotionPanel" Visibility="Collapsed">
 
-                                <TextBlock Text="像素差阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="像素差阈值" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
 
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                     <TextBox x:Name="VideoMotionTextBox" Text="25" Width="60"
 
@@ -1897,15 +1933,15 @@
 
                     <Border Grid.Column="2" Style="{StaticResource CardPanelStyle}"
 
-                            Padding="12,10" Margin="10,0,0,0">
+                            Padding="10,6" Margin="10,0,0,0">
 
                         <StackPanel>
 
                             <TextBlock Text="输出" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"
 
-                                       Margin="0,0,0,6" />
+                                       Margin="0,0,0,4" />
 
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                 <TextBlock Text="格式" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
 
@@ -1931,7 +1967,7 @@
 
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
 
                                 <TextBlock Text="目录" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
 
@@ -1955,11 +1991,11 @@
 
                             <TextBlock x:Name="VideoOutputHintTextBlock" Text="默认输出到数据集的 images 目录"
 
-                                       FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" Margin="46,3,0,0" />
+                                       FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" Margin="46,2,0,0" />
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
 
-                                        Margin="0,4,0,0">
+                                        Margin="0,2,0,0">
 
                                 <Button x:Name="ExtractSingleFrameButton" Content="抽取单帧" MinWidth="84"
 
@@ -2006,30 +2042,6 @@
                                Foreground="{StaticResource TextPrimaryBrush}" Margin="0,5,0,0" />
 
                 </StackPanel>
-
-                <!-- 日志 -->
-
-                <Border Grid.Row="5" Height="130" Background="{StaticResource LogConsoleBrush}"
-
-                        BorderBrush="{StaticResource LogConsoleBorderBrush}" BorderThickness="1"
-
-                        CornerRadius="8" ClipToBounds="True" Margin="0,8,0,0">
-
-                    <ScrollViewer x:Name="VideoExtractLogScrollViewer"
-
-                                  VerticalScrollBarVisibility="Auto"
-
-                                  HorizontalScrollBarVisibility="Auto">
-
-                        <TextBlock x:Name="VideoExtractLogTextBlock" FontFamily="{StaticResource MonoFontFamily}"
-
-                                   FontSize="11" Foreground="{StaticResource LogConsoleTextBrush}" TextWrapping="NoWrap"
-
-                                   Margin="8,6" />
-
-                    </ScrollViewer>
-
-                </Border>
 
             </Grid>
 
