@@ -1571,6 +1571,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         LoadFileTree();
 
+        // 删除图片及其 Labelme JSON/YOLO txt 会改变训练候选集与标签计数，失效训练统计缓存
+        InvalidateDatasetStatsCache();
+
         if (failed.Count > 0)
         {
             StatusTextBlock.Text = $"已删除 {deleted} 个文件，{failed.Count} 个失败：" +

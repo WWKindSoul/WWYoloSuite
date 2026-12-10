@@ -38,6 +38,10 @@ public partial class MainWindow
 
         RefreshFileFilter();
 
+        // 审核状态（checked）直接决定训练页「仅训练合格」口径与合格/未验收/不合格分布，
+        // 必须失效训练统计缓存；切到训练页时 MainTabControl_SelectionChanged 会按最新 JSON 重扫。
+        InvalidateDatasetStatsCache();
+
         StatusTextBlock.Text = status switch
         {
             LabelmeIO.ReviewApproved => "已标记为「合格」",

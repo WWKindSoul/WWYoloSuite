@@ -1293,6 +1293,9 @@ def extract_shapes(results, names):
                 AppendLog($"[自动标注] {unmapped.Count} 个标签未登记，已跳过 YOLO txt 写入");
             }
         }
+
+        // 结果直接写回了非当前图的 Labelme JSON，训练页统计缓存需失效，切到训练页时按最新磁盘重扫
+        InvalidateDatasetStatsCache();
     }
 
     /// <summary>拼接自动标注结果摘要。</summary>

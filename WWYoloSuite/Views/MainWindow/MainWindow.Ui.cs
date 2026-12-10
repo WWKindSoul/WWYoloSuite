@@ -859,6 +859,10 @@ public partial class MainWindow
                     RecentCaptures.RemoveAt(i);
             }
             LoadFileTree();
+
+            // 删除图片及同名标注 JSON 后，训练页数据集概要需按磁盘最新状态重扫
+            InvalidateDatasetStatsCache();
+
             StatusTextBlock.Text = $"已删除 {row.Name}";
         }
         catch (Exception ex)
