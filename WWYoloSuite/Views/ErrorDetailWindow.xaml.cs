@@ -63,11 +63,16 @@ public partial class ErrorDetailWindow : Window
         BoxGrid.Width = w;
         BoxGrid.Height = h;
 
-        if (_error.PredBox is { Length: >= 4 })
+        if (_error.PredPolygon is { Length: >= 3 })
+            DrawPolygon(_error.PredPolygon, "#E5484D",
+                $"预测 {_error.PredClassName} {(_error.Confidence?.ToString("0.00") ?? "")}");
+        else if (_error.PredBox is { Length: >= 4 })
             DrawBox(_error.PredBox, "#E5484D",
                 $"预测 {_error.PredClassName} {(_error.Confidence?.ToString("0.00") ?? "")}");
 
-        if (_error.GtBox is { Length: >= 4 })
+        if (_error.GtPolygon is { Length: >= 3 })
+            DrawPolygon(_error.GtPolygon, "#30A46C", $"GT {_error.GtClassName}");
+        else if (_error.GtBox is { Length: >= 4 })
             DrawBox(_error.GtBox, "#30A46C", $"GT {_error.GtClassName}");
     }
 
@@ -124,6 +129,51 @@ public partial class ErrorDetailWindow : Window
         };
         Canvas.SetLeft(tag, x1);
         Canvas.SetTop(tag, y1 >= 24 ? y1 - 24 : y1 + 2);
+        BoxCanvas.Children.Add(tag);
+    }
+
+    /// <summary>按多边形/旋转框顶点叠加描边（seg 多边形与 obb 四点统一走点集 Polygon）；标签定位在其外接框左上角。</summary>
+    private void DrawPolygon(double[][] pts, string hex, string label)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        var points = new PointCollection(pts.Length);
+        double minX = double.MaxValue, minY = double.MaxValue;
+        foreach (var p in pts)
+        {
+            if (p.Length < 2) continue;
+            double x = p[0], y = p[1];
+            points.Add(new Point(x, y));
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+        }
+        if (points.Count < 3) return;
+
+        var poly = new Polygon
+        {
+            Points = points,
+            Stroke = brush,
+            StrokeThickness = 3,
+            Fill = new SolidColorBrush(Color.FromArgb(40, brush.Color.R, brush.Color.G, brush.Color.B)),
+            IsHitTestVisible = false
+        };
+        BoxCanvas.Children.Add(poly);
+
+        var tag = new Border
+        {
+            Background = brush,
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(6, 2, 6, 2),
+            IsHitTestVisible = false
+        };
+        tag.Child = new TextBlock
+        {
+            Text = label,
+            Foreground = Brushes.White,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold
+        };
+        Canvas.SetLeft(tag, minX);
+        Canvas.SetTop(tag, minY >= 24 ? minY - 24 : minY + 2);
         BoxCanvas.Children.Add(tag);
     }
 

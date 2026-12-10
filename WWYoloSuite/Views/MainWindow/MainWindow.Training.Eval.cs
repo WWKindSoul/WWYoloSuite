@@ -138,6 +138,7 @@ public partial class MainWindow
     {
         _errorHighlightPath = loadedImagePath;
         _errorHighlightBox = error.PredBox;
+        _errorHighlightPoints = error.PredPolygon;
         _errorHighlightPending = true;
         _errorHighlightLabel = !string.IsNullOrWhiteSpace(error.PredClassName)
             ? $"模型误报 · {error.PredClassName} {error.Confidence:0.00}"

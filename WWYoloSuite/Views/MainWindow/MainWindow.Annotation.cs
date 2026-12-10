@@ -47,9 +47,10 @@ public partial class MainWindow
     /// <summary>手动缩放倍率：1.0 表示原始大小（与适应窗口模式叠加使用）。</summary>
     private double _zoomFactor = 1.0;
 
-    // M2.4 错例跳转高亮：待绘制的模型误报框（原图 xyxy 像素坐标）与标签
+    // M2.4 错例跳转高亮：待绘制的模型误报框（原图 xyxy 像素坐标；seg/obb 时为点集多边形）与标签
     private string? _errorHighlightPath;
     private double[]? _errorHighlightBox;
+    private double[][]? _errorHighlightPoints;
     private string _errorHighlightLabel = "模型误报框";
 
     /// <summary>跳转高亮待激活：从评估错例跳转后、目标图真正载入前，
@@ -386,7 +387,7 @@ public partial class MainWindow
         RenderAnnotations();
 
         // M2.4：从错例跳转而来时，目标图载入后激活高亮并聚焦到模型误报框
-        if (_errorHighlightBox != null &&
+        if ((_errorHighlightBox != null || _errorHighlightPoints != null) &&
             string.Equals(_errorHighlightPath, path, StringComparison.OrdinalIgnoreCase))
         {
             _errorHighlightPending = false;
@@ -654,27 +655,64 @@ public partial class MainWindow
     private void RenderErrorHighlight()
     {
         ErrorHighlightCanvas.Children.Clear();
-        if (_errorHighlightBox == null || _errorHighlightBox.Length < 4) return;
+        bool hasBox = _errorHighlightBox is { Length: >= 4 };
+        bool hasPoly = _errorHighlightPoints is { Length: >= 3 };
+        if (!hasBox && !hasPoly) return;
         if (!string.Equals(_errorHighlightPath, _currentImagePath, StringComparison.OrdinalIgnoreCase)) return;
 
         double s = _displayScale;
-        double x1 = _errorHighlightBox[0] * s, y1 = _errorHighlightBox[1] * s;
-        double x2 = _errorHighlightBox[2] * s, y2 = _errorHighlightBox[3] * s;
-        double w = Math.Max(2, x2 - x1), h = Math.Max(2, y2 - y1);
-
         var brush = new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
-        var rect = new Rectangle
+        double tagX, tagY;
+
+        if (hasPoly)
         {
-            Width = w,
-            Height = h,
-            Stroke = brush,
-            StrokeThickness = 3,
-            Fill = new SolidColorBrush(Color.FromArgb(46, 0xE5, 0x48, 0x4D)),
-            IsHitTestVisible = false
-        };
-        Canvas.SetLeft(rect, x1);
-        Canvas.SetTop(rect, y1);
-        ErrorHighlightCanvas.Children.Add(rect);
+            var pts = _errorHighlightPoints!;
+            var points = new PointCollection(pts.Length);
+            double minX = double.MaxValue, minY = double.MaxValue;
+            foreach (var p in pts)
+            {
+                if (p.Length < 2) continue;
+                double x = p[0] * s, y = p[1] * s;
+                points.Add(new Point(x, y));
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+            }
+            if (points.Count < 3) return;
+
+            var poly = new Polygon
+            {
+                Points = points,
+                Stroke = brush,
+                StrokeThickness = 3,
+                Fill = new SolidColorBrush(Color.FromArgb(46, 0xE5, 0x48, 0x4D)),
+                IsHitTestVisible = false
+            };
+            ErrorHighlightCanvas.Children.Add(poly);
+            tagX = minX;
+            tagY = minY;
+        }
+        else
+        {
+            var box = _errorHighlightBox!;
+            double x1 = box[0] * s, y1 = box[1] * s;
+            double x2 = box[2] * s, y2 = box[3] * s;
+            double w = Math.Max(2, x2 - x1), h = Math.Max(2, y2 - y1);
+
+            var rect = new Rectangle
+            {
+                Width = w,
+                Height = h,
+                Stroke = brush,
+                StrokeThickness = 3,
+                Fill = new SolidColorBrush(Color.FromArgb(46, 0xE5, 0x48, 0x4D)),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(rect, x1);
+            Canvas.SetTop(rect, y1);
+            ErrorHighlightCanvas.Children.Add(rect);
+            tagX = x1;
+            tagY = y1;
+        }
 
         var tag = new Border
         {
@@ -690,19 +728,40 @@ public partial class MainWindow
             FontSize = 13,
             FontWeight = FontWeights.Bold
         };
-        Canvas.SetLeft(tag, x1);
-        Canvas.SetTop(tag, y1 >= 24 ? y1 - 24 : y1 + 2);
+        Canvas.SetLeft(tag, tagX);
+        Canvas.SetTop(tag, tagY >= 24 ? tagY - 24 : tagY + 2);
         ErrorHighlightCanvas.Children.Add(tag);
     }
 
     /// <summary>跳转后把视口聚焦到误报框：必要时放大，并滚动使框居中。</summary>
     private void FocusErrorHighlight()
     {
-        if (_errorHighlightBox == null || _errorHighlightBox.Length < 4 || _imagePixelWidth <= 0) return;
+        if (_imagePixelWidth <= 0) return;
         if (!string.Equals(_errorHighlightPath, _currentImagePath, StringComparison.OrdinalIgnoreCase)) return;
 
-        double x1 = _errorHighlightBox[0], y1 = _errorHighlightBox[1];
-        double x2 = _errorHighlightBox[2], y2 = _errorHighlightBox[3];
+        double x1, y1, x2, y2;
+        if (_errorHighlightPoints is { Length: >= 3 })
+        {
+            x1 = double.MaxValue; y1 = double.MaxValue; x2 = double.MinValue; y2 = double.MinValue;
+            foreach (var p in _errorHighlightPoints)
+            {
+                if (p.Length < 2) continue;
+                if (p[0] < x1) x1 = p[0];
+                if (p[1] < y1) y1 = p[1];
+                if (p[0] > x2) x2 = p[0];
+                if (p[1] > y2) y2 = p[1];
+            }
+            if (x1 > x2) return;
+        }
+        else if (_errorHighlightBox is { Length: >= 4 })
+        {
+            x1 = _errorHighlightBox[0]; y1 = _errorHighlightBox[1];
+            x2 = _errorHighlightBox[2]; y2 = _errorHighlightBox[3];
+        }
+        else
+        {
+            return;
+        }
         double bw = Math.Max(1, x2 - x1), bh = Math.Max(1, y2 - y1);
 
         double vw = ImageScrollViewer.ViewportWidth, vh = ImageScrollViewer.ViewportHeight;
@@ -731,6 +790,7 @@ public partial class MainWindow
         _errorHighlightPending = false;
         _errorHighlightPath = null;
         _errorHighlightBox = null;
+        _errorHighlightPoints = null;
         _errorHighlightLabel = "模型误报框";
         ErrorHighlightCanvas.Children.Clear();
     }
