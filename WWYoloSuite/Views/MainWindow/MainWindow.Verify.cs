@@ -30,6 +30,12 @@ internal sealed class VerifyDetection
     /// <summary>是否具备可绘制的 seg 多边形（≥3 点）。</summary>
     public bool HasMask => MaskPolygon is { Count: >= 3 };
 
+    /// <summary>obb 旋转框四角（原图像素坐标，顺时针）；非 obb 模型或点数不足时为 null。</summary>
+    public List<Point>? ObbPolygon { get; set; }
+
+    /// <summary>是否具备可绘制的 obb 旋转四边形（≥4 点）。</summary>
+    public bool HasObb => ObbPolygon is { Count: >= 4 };
+
     public string Display =>
         $"{Label}  {Score:0.00}  [{X:0},{Y:0} – {X + Width:0},{Y + Height:0}]";
 }
@@ -944,6 +950,31 @@ public partial class MainWindow
         L("    h, w = frame.shape[:2]");
         L("    for r in results:");
         L("        boxes = getattr(r, \"boxes\", None)");
+        L("        obb = getattr(r, 'obb', None)");
+        L("        obb_xy = getattr(obb, 'xyxyxyxy', None) if obb is not None else None");
+        L("        if (boxes is None or len(boxes) == 0) and obb_xy is not None and len(obb_xy) > 0:");
+        L("            for i in range(len(obb_xy)):");
+        L("                cls = int(obb.cls[i].item())");
+        L("                score = float(obb.conf[i].item())");
+        L("                obb_pts = obb_xy[i].tolist()");
+        L("                xs = [float(p[0]) for p in obb_pts]");
+        L("                ys = [float(p[1]) for p in obb_pts]");
+        L("                x1 = max(0.0, min(float(w), min(xs)))");
+        L("                y1 = max(0.0, min(float(h), min(ys)))");
+        L("                x2 = max(0.0, min(float(w), max(xs)))");
+        L("                y2 = max(0.0, min(float(h), max(ys)))");
+        L("                name = STATE[\"names\"][cls] if 0 <= cls < len(STATE[\"names\"]) else str(cls)");
+        L("                det = {'label': name, 'score': round(score, 4),");
+        L("                       'x': x1, 'y': y1, 'w': max(0.0, x2-x1), 'h': max(0.0, y2-y1)}");
+        L("                opts = []");
+        L("                for p in obb_pts:");
+        L("                    ox = max(0.0, min(float(w), float(p[0])))");
+        L("                    oy = max(0.0, min(float(h), float(p[1])))");
+        L("                    opts.append([round(ox, 2), round(oy, 2)])");
+        L("                if len(opts) >= 4:");
+        L("                    det['obb'] = opts");
+        L("                dets.append(det)");
+        L("            continue");
         L("        if boxes is None or len(boxes) == 0:");
         L("            continue");
         L("        masks = getattr(r, 'masks', None)");
@@ -970,6 +1001,19 @@ public partial class MainWindow
         L("                            pts.append([round(px, 2), round(py, 2)])");
         L("                        if len(pts) >= 3:");
         L("                            det['mask'] = pts");
+        L("                except Exception:");
+        L("                    pass");
+        L("            if obb_xy is not None and i < len(obb_xy):");
+        L("                try:");
+        L("                    obb_pts = obb_xy[i]");
+        L("                    if obb_pts is not None and len(obb_pts) >= 4:");
+        L("                        opts = []");
+        L("                        for p in obb_pts:");
+        L("                            ox = max(0.0, min(float(w), float(p[0])))");
+        L("                            oy = max(0.0, min(float(h), float(p[1])))");
+        L("                            opts.append([round(ox, 2), round(oy, 2)])");
+        L("                        if len(opts) >= 4:");
+        L("                            det['obb'] = opts");
         L("                except Exception:");
         L("                    pass");
         L("            dets.append(det)");
@@ -1345,6 +1389,17 @@ public partial class MainWindow
                     if (pts.Count >= 3) det.MaskPolygon = pts;
                 }
 
+                if (d.TryGetProperty("obb", out var obbEl) && obbEl.ValueKind == JsonValueKind.Array)
+                {
+                    var obbPts = new List<Point>();
+                    foreach (var p in obbEl.EnumerateArray())
+                    {
+                        if (p.ValueKind == JsonValueKind.Array && p.GetArrayLength() >= 2)
+                            obbPts.Add(new Point(p[0].GetDouble(), p[1].GetDouble()));
+                    }
+                    if (obbPts.Count >= 4) det.ObbPolygon = obbPts;
+                }
+
                 _verifyDetections.Add(det);
             }
         }
@@ -1404,6 +1459,21 @@ public partial class MainWindow
                     var maskFill = new SolidColorBrush(Color.FromArgb(58, 30, 136, 229));
                     var maskPen = new Pen(new SolidColorBrush(Color.FromRgb(79, 195, 247)), 2.0);
                     dc.DrawGeometry(maskFill, maskPen, geo);
+                }
+                else if (d.ObbPolygon is { Count: >= 4 } obb)
+                {
+                    // obb 旋转框：四点多边形半透明填充 + 琥珀色描边（区别于 seg 蓝、detect 绿）
+                    var obbGeo = new StreamGeometry();
+                    using (var ogc = obbGeo.Open())
+                    {
+                        ogc.BeginFigure(obb[0], true, true);
+                        for (int i = 1; i < obb.Count; i++)
+                            ogc.LineTo(obb[i], true, false);
+                    }
+                    obbGeo.Freeze();
+                    var obbFill = new SolidColorBrush(Color.FromArgb(58, 255, 171, 0));
+                    var obbPen = new Pen(new SolidColorBrush(Color.FromRgb(255, 183, 77)), 2.0);
+                    dc.DrawGeometry(obbFill, obbPen, obbGeo);
                 }
                 else
                 {
