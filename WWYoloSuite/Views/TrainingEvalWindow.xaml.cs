@@ -105,6 +105,21 @@ public partial class TrainingEvalWindow : Window
             ? $"第 {summary.BestEpochMap50.Value} 轮"
             : "—";
 
+        // seg 任务：顶部追加 Mask 口径历史最佳卡（detect/obb 隐藏）
+        bool isSegSummary = string.Equals(_task, TrainingTaskDetector.Segment, StringComparison.OrdinalIgnoreCase);
+        SegBestPanel.Visibility = isSegSummary ? Visibility.Visible : Visibility.Collapsed;
+        if (isSegSummary)
+        {
+            SummaryBestSegMap50Text.Text = FormatPercent(summary.BestSegMap50);
+            SummaryBestSegMap5095Text.Text = FormatPercent(summary.BestSegMap5095);
+            SummaryBestSegEpochText.Text = summary.BestEpochSegMap50.HasValue
+                ? $"第 {summary.BestEpochSegMap50.Value} 轮"
+                : "—";
+            SummaryBestSegMap5095EpochText.Text = summary.BestEpochSegMap5095.HasValue
+                ? $"第 {summary.BestEpochSegMap5095.Value} 轮"
+                : "—";
+        }
+
         List<EpochMetric> epochs = summary.Epochs;
 
         LossChart.Series = new List<ChartSeries>
@@ -157,6 +172,11 @@ public partial class TrainingEvalWindow : Window
         SummaryBestMap50Text.Text = "—";
         SummaryBestMap5095Text.Text = "—";
         SummaryBestEpochText.Text = "—";
+        SegBestPanel.Visibility = Visibility.Collapsed;
+        SummaryBestSegMap50Text.Text = "—";
+        SummaryBestSegMap5095Text.Text = "—";
+        SummaryBestSegEpochText.Text = "—";
+        SummaryBestSegMap5095EpochText.Text = "—";
         LossChart.Series = null;
         MapChart.Series = null;
     }

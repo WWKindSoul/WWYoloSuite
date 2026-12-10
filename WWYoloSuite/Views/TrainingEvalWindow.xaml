@@ -49,28 +49,54 @@
         <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
-            <UniformGrid Columns="4">
-                <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="训练轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
-                    <TextBlock x:Name="SummaryEpochsText" Text="—" FontSize="22" FontWeight="SemiBold"
-                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="最佳 mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
-                    <TextBlock x:Name="SummaryBestMap50Text" Text="—" FontSize="22" FontWeight="SemiBold"
-                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="最佳 mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
-                    <TextBlock x:Name="SummaryBestMap5095Text" Text="—" FontSize="22" FontWeight="SemiBold"
-                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="最佳 mAP50 轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
-                    <TextBlock x:Name="SummaryBestEpochText" Text="—" FontSize="22" FontWeight="SemiBold"
-                               Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
-                </StackPanel>
-            </UniformGrid>
+            <StackPanel>
+                <UniformGrid Columns="4">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="训练轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryEpochsText" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="最佳 mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestMap50Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="最佳 mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestMap5095Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="最佳 mAP50 轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestEpochText" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </UniformGrid>
+
+                <!-- seg 任务专属：Mask 口径训练历史最佳（results.csv 的 (M) 列）；detect/obb 隐藏 -->
+                <UniformGrid x:Name="SegBestPanel" Columns="4" Visibility="Collapsed" Margin="0,10,0,0">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="最佳 Mask mAP50" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestSegMap50Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="最佳 Mask mAP50-95" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestSegMap5095Text" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="最佳 Mask mAP50 轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestSegEpochText" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="最佳 Mask mAP50-95 轮次" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" />
+                        <TextBlock x:Name="SummaryBestSegMap5095EpochText" Text="—" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brand600Brush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
         </Border>
 
         <!-- 选项卡：训练曲线 / 验证评估 -->
