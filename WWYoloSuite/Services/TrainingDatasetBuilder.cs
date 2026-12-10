@@ -64,7 +64,7 @@ internal static class TrainingTaskKinds
 /// 图片用复制（Windows 下符号链接通常需要额外权限），标注从 Labelme JSON 按
 /// 当前类别顺序转换为对应任务的 YOLO txt：
 /// - Detect：归一化矩形框（class cx cy w h），polygon/rotation/quad/circle 取外接框；
-/// - Segment：class + 成对归一化顶点，polygon/quad 保留真实顶点，其余转外接四角；
+/// - Segment：class + 成对归一化顶点，polygon/quad 保留真实顶点，circle 离散为圆弧多边形，rotation/rectangle 转外接四角；
 /// - OBB：class + 4 个归一化角点（rotation 原生四点，quad 凸四边形取四点，其余取外接四角）。
 /// 未登记类别的框会被跳过。
 /// </summary>
@@ -92,6 +92,9 @@ internal static class TrainingDatasetBuilder
 
         /// <summary>按形状中文名累计的降级数量（非该任务原生几何被转成标准格式）。</summary>
         public Dictionary<string, int> DegradedByKind = new();
+
+        /// <summary>Segment 构建中圆形被离散为圆弧多边形的数量（不再退化为外接方块）。</summary>
+        public int CircleDiscretizedCount;
     }
 
     /// <summary>
@@ -240,6 +243,10 @@ internal static class TrainingDatasetBuilder
                 .Select(kv => $"{kv.Value} 个{kv.Key}");
             result.Warnings.Add("以下几何已按当前任务格式转换：" + string.Join("、", parts));
         }
+        if (result.CircleDiscretizedCount > 0)
+        {
+            result.Warnings.Add($"分割任务中 {result.CircleDiscretizedCount} 个圆形已按 {LabelmeIO.CircleSegmentCount} 点圆弧多边形离散为分割顶点（非外接方块）。");
+        }
         if (result.SkippedImages > 0)
             result.Warnings.Add($"跳过 {result.SkippedImages} 张图片（复制失败、尺寸缺失或无有效标注）");
         if (result.ValCount == 0)
@@ -332,13 +339,16 @@ internal static class TrainingDatasetBuilder
             $"{classId} {Fmt(cx)} {Fmt(cy)} {Fmt(w)} {Fmt(h)}");
     }
 
-    /// <summary>Segment：class + 成对归一化顶点（polygon/quad 真实顶点，其余外接四角）。</summary>
+    /// <summary>Segment：class + 成对归一化顶点（polygon/quad 真实顶点，circle 圆弧离散，rotation/rectangle 外接四角）。</summary>
     private static string? BuildSegmentLine(AnnotationShape s, int classId, int imgW, int imgH, Result result)
     {
-        // rotation/circle 在分割通道丢失角度/圆形轮廓，转外接四角，记录降级；
+        // rotation 在分割通道丢失角度，转外接四角并记录降级；
+        // circle 离散为圆弧多边形（保留圆形轮廓），不计降级；
         // rectangle 转四角是 seg 格式的标准要求，polygon/quad 保留真实顶点，均不告警。
-        if (s.IsRotation || s.IsCircle)
+        if (s.IsRotation)
             AccumulateDegraded(result, ShapeDisplayName(s));
+        if (s.IsCircle && LabelmeIO.GetCirclePolygonPoints(s) is { Count: >= 3 })
+            result.CircleDiscretizedCount++;
 
         var pts = LabelmeIO.GetSegmentationPoints(s);
         if (pts == null || pts.Count < 3) return null;

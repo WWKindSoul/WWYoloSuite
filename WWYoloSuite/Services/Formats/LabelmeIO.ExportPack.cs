@@ -256,17 +256,16 @@ internal static partial class LabelmeIO
         }
 
         // polygon 与 quadrilateral 都属于可保留顶点的多边形几何，触发 seg 格式；
-        // rotation/circle 不触发 seg（走检测外接框），在 seg 通道内也会转外接四角。
+        // rotation 不触发 seg（走检测外接框）；circle 在 seg 通道离散为圆弧多边形，seg 导出时保留轮廓。
         bool hasPolygon = records.Any(r => r.Shapes.Any(s => IsVertexPreservingGeometry(s)));
 
-        // 预统计被转成外接框的形状：检测通道统计全部非矩形；seg 通道仅 rotation/circle（polygon/quad 保留顶点）。
+        // 预统计被转成外接框的形状：检测通道统计全部非矩形；seg 通道仅 rotation（circle 已离散为圆弧多边形）。
         var allShapes = records.SelectMany(r => r.Shapes).ToList();
         var convertedAll = CountConvertedShapes(allShapes);
         var convertedInSeg = new Dictionary<ShapeExportKind, int>();
-        foreach (var kind in new[] { ShapeExportKind.Rotation, ShapeExportKind.Circle })
-        {
-            if (convertedAll.TryGetValue(kind, out int n)) convertedInSeg[kind] = n;
-        }
+        if (convertedAll.TryGetValue(ShapeExportKind.Rotation, out int rotationN))
+            convertedInSeg[ShapeExportKind.Rotation] = rotationN;
+        int segCircleCount = convertedAll.TryGetValue(ShapeExportKind.Circle, out int circleN) ? circleN : 0;
 
         string yoloDir = Path.Combine(outDir, "yolo");
         string destImagesDir = Path.Combine(yoloDir, ImagesFolderName);
@@ -309,8 +308,10 @@ internal static partial class LabelmeIO
         if (hasPolygon)
         {
             result.Warnings.Add("数据集含多边形/四边形标注，已统一按 YOLO 分割格式（seg）导出；矩形标注已转为四角点。");
+            if (segCircleCount > 0)
+                result.Warnings.Add($"YOLO 分割(seg)中 {segCircleCount} 个圆形已按 {LabelmeIO.CircleSegmentCount} 点圆弧多边形离散导出。");
             if (!string.IsNullOrEmpty(convertedText))
-                result.Warnings.Add($"YOLO 分割(seg)不保留旋转角度/圆形轮廓，{convertedText}已按轴对齐外接框转为四角点。");
+                result.Warnings.Add($"YOLO 分割(seg)中旋转框不保留角度，{convertedText}已按轴对齐外接框转为四角点。");
         }
         else if (!string.IsNullOrEmpty(convertedText))
         {
@@ -348,7 +349,7 @@ internal static partial class LabelmeIO
                 continue;
             }
 
-            // polygon/quadrilateral 保留真实顶点；rotation/circle/rectangle 用轴对齐外接框四角，保证 seg 列数一致。
+            // polygon/quadrilateral 保留真实顶点；circle 离散为圆弧多边形；rotation/rectangle 用轴对齐外接框四角，保证 seg 列数一致。
             List<List<double>> pts = GetSegmentationPoints(s);
             if (pts.Count < 3) continue;
 

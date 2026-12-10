@@ -13,7 +13,7 @@ namespace WWYoloSuite;
 /// <item>polygon / quadrilateral：多边形类几何；YOLO-seg / COCO segmentation 保留真实顶点；
 /// 仅矩形通道（YOLO 检测 / VOC / COCO bbox）转外接框并告警。</item>
 /// <item>rotation：旋转矩形（含角度），所有格式统一转轴对齐外接框并告警（不保留角度与四点）。</item>
-/// <item>circle：圆，所有格式统一转轴对齐外接正方形并告警（不保留圆形轮廓）。</item>
+/// <item>circle：圆；分割通道（YOLO-seg 导出、训练 Segment 数据集）离散为圆弧多边形以保留轮廓，矩形通道（YOLO 检测/VOC/COCO bbox）转外接正方形并告警。</item>
 /// </list>
 /// </summary>
 internal static partial class LabelmeIO
@@ -52,10 +52,42 @@ internal static partial class LabelmeIO
             new() { shape.X, shape.Bottom }
         };
 
+    /// <summary>圆形在分割通道离散成的圆弧多边形顶点数（每 7.5° 一个点，48 点近似正圆）。</summary>
+    public const int CircleSegmentCount = 48;
+
     /// <summary>
-    /// 分割/多边形通道（YOLO-seg、COCO segmentation）写出的顶点：
-    /// polygon / quadrilateral 用真实顶点；rotation / circle / rectangle 用轴对齐外接框四角，
-    /// 保证 seg 行顶点数与 COCO 部件结构一致。
+    /// 把圆形（圆心 + 圆周点）离散为 <paramref name="segments"/> 个圆弧顶点（像素坐标，不重复闭合首点）。
+    /// 数据异常（非圆、缺圆心/半径、半径≤0）时返回 null，由调用方回退轴对齐外接四角。
+    /// </summary>
+    public static List<List<double>>? GetCirclePolygonPoints(AnnotationShape shape, int segments = CircleSegmentCount)
+    {
+        if (shape is null || !shape.IsCircle || shape.PolygonPoints is null || shape.PolygonPoints.Count < 2)
+            return null;
+
+        double cx = shape.PolygonPoints[0][0];
+        double cy = shape.PolygonPoints[0][1];
+        double ex = shape.PolygonPoints[1][0];
+        double ey = shape.PolygonPoints[1][1];
+        double radius = Math.Sqrt((ex - cx) * (ex - cx) + (ey - cy) * (ey - cy));
+        if (radius <= 1e-6 || double.IsNaN(radius) || double.IsInfinity(radius))
+            return null;
+
+        segments = Math.Clamp(segments, 3, 256);
+        var points = new List<List<double>>(segments);
+        for (int i = 0; i < segments; i++)
+        {
+            double angle = 2.0 * Math.PI * i / segments;
+            double x = cx + radius * Math.Cos(angle);
+            double y = cy + radius * Math.Sin(angle);
+            points.Add(new List<double> { Math.Round(x, 3), Math.Round(y, 3) });
+        }
+        return points;
+    }
+
+    /// <summary>
+    /// 分割/多边形通道（YOLO-seg 导出、训练 Segment 数据集）写出的顶点：
+    /// polygon / quadrilateral 用真实顶点；circle 离散为圆弧多边形；rotation / rectangle 用轴对齐外接框四角，
+    /// 保证 seg 行顶点数为偶数且不少于 3。
     /// </summary>
     public static List<List<double>> GetSegmentationPoints(AnnotationShape shape)
     {
@@ -66,6 +98,11 @@ internal static partial class LabelmeIO
             return shape.PolygonPoints
                 .Select(p => new List<double> { p[0], p[1] })
                 .ToList();
+        }
+        if (kind == ShapeExportKind.Circle)
+        {
+            var circle = GetCirclePolygonPoints(shape);
+            if (circle is { Count: >= 3 }) return circle;
         }
         return GetAxisAlignedCorners(shape);
     }
