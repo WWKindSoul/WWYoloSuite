@@ -646,24 +646,55 @@ def main():
                 except Exception:
                     map5095 = None
 
-            # seg 逐类 mask 指标（seg 指标对象与 box 同类别顺序，按同一 i 对齐）
+            # seg 逐类 mask 指标：按全局类别 id 对齐 seg.ap_class_index（seg 可能缺类/顺序不同）。
+            # 8.4.x 中 Metric.ap 是 1D（每类 mAP50-95），二维明细在 all_ap；
+            # 注意 ndarray 不能用 `or []` 求真值（会抛 ambiguous truth value），必须显式判空后 list()。
             seg_map50 = None
             seg_map5095 = None
             if seg is not None:
                 try:
-                    s_ap = getattr(seg, "ap", None)
-                    s_ap50 = getattr(seg, "ap50", None)
-                    s_maps = list(getattr(seg, "maps", []) or [])
-                    s_ap_is_2d = s_ap is not None and getattr(s_ap, "ndim", 1) == 2
-                    if s_ap_is_2d and i < s_ap.shape[0]:
-                        seg_map50 = float(s_ap[i, 0])
-                        seg_map5095 = float(s_ap[i].mean())
-                    if seg_map50 is None and s_ap50 is not None:
-                        s_ap50_list = list(s_ap50)
-                        if i < len(s_ap50_list):
-                            seg_map50 = float(s_ap50_list[i])
-                    if seg_map5095 is None and i < len(s_maps):
-                        seg_map5095 = float(s_maps[i])
+                    import bisect
+                    seg_idx_raw = getattr(seg, "ap_class_index", None)
+                    seg_idx = list(seg_idx_raw) if seg_idx_raw is not None else []
+                    seg_all_ap = getattr(seg, "all_ap", None)
+                    seg_ap = getattr(seg, "ap", None)
+                    seg_ap50_raw = getattr(seg, "ap50", None)
+                    seg_ap50 = list(seg_ap50_raw) if seg_ap50_raw is not None else []
+                    seg_maps_raw = getattr(seg, "maps", None)
+                    seg_maps = list(seg_maps_raw) if seg_maps_raw is not None else []
+
+                    j = None
+                    if seg_idx:
+                        pos = bisect.bisect_left(seg_idx, cid)
+                        if pos < len(seg_idx) and seg_idx[pos] == cid:
+                            j = pos
+                    elif i < len(seg_ap50):
+                        # 旧版无 ap_class_index：按枚举位置对齐
+                        j = i
+
+                    if j is not None:
+                        # Mask mAP50：优先 all_ap[j,0]（8.4.x），回退 ap50[j]、二维 ap[j,0]
+                        try:
+                            if seg_all_ap is not None and getattr(seg_all_ap, "ndim", 1) == 2 and j < seg_all_ap.shape[0]:
+                                seg_map50 = float(seg_all_ap[j, 0])
+                            elif j < len(seg_ap50):
+                                seg_map50 = float(seg_ap50[j])
+                            elif seg_ap is not None and getattr(seg_ap, "ndim", 1) == 2 and j < seg_ap.shape[0]:
+                                seg_map50 = float(seg_ap[j, 0])
+                        except Exception:
+                            seg_map50 = None
+                        # Mask mAP50-95：优先 all_ap[j].mean()，回退 1D ap[j]、二维 ap[j].mean()、maps[j]
+                        try:
+                            if seg_all_ap is not None and getattr(seg_all_ap, "ndim", 1) == 2 and j < seg_all_ap.shape[0]:
+                                seg_map5095 = float(seg_all_ap[j].mean())
+                            elif seg_ap is not None and getattr(seg_ap, "ndim", 1) == 1 and j < len(seg_ap):
+                                seg_map5095 = float(seg_ap[j])
+                            elif seg_ap is not None and getattr(seg_ap, "ndim", 1) == 2 and j < seg_ap.shape[0]:
+                                seg_map5095 = float(seg_ap[j].mean())
+                            elif j < len(seg_maps):
+                                seg_map5095 = float(seg_maps[j])
+                        except Exception:
+                            seg_map5095 = None
                 except Exception:
                     seg_map50 = None
                     seg_map5095 = None
