@@ -78,7 +78,7 @@ public partial class MainWindow
 
     private const string ProjectUrl = "https://github.com/WWKindSoul/WWYoloSuite";
 
-    /// <summary>顶部「帮助」下拉菜单：文档（快捷键与使用说明）。</summary>
+    /// <summary>顶部「帮助」下拉菜单：快捷键说明。</summary>
     private void HelpDoc_Click(object sender, RoutedEventArgs e)
     {
         HelpMenuPopup.IsOpen = false;
@@ -116,7 +116,7 @@ public partial class MainWindow
     {
         var win = new Window
         {
-            Title = "文档 · 快捷键与使用说明",
+            Title = "快捷键与使用说明",
             Width = 580,
             Height = 640,
             MinWidth = 500,
@@ -288,14 +288,14 @@ public partial class MainWindow
         win.Show();
     }
 
-    /// <summary>赞助占位窗：暂无收款码 / 赞助链接，仅提供开源仓库入口。</summary>
+    /// <summary>赞助窗：并排展示微信 / 支付宝收款码（打包为资源），点击图片可放大。</summary>
     private void ShowSponsorWindow()
     {
         var win = new Window
         {
             Title = "赞助 WWYoloSuite",
-            Width = 440,
-            Height = 320,
+            Width = 780,
+            Height = 640,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
@@ -304,58 +304,140 @@ public partial class MainWindow
             FontSize = 13,
         };
 
-        var panel = new StackPanel { Margin = new Thickness(26, 24, 26, 22) };
+        var root = new DockPanel { Margin = new Thickness(24, 20, 24, 18) };
 
-        var heart = new System.Windows.Shapes.Path
+        // 顶部标题
+        var header = new StackPanel();
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+        titleRow.Children.Add(new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"),
-            Width = 30,
-            Height = 30,
+            Width = 24,
+            Height = 24,
             Fill = new SolidColorBrush(Color.FromRgb(0x1E, 0x88, 0xE5)),
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-        panel.Children.Add(heart);
-
-        panel.Children.Add(new TextBlock
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0),
+        });
+        titleRow.Children.Add(new TextBlock
         {
             Text = "支持 WWYoloSuite",
             FontSize = 18,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
-            Margin = new Thickness(0, 12, 0, 8),
+            VerticalAlignment = VerticalAlignment.Center,
         });
-        panel.Children.Add(new TextBlock
+        header.Children.Add(titleRow);
+        header.Children.Add(new TextBlock
         {
-            Text = "本软件开源免费。如果它帮到了你，欢迎赞助支持。赞助方式（收款码 / 赞助链接）正在配置中，敬请期待。",
-            FontSize = 13,
+            Text = "本软件开源免费。如果它帮到了你，欢迎扫码赞助，感谢支持！点击图片可放大。",
+            FontSize = 12.5,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x79)),
+            Margin = new Thickness(0, 8, 0, 0),
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x47)),
         });
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
 
+        // 底部按钮
+        var footer = new Grid { Margin = new Thickness(0, 14, 0, 0) };
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var repoBtn = new Button
         {
             Content = "访问项目仓库（GitHub）",
-            Margin = new Thickness(0, 16, 0, 0),
-            Padding = new Thickness(12, 7, 12, 7),
+            Padding = new Thickness(12, 6, 12, 6),
             HorizontalAlignment = HorizontalAlignment.Left,
             Cursor = System.Windows.Input.Cursors.Hand,
         };
         repoBtn.Click += (_, _) => OpenExternalUrl(ProjectUrl);
-        panel.Children.Add(repoBtn);
-
+        Grid.SetColumn(repoBtn, 0);
+        footer.Children.Add(repoBtn);
         var closeBtn = new Button
         {
             Content = "关闭",
-            Margin = new Thickness(0, 18, 0, 0),
-            Padding = new Thickness(22, 6, 22, 6),
+            Padding = new Thickness(26, 6, 26, 6),
             HorizontalAlignment = HorizontalAlignment.Right,
             Cursor = System.Windows.Input.Cursors.Hand,
         };
         closeBtn.Click += (_, _) => win.Close();
-        panel.Children.Add(closeBtn);
+        Grid.SetColumn(closeBtn, 1);
+        footer.Children.Add(closeBtn);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
 
-        win.Content = panel;
+        // 中间两张收款码
+        var codes = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 10, 0, 0),
+        };
+        codes.Children.Add(BuildQrCard(win, "pack://application:,,,/Assets/wechatpay.png", "微信支付"));
+        codes.Children.Add(BuildQrCard(win, "pack://application:,,,/Assets/alipay.jpg", "支付宝"));
+        root.Children.Add(codes);
+
+        win.Content = root;
         win.ShowDialog();
+    }
+
+    /// <summary>构建一张收款码卡片（海报图 + 平台标签），点击图片放大预览。</summary>
+    private Border BuildQrCard(Window owner, string packUri, string label)
+    {
+        var img = new Image
+        {
+            Source = new BitmapImage(new Uri(packUri, UriKind.Absolute)),
+            Height = 408,
+            Stretch = Stretch.Uniform,
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        img.MouseLeftButtonUp += (_, _) => ShowImagePreview(owner, packUri, label);
+
+        var tag = new TextBlock
+        {
+            Text = label,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x47)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 8, 0, 0),
+        };
+
+        return new Border
+        {
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0xE3, 0xE6, 0xEB)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(10),
+            Margin = new Thickness(8, 0, 8, 0),
+            Child = new StackPanel { Children = { img, tag } },
+        };
+    }
+
+    /// <summary>收款码大图预览（点击任意处关闭）。</summary>
+    private void ShowImagePreview(Window owner, string packUri, string title)
+    {
+        var preview = new Window
+        {
+            Title = title,
+            Width = 520,
+            Height = 720,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = owner,
+            Background = new SolidColorBrush(Color.FromRgb(0x20, 0x23, 0x28)),
+            ResizeMode = ResizeMode.CanResize,
+        };
+        var img = new Image
+        {
+            Source = new BitmapImage(new Uri(packUri, UriKind.Absolute)),
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(12),
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        preview.Content = img;
+        preview.MouseLeftButtonUp += (_, _) => preview.Close();
+        preview.ShowDialog();
     }
 
     /// <summary>关于窗：应用名、版本、技术栈与仓库链接。</summary>

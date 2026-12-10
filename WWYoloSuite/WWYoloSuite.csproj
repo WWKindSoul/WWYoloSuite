@@ -32,7 +32,7 @@
 
     <ItemGroup>
       <!-- 窗口图标资源，供 MainWindow.Icon 以 pack URI 引用 -->
-      <Resource Include="Assets\app.ico;Assets\app.png" />
+      <Resource Include="Assets\app.ico;Assets\app.png;Assets\wechatpay.png;Assets\alipay.jpg" />
     </ItemGroup>
 
 </Project>

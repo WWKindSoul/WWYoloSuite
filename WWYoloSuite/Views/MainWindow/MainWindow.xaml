@@ -894,7 +894,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="8,7">
                                             <ui:SymbolIcon Symbol="Document16" FontSize="18" Width="18" Height="18"
                                                            Foreground="#1E88E5" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="文档" FontSize="14" Foreground="#1F2328" VerticalAlignment="Center" />
+                                            <TextBlock Text="快捷键" FontSize="14" Foreground="#1F2328" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
 
