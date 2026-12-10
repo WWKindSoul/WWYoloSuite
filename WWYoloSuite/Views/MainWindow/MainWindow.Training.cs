@@ -181,6 +181,15 @@ public partial class MainWindow
                     "无有效标注", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (empty != MessageBoxResult.Yes) return;
             }
+
+            // 合格/有效图片过少时验证集可能为空（如仅 1 张合格图），Ultralytics 无法正常验证，先确认
+            if (dsResult.ValCount == 0)
+            {
+                var noVal = MessageBox.Show(
+                    "当前可训练图片过少，无法划分验证集（验证集为空），训练可能无法正常进行。\n建议先在标注页审核更多图片，或调低 Dataset Ratio。\n是否仍要启动训练？",
+                    "验证集为空", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (noVal != MessageBoxResult.Yes) return;
+            }
         }
         else if (!dsResult.FilteredToEmpty && !string.IsNullOrWhiteSpace(data) && File.Exists(data))
         {
