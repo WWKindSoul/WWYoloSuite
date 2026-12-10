@@ -3219,7 +3219,7 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-                                    <TextBlock x:Name="TrainingValidImageTextBlock" Text="有效图片：0，要求：0"
+                                    <TextBlock x:Name="TrainingValidImageTextBlock" Text="有效图片：0"
 
                                                Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
                                     <TextBlock x:Name="TrainingReviewBreakdownTextBlock" Margin="0,4,0,0" FontSize="11"

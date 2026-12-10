@@ -179,7 +179,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             _datasetStatsCacheRoot = null;
             _datasetStatsApproved = _datasetStatsPending = _datasetStatsFailed = _datasetStatsEmpty = 0;
             TrainingSummaryDataGrid.ItemsSource = new List<TrainingSummaryRow>();
-            TrainingValidImageTextBlock.Text = "有效图片：0，要求：0";
+            TrainingValidImageTextBlock.Text = "有效图片：0";
             if (TrainingReviewBreakdownTextBlock != null)
                 TrainingReviewBreakdownTextBlock.Text = "";
             return;
@@ -349,7 +349,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         });
 
         TrainingSummaryDataGrid.ItemsSource = rows;
-        TrainingValidImageTextBlock.Text = $"有效图片：{validImages}，要求：0";
+        TrainingValidImageTextBlock.Text = $"有效图片：{validImages}";
     }
 
     /// <summary>右上角审核三态 + 空标注分布（不受「仅训练合格」开关影响，始终展示全量审核情况）。</summary>
