@@ -28,7 +28,7 @@ WWYoloSuite 是一款面向 **Windows** 的 YOLO 视觉桌面套件，把「数�
 - **模型训练**：支持 **Detect / Segment / OBB** 三种任务，数据集比例切分、审核状态与空标注过滤、Python 环境与 CUDA 设备自动探测，Epochs / Batch / Image Size / Workers / 类别等参数配置，配置可保存 / 导入 JSON；实时日志与训练曲线（Box / Mask 双口径），停止训练会清理整个进程树。训练完成自动导出 `best.onnx` 并生成 X-AnyLabeling 风格推理 `yaml`（置信度 / IoU 可在训练配置中预设）。
 - **训练评估与错例分析**：评估窗展示 mAP、逐类 P/R、Seg Mask 指标与历史最佳卡；错例 Tab 按 IoU 匹配采集漏检 / 误检，支持多边形 / 旋转框几何详情、错例详情窗渲染与跳转标注页高亮；错例置信度阈值（`error-conf`）与每类数量上限（`error-top-n`）可在评估窗直接调节。
 - **实时验证**：图片 / 视频 / 窗口三种检测源，窗口绑定与拖拽拾取，模型下拉切换，置信度 / IoU / 帧率运行中热调整；视频画面右下角悬浮实时检测结果与日志；**Segment 模型叠加半透明 mask 与轮廓，OBB 模型叠加旋转框**。
-- **帮助与快捷键**：顶部「帮助」下拉菜单提供分组快捷键说明、全局截图热键设置、关于与赞助入口；内置微信 / 支付宝赞助码。
+- **帮助与快捷键**：顶部「帮助」下拉菜单提供分组快捷键说明、全局截图热键设置与关于信息。
 - **工程细节**：全局异常兜底、后台统计扫描、缩略图 LRU 缓存、日志批量刷新、训练 / 评估进程树清理、配置持久化、深色日志控制台与统一的按钮 / 对话框反馈。
 
 ## 软件截图
@@ -169,7 +169,7 @@ WWYoloSuite/
 └─ WWYoloSuite/
    ├─ App.xaml / App.xaml.cs       # 应用入口与全局资源
    ├─ WWYoloSuite.csproj           # net11.0-windows + WPF-UI 4.3.0
-   ├─ Assets/                      # 应用图标 app.ico / app.png、微信 / 支付宝赞助码
+   ├─ Assets/                      # 应用图标 app.ico / app.png
    ├─ Themes/                      # 设计令牌 Tokens.xaml、控件样式 Controls.xaml
    ├─ Views/
    │  ├─ MainWindow/               # 主窗口 XAML 与各功能 partial（Annotation 各形状 /
@@ -205,16 +205,6 @@ detect/
 ```
 
 - **训练输出**：`detect/<模型名>/` 下包含 `weights/best.pt`、`weights/best.onnx`、`<模型名>.yaml` 及训练日志 / 曲线 / 评估结果等。
-
-## 支持项目
-
-WWYoloSuite 开源免费。如果它帮到了你，欢迎自愿赞助，扫码即可：
-
-| 微信支付 | 支付宝 |
-| :---: | :---: |
-| <img src="WWYoloSuite/Assets/wechatpay.png" alt="微信支付" width="220" /> | <img src="WWYoloSuite/Assets/alipay.jpg" alt="支付宝" width="220" /> |
-
-> 赞助码图片随仓库分发，仅用于个人自愿支持；如不希望公开，可在发布前从 `Assets/` 与本小节移除。
 
 ## 参考项目与致谢
 
