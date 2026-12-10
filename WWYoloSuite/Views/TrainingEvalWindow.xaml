@@ -401,7 +401,7 @@
                             BorderBrush="{StaticResource Brand500Brush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
                         <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="18"
-                                   Text="误检 = 模型在没有标注目标的位置多画了框（假阳性）；正确检出的目标不会列出。点「框对比」查看预测框（红）与标注框（绿），或双击行跳转标注页修正。" />
+                                   Text="误检 = 模型在没有标注目标的位置多检出了目标（假阳性）；正确检出的目标不会列出。点「框对比」列的「查看」叠加预测结果（红；seg/obb 为多边形或旋转框）与标注真值（绿），或双击行跳转标注页修正。" />
                     </Border>
 
                     <Grid Grid.Row="2">
@@ -468,7 +468,7 @@
                                             <DataTemplate>
                                                 <Button Content="查看" Style="{StaticResource GhostButtonStyle}"
                                                         Padding="8,2" Margin="2,0" Click="ViewErrorDetail_Click"
-                                                        ToolTip="叠加显示预测框（红）与标注框（绿）" />
+                                                        ToolTip="叠加显示预测结果（红）与标注真值（绿）；seg/obb 为多边形/旋转框" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

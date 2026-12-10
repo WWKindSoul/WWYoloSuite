@@ -35,12 +35,12 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Rectangle Width="14" Height="14" Stroke="#E5484D" StrokeThickness="3"
                            Fill="#33E5484D" Margin="0,0,6,0" />
-                <TextBlock Text="模型预测框" FontSize="12"
+                <TextBlock Text="模型预测结果" FontSize="12"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            VerticalAlignment="Center" Margin="0,0,18,0" />
                 <Rectangle Width="14" Height="14" Stroke="#30A46C" StrokeThickness="3"
                            Fill="#3330A46C" Margin="0,0,6,0" />
-                <TextBlock Text="标注真值框（GT）" FontSize="12"
+                <TextBlock Text="标注真值（GT）" FontSize="12"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            VerticalAlignment="Center" />
             </StackPanel>
