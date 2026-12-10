@@ -169,9 +169,9 @@
 
         </Style>
 
-        <!-- 导航胶囊按钮版（帮助）：同样式但没有 IsChecked trigger -->
+        <!-- 导航胶囊按钮版（帮助下拉触发）：ToggleButton，菜单展开（IsChecked）时高亮 -->
 
-        <Style x:Key="NavPillButtonStyle" TargetType="Button">
+        <Style x:Key="NavPillButtonStyle" TargetType="ToggleButton">
 
             <Setter Property="Foreground" Value="#3A3F47" />
 
@@ -185,7 +185,7 @@
 
                 <Setter.Value>
 
-                    <ControlTemplate TargetType="Button">
+                    <ControlTemplate TargetType="ToggleButton">
 
                         <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="10,3">
 
@@ -206,6 +206,14 @@
                             </Trigger>
 
                             <Trigger Property="IsPressed" Value="True">
+
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+
+                                <Setter Property="Foreground" Value="#1F5FA9" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
 
                                 <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoftBrush}" />
 
@@ -830,8 +838,93 @@
                     <RadioButton x:Name="NavVerifyRadio" Content="验证" Style="{StaticResource NavTopPillStyle}"
                                  Checked="NavRadio_Checked" Tag="4" />
 
-                    <Button x:Name="NavHelpButton" Content="帮助" Style="{StaticResource NavPillButtonStyle}"
-                            Click="NavHelp_Click" Margin="10,0,0,0" />
+                    <Grid Margin="10,0,0,0" VerticalAlignment="Center">
+
+                        <ToggleButton x:Name="NavHelpButton" Style="{StaticResource NavPillButtonStyle}"
+                                      IsChecked="False" Foreground="#1F5FA9" ToolTip="帮助与快捷键">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="帮助" VerticalAlignment="Center" />
+                                <ui:SymbolIcon Symbol="ChevronDown16" FontSize="10" Width="10" Height="10"
+                                               Margin="3,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <Popup x:Name="HelpMenuPopup"
+                               PlacementTarget="{Binding ElementName=NavHelpButton}"
+                               Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                               PopupAnimation="Fade" HorizontalOffset="-4" VerticalOffset="6"
+                               IsOpen="{Binding IsChecked, ElementName=NavHelpButton, Mode=TwoWay}">
+
+                            <Popup.Resources>
+                                <Style x:Key="HelpMenuItemStyle" TargetType="Button">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                                        CornerRadius="8" Padding="2">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Root" Property="Background" Value="#F0F6FF" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsPressed" Value="True">
+                                                        <Setter TargetName="Root" Property="Background" Value="#E1EDFF" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </Popup.Resources>
+
+                            <Border Background="White" CornerRadius="10" Padding="6" MinWidth="236"
+                                    BorderBrush="#E3E6EB" BorderThickness="1">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.18" Color="#1F2328" />
+                                </Border.Effect>
+                                <StackPanel>
+
+                                    <Button Style="{StaticResource HelpMenuItemStyle}" Click="HelpDoc_Click"
+                                            ToolTip="快捷键与使用说明">
+                                        <StackPanel Orientation="Horizontal" Margin="8,7">
+                                            <ui:SymbolIcon Symbol="Document16" FontSize="18" Width="18" Height="18"
+                                                           Foreground="#1E88E5" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="文档" FontSize="14" Foreground="#1F2328" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Border Height="1" Background="#EEF0F3" Margin="10,3" />
+
+                                    <Button Style="{StaticResource HelpMenuItemStyle}" Click="HelpSponsor_Click"
+                                            ToolTip="支持本项目">
+                                        <StackPanel Orientation="Horizontal" Margin="8,7">
+                                            <ui:SymbolIcon Symbol="Heart16" FontSize="18" Width="18" Height="18"
+                                                           Foreground="#1E88E5" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="赞助" FontSize="14" Foreground="#1F2328" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Border Height="1" Background="#EEF0F3" Margin="10,3" />
+
+                                    <Button Style="{StaticResource HelpMenuItemStyle}" Click="HelpAbout_Click"
+                                            ToolTip="关于 WWYoloSuite">
+                                        <StackPanel Orientation="Horizontal" Margin="8,7">
+                                            <ui:SymbolIcon Symbol="Info16" FontSize="18" Width="18" Height="18"
+                                                           Foreground="#1E88E5" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="关于" FontSize="14" Foreground="#1F2328" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+
+                    </Grid>
 
                 </StackPanel>
 

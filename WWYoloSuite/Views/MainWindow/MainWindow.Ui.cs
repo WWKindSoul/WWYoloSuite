@@ -76,85 +76,382 @@ public partial class MainWindow
         UpdatePageChrome();
     }
 
-    private void NavHelp_Click(object sender, RoutedEventArgs e)
+    private const string ProjectUrl = "https://github.com/WWKindSoul/WWYoloSuite";
+
+    /// <summary>顶部「帮助」下拉菜单：文档（快捷键与使用说明）。</summary>
+    private void HelpDoc_Click(object sender, RoutedEventArgs e)
+    {
+        HelpMenuPopup.IsOpen = false;
+        OpenHelpDocWindow();
+    }
+
+    /// <summary>顶部「帮助」下拉菜单：赞助（占位，赞助方式待配置）。</summary>
+    private void HelpSponsor_Click(object sender, RoutedEventArgs e)
+    {
+        HelpMenuPopup.IsOpen = false;
+        ShowSponsorWindow();
+    }
+
+    /// <summary>顶部「帮助」下拉菜单：关于。</summary>
+    private void HelpAbout_Click(object sender, RoutedEventArgs e)
+    {
+        HelpMenuPopup.IsOpen = false;
+        ShowAboutWindow();
+    }
+
+    private static void OpenExternalUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch
+        {
+            // 无默认浏览器或链接无效时静默，不影响主流程
+        }
+    }
+
+    /// <summary>文档窗口：分组展示软件内真实快捷键，并提供全局截图热键设置入口。</summary>
+    private void OpenHelpDocWindow()
     {
         var win = new Window
         {
-            Title = "快捷键",
-            Width = 420,
-            Height = 320,
+            Title = "文档 · 快捷键与使用说明",
+            Width = 580,
+            Height = 640,
+            MinWidth = 500,
+            MinHeight = 460,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
-            ResizeMode = System.Windows.ResizeMode.NoResize,
-            Background = System.Windows.Media.Brushes.White,
-            FontFamily = new System.Windows.Media.FontFamily("Microsoft YaHei UI"),
+            ResizeMode = ResizeMode.CanResize,
+            Background = Brushes.White,
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
             FontSize = 13,
         };
 
-        var grid = new Grid { Margin = new Thickness(16, 12, 16, 16) };
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var root = new DockPanel { Margin = new Thickness(18, 16, 18, 14) };
 
-        var header = new TextBlock
+        // 顶部标题
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        header.Children.Add(new TextBlock
         {
-            Text = "快捷键",
-            FontSize = 16,
+            Text = "快捷键与使用说明",
+            FontSize = 17,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#1F2328")),
-            Margin = new Thickness(0, 0, 0, 12),
-        };
-        Grid.SetRow(header, 0);
-        grid.Children.Add(header);
-
-        var items = new[]
+            Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
+        });
+        header.Children.Add(new TextBlock
         {
-            new { Key = "Ctrl + Z", Desc = "撤销" },
-            new { Key = "Ctrl + Y", Desc = "重做" },
-            new { Key = "W",       Desc = "标注" },
-            new { Key = "I",       Desc = "模型标注" },
-            new { Key = "空格",    Desc = "下一张" },
-            new { Key = "Del",     Desc = "删除" },
-        };
+            Text = "标注页快捷键需先进入标注模式（W）；全局截图热键在任意界面可用。",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x79)),
+            Margin = new Thickness(0, 4, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
 
-        var lv = new ListView
+        // 底部操作栏
+        var footer = new Border
         {
-            ItemsSource = items,
-            BorderThickness = new Thickness(0),
-            Background = System.Windows.Media.Brushes.White,
-            SelectionMode = SelectionMode.Single,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0xEE, 0xF0, 0xF3)),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 10, 0, 0),
         };
-
-        var colKey = new GridViewColumn
+        var footerGrid = new Grid();
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var hotkeyText = new TextBlock
         {
-            Header = "按键",
-            Width = 160,
-            DisplayMemberBinding = new System.Windows.Data.Binding("Key"),
+            VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x79)),
+            Text = $"全局截图热键：{_hotkey.Display}",
         };
-        var colDesc = new GridViewColumn
+        Grid.SetColumn(hotkeyText, 0);
+        footerGrid.Children.Add(hotkeyText);
+        var changeHotkeyBtn = new Button
         {
-            Header = "功能",
-            Width = 220,
-            DisplayMemberBinding = new System.Windows.Data.Binding("Desc"),
+            Content = "修改全局截图热键…",
+            Padding = new Thickness(12, 5, 12, 5),
+            Margin = new Thickness(8, 0, 0, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
         };
+        changeHotkeyBtn.Click += (_, _) =>
+        {
+            win.Close();
+            SettingsButton_Click(this, new RoutedEventArgs());
+        };
+        Grid.SetColumn(changeHotkeyBtn, 1);
+        footerGrid.Children.Add(changeHotkeyBtn);
+        footer.Child = footerGrid;
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
 
-        var gv = new GridView();
-        gv.Columns.Add(colKey);
-        gv.Columns.Add(colDesc);
-        lv.View = gv;
+        // 中间滚动清单
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var list = new StackPanel();
 
-        // 样式：交替行背景 + 去掉默认蓝
-        var lvStyle = new Style(typeof(ListViewItem));
-        lvStyle.Setters.Add(new Setter(ListViewItem.BackgroundProperty, System.Windows.Media.Brushes.White));
-        lvStyle.Setters.Add(new Setter(ListViewItem.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-        lvStyle.Setters.Add(new Setter(ListViewItem.VerticalContentAlignmentProperty, VerticalAlignment.Center));
-        lvStyle.Triggers.Add(new Trigger { Property = ListViewItem.IsMouseOverProperty, Value = true, Setters = { new Setter(ListViewItem.BackgroundProperty, new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#F2F3F5"))) } });
-        lv.ItemContainerStyle = lvStyle;
+        void AddGroup(string title, (string Key, string Desc)[] rows)
+        {
+            list.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x5F, 0xA9)),
+                Margin = new Thickness(0, 12, 0, 6),
+            });
+            foreach (var (key, desc) in rows)
+            {
+                var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(172) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        Grid.SetRow(lv, 1);
-        grid.Children.Add(lv);
+                var keyBadge = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF7)),
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(8, 3, 8, 3),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = key,
+                        FontSize = 12,
+                        FontFamily = new FontFamily("Consolas"),
+                        Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
+                    },
+                };
+                Grid.SetColumn(keyBadge, 0);
+                row.Children.Add(keyBadge);
 
-        win.Content = grid;
+                var descText = new TextBlock
+                {
+                    Text = desc,
+                    FontSize = 12.5,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x47)),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(10, 0, 0, 0),
+                };
+                Grid.SetColumn(descText, 1);
+                row.Children.Add(descText);
+
+                list.Children.Add(row);
+            }
+        }
+
+        AddGroup("标注工具（进入标注模式 W 后可用）", new[]
+        {
+            ("V", "选择 / 编辑（箭头工具）"),
+            ("R", "矩形框"),
+            ("P", "多边形"),
+            ("Q", "四边形"),
+            ("C", "圆形"),
+            ("O", "旋转框"),
+            ("M", "魔棒选区"),
+            ("G", "智能抠图（GrabCut）"),
+            ("I", "运行自动标注"),
+            ("W", "进入 / 退出标注模式"),
+        });
+
+        AddGroup("编辑与导航", new[]
+        {
+            ("Ctrl + Z", "撤销"),
+            ("Ctrl + Y / Ctrl + Shift + Z", "重做"),
+            ("Delete", "删除选中形状"),
+            ("空格 / PageDown", "下一张"),
+            ("Backspace / PageUp", "上一张"),
+            ("← / →", "上一张 / 下一张（未选中形状时）"),
+            ("↑ ↓ ← →", "微调选中形状位置"),
+            ("Esc", "取消当前绘制 / 退出标注模式"),
+        });
+
+        AddGroup("多边形 / 魔棒 / 抠图绘制中", new[]
+        {
+            ("Enter / 空格", "闭合多边形 / 确认选区"),
+            ("Esc", "取消当前绘制"),
+            ("Backspace / Delete", "撤销上一个顶点"),
+        });
+
+        AddGroup("全局截图", new[]
+        {
+            (_hotkey.Display, "全局截图热键（默认 Alt + E，可在底部修改；窗口未聚焦也可触发）"),
+        });
+
+        scroll.Content = list;
+        root.Children.Add(scroll);
+
+        win.Content = root;
         win.Show();
+    }
+
+    /// <summary>赞助占位窗：暂无收款码 / 赞助链接，仅提供开源仓库入口。</summary>
+    private void ShowSponsorWindow()
+    {
+        var win = new Window
+        {
+            Title = "赞助 WWYoloSuite",
+            Width = 440,
+            Height = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = Brushes.White,
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 13,
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(26, 24, 26, 22) };
+
+        var heart = new System.Windows.Shapes.Path
+        {
+            Data = Geometry.Parse("M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"),
+            Width = 30,
+            Height = 30,
+            Fill = new SolidColorBrush(Color.FromRgb(0x1E, 0x88, 0xE5)),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        panel.Children.Add(heart);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "支持 WWYoloSuite",
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
+            Margin = new Thickness(0, 12, 0, 8),
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "本软件开源免费。如果它帮到了你，欢迎赞助支持。赞助方式（收款码 / 赞助链接）正在配置中，敬请期待。",
+            FontSize = 13,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x47)),
+        });
+
+        var repoBtn = new Button
+        {
+            Content = "访问项目仓库（GitHub）",
+            Margin = new Thickness(0, 16, 0, 0),
+            Padding = new Thickness(12, 7, 12, 7),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        repoBtn.Click += (_, _) => OpenExternalUrl(ProjectUrl);
+        panel.Children.Add(repoBtn);
+
+        var closeBtn = new Button
+        {
+            Content = "关闭",
+            Margin = new Thickness(0, 18, 0, 0),
+            Padding = new Thickness(22, 6, 22, 6),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        closeBtn.Click += (_, _) => win.Close();
+        panel.Children.Add(closeBtn);
+
+        win.Content = panel;
+        win.ShowDialog();
+    }
+
+    /// <summary>关于窗：应用名、版本、技术栈与仓库链接。</summary>
+    private void ShowAboutWindow()
+    {
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        var versionText = version == null
+            ? "1.1.0"
+            : (version.Build > 0 ? $"{version.Major}.{version.Minor}.{version.Build}" : $"{version.Major}.{version.Minor}");
+
+        var win = new Window
+        {
+            Title = "关于 WWYoloSuite",
+            Width = 440,
+            Height = 340,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = Brushes.White,
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 13,
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(26, 24, 26, 22) };
+
+        var topRow = new StackPanel { Orientation = Orientation.Horizontal };
+        var aboutIcon = new Image
+        {
+            Source = new BitmapImage(new Uri("pack://application:,,,/Assets/app.png", UriKind.Absolute)),
+            Width = 44,
+            Height = 44,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        RenderOptions.SetBitmapScalingMode(aboutIcon, BitmapScalingMode.HighQuality);
+        topRow.Children.Add(aboutIcon);
+        var titleCol = new StackPanel { Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        titleCol.Children.Add(new TextBlock
+        {
+            Text = "WWYoloSuite",
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
+        });
+        titleCol.Children.Add(new TextBlock
+        {
+            Text = $"版本 {versionText}",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x79)),
+            Margin = new Thickness(0, 3, 0, 0),
+        });
+        topRow.Children.Add(titleCol);
+        panel.Children.Add(topRow);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "标注 · 训练 · 验证一体化桌面工具",
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x47)),
+            Margin = new Thickness(0, 16, 0, 4),
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "WPF / .NET 11 / WPF-UI / Ultralytics，支持 Detect、Segment、OBB 与多边形 / 圆形 / 旋转框标注。",
+            FontSize = 12.5,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x79)),
+        });
+
+        var repoBtn = new Button
+        {
+            Content = ProjectUrl,
+            Margin = new Thickness(0, 16, 0, 0),
+            Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x5F, 0xA9)),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        repoBtn.Click += (_, _) => OpenExternalUrl(ProjectUrl);
+        panel.Children.Add(repoBtn);
+
+        var closeBtn = new Button
+        {
+            Content = "确定",
+            Margin = new Thickness(0, 20, 0, 0),
+            Padding = new Thickness(26, 6, 26, 6),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Cursor = System.Windows.Input.Cursors.Hand,
+        };
+        closeBtn.Click += (_, _) => win.Close();
+        panel.Children.Add(closeBtn);
+
+        win.Content = panel;
+        win.ShowDialog();
     }
 
     private bool _suppressNavPillSync;
