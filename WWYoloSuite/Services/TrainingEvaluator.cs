@@ -378,12 +378,41 @@ def collect_errors(model, args, result, names):
                 xyxy = r.boxes.xyxy.cpu().numpy()
                 conf = r.boxes.conf.cpu().numpy()
                 cls = r.boxes.cls.cpu().numpy()
+                # seg/obb 原始几何（多边形顶点 / 旋转四点）仅用于错例详情与跳转高亮的精确绘制；
+                # 匹配仍统一使用 xyxy 水平外接框，几何提取失败不影响框采集。
+                mask_xy = None
+                try:
+                    if getattr(r, "masks", None) is not None and getattr(r.masks, "xy", None) is not None:
+                        mask_xy = r.masks.xy
+                except Exception:
+                    mask_xy = None
+                obb_xy = None
+                try:
+                    if getattr(r, "obb", None) is not None and getattr(r.obb, "xyxyxyxy", None) is not None:
+                        obb_xy = r.obb.xyxyxyxy.cpu().numpy()
+                except Exception:
+                    obb_xy = None
                 for i in range(len(xyxy)):
-                    boxes.append({
+                    item = {
                         "xyxy": [float(v) for v in xyxy[i]],
                         "conf": float(conf[i]),
                         "cls": int(cls[i]),
-                    })
+                    }
+                    geom = None
+                    try:
+                        if mask_xy is not None and i < len(mask_xy):
+                            pts = mask_xy[i]
+                            geom = {"kind": "polygon",
+                                    "points": [[float(p[0]), float(p[1])] for p in pts]}
+                        elif obb_xy is not None and i < len(obb_xy):
+                            pts = obb_xy[i]
+                            geom = {"kind": "obb",
+                                    "points": [[float(p[0]), float(p[1])] for p in pts]}
+                    except Exception:
+                        geom = None
+                    if geom is not None:
+                        item["geometry"] = geom
+                    boxes.append(item)
             except Exception:
                 boxes = []
             preds_by_img[os.path.abspath(r.path)] = boxes
@@ -437,16 +466,18 @@ def collect_errors(model, args, result, names):
                                      (cx + bw / 2) * w, (cy + bh / 2) * h],
                         })
                     else:
-                        # seg 多边形（成对顶点）/ obb 四点（8 坐标）：统一取水平外接框，
-                        # 错例采集复用水平 IoU 匹配（旋转/mask 精确匹配为后续增强）
+                        # seg 多边形（成对顶点）/ obb 四点（8 坐标）：匹配仍用水平外接框，
+                        # 同时保留像素点集 polygon，供错例详情/跳转高亮按真实形状绘制。
                         pts = [(coords[i], coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
                         if not pts:
                             continue
-                        xs = [p[0] * w for p in pts]
-                        ys = [p[1] * h for p in pts]
+                        pts_px = [[p[0] * w, p[1] * h] for p in pts]
+                        xs = [p[0] for p in pts_px]
+                        ys = [p[1] for p in pts_px]
                         gts.append({
                             "cls": cid,
                             "xyxy": [min(xs), min(ys), max(xs), max(ys)],
+                            "polygon": pts_px,
                         })
         except Exception:
             pass
@@ -467,6 +498,9 @@ def collect_errors(model, args, result, names):
 
         for pi in order:
             pr = preds[pi]
+            _pg = pr.get("geometry") if isinstance(pr.get("geometry"), dict) else None
+            pred_poly = _pg.get("points") if _pg else None
+            pred_geom_type = _pg.get("kind") if _pg else None
             best_g, best_iou = -1, 0.0
             for gi, g in enumerate(gts):
                 if gt_used[gi]:
@@ -487,6 +521,9 @@ def collect_errors(model, args, result, names):
                         "gtClassName": cname(gt["cls"]),
                         "confidence": pr["conf"], "iou": best_iou,
                         "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
+                        "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
+                        "predPolygon": pred_poly,
+                        "gtPolygon": gt.get("polygon"),
                         "imageWidth": w, "imageHeight": h,
                     })
             elif best_g >= 0 and best_iou >= 0.3 and pr["cls"] == gts[best_g]["cls"]:
@@ -500,6 +537,9 @@ def collect_errors(model, args, result, names):
                     "gtClassName": cname(gt["cls"]),
                     "confidence": pr["conf"], "iou": best_iou,
                     "predBox": pr["xyxy"], "gtBox": gt["xyxy"],
+                    "geometryType": pred_geom_type or ("polygon" if gt.get("polygon") else None),
+                    "predPolygon": pred_poly,
+                    "gtPolygon": gt.get("polygon"),
                     "imageWidth": w, "imageHeight": h,
                 })
             else:
@@ -513,6 +553,9 @@ def collect_errors(model, args, result, names):
                         "gtClassName": None,
                         "confidence": pr["conf"], "iou": None,
                         "predBox": pr["xyxy"], "gtBox": None,
+                        "geometryType": pred_geom_type,
+                        "predPolygon": pred_poly,
+                        "gtPolygon": None,
                         "imageWidth": w, "imageHeight": h,
                     })
 
@@ -526,6 +569,9 @@ def collect_errors(model, args, result, names):
                     "gtClassName": cname(g["cls"]),
                     "confidence": None, "iou": None,
                     "predBox": None, "gtBox": g["xyxy"],
+                    "geometryType": "polygon" if g.get("polygon") else None,
+                    "predPolygon": None,
+                    "gtPolygon": g.get("polygon"),
                     "imageWidth": w, "imageHeight": h,
                 })
 

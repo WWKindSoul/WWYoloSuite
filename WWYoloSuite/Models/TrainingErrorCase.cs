@@ -50,6 +50,15 @@ public sealed class TrainingErrorCase
     /// <summary>预测框 xyxy 像素坐标。</summary>
     public double[]? PredBox { get; set; }
 
+    /// <summary>几何类型：rect（水平框）/ polygon（seg 多边形或 obb 四点）；缺省按 rect 处理。</summary>
+    public string? GeometryType { get; set; }
+
+    /// <summary>预测多边形/旋转框顶点（像素坐标，每点 [x,y]）；为空时回退 <see cref="PredBox"/> 矩形。</summary>
+    public double[][]? PredPolygon { get; set; }
+
+    /// <summary>GT 多边形/旋转框顶点（像素坐标，每点 [x,y]）；为空时回退 <see cref="GtBox"/> 矩形。</summary>
+    public double[][]? GtPolygon { get; set; }
+
     public int ImageWidth { get; set; }
 
     public int ImageHeight { get; set; }
