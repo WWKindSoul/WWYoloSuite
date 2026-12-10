@@ -28,6 +28,9 @@ public sealed class AutoLabelModelItem
     /// <summary>配置里的类别列表（null = 以模型探测到的类别为准）。</summary>
     public List<string>? Classes { get; set; }
 
+    /// <summary>任务类型：detect / segment / obb；裸权重为 auto（由推理侧自动探测）。</summary>
+    public string Task { get; set; } = "detect";
+
     public override string ToString() => Display;
 }
 
@@ -89,7 +92,8 @@ public static class AutoLabelModelCatalog
             {
                 Path = path,
                 Display = Path.GetFileName(path),
-                Detail = path
+                Detail = path,
+                Task = "auto"
             });
         }
 
@@ -109,6 +113,12 @@ public static class AutoLabelModelCatalog
             // 同一个模型只列一次：前一个 yaml 已经代表这个模型了
             if (!seenModels.Add(onnx)) return false;
 
+            string taskLabel = cfg.Task switch
+            {
+                "segment" => "分割 Segment",
+                "obb" => "旋转框 OBB",
+                _ => "检测 Detect",
+            };
             items.Add(new AutoLabelModelItem
             {
                 Path = onnx,
@@ -116,24 +126,29 @@ public static class AutoLabelModelCatalog
                 Display = cfg.DisplayName.Length > 0
                     ? cfg.DisplayName
                     : Path.GetFileNameWithoutExtension(yamlPath),
-                Detail = $"{cfg.ConfigPath}\n模型：{onnx}",
+                Detail = $"{cfg.ConfigPath}\n模型：{onnx}\n任务：{taskLabel}",
                 Conf = cfg.ConfThreshold,
                 Iou = cfg.IouThreshold,
                 Classes = cfg.Classes.Count > 0 ? cfg.Classes : null,
+                Task = cfg.Task,
             });
 
             return true;
         }
 
-        // 1) 工作区中训练产出的推理配置：<根目录>/detect/<名称>/<名称>.yaml
+        // 1) 工作区中训练产出的推理配置：<根目录>/<任务目录>/<名称>/<名称>.yaml
+        //    本软件训练默认统一写到 detect/<名称>，这里同时兼容 segment/obb 目录，
+        //    以及用户把训练 project 改到其它任务目录的情况。
         try
         {
             if (!string.IsNullOrWhiteSpace(datasetRoot))
             {
-                string detectDir = Path.Combine(datasetRoot, "detect");
-                if (Directory.Exists(detectDir))
+                foreach (string taskDirName in new[] { "detect", "segment", "obb" })
                 {
-                    foreach (string dir in Directory.GetDirectories(detectDir)
+                    string taskDir = Path.Combine(datasetRoot, taskDirName);
+                    if (!Directory.Exists(taskDir)) continue;
+
+                    foreach (string dir in Directory.GetDirectories(taskDir)
                                                  .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                     {
                         bool hasConfig = false;
@@ -143,8 +158,8 @@ public static class AutoLabelModelCatalog
                             if (AddConfig(yaml)) hasConfig = true;
                         }
 
-                        // 2) 该目录没有任何推理配置时才退回裸 ONNX 权重
-                        //    （有 yaml 时 yaml 已经代表那个模型，不再重复列出 best.onnx）
+                        // 该目录没有任何推理配置时才退回裸 ONNX 权重
+                        // （有 yaml 时 yaml 已经代表那个模型，不再重复列出 best.onnx）
                         if (!hasConfig)
                             AddRaw(Path.Combine(dir, "weights", "best.onnx"));
                     }

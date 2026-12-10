@@ -23,6 +23,92 @@ public partial class MainWindow
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    /// <summary>
+    /// 自动标注 Python 侧统一几何提取函数（一次性脚本与常驻服务共用）。
+    /// 按模型实际输出自动探测：OBB→rotation 四点、Segment→polygon 轮廓、其余→rect 矩形；
+    /// 异常或顶点不足时降级为检测框矩形，保证不丢目标。
+    /// </summary>
+    internal const string AutoLabelExtractShapesPy = """
+def extract_shapes(results, names):
+    shapes = []
+    for r in results:
+        obb = getattr(r, "obb", None)
+        if obb is not None and len(obb) > 0:
+            try:
+                xyxyxyxy = obb.xyxyxyxy
+                cls = obb.cls
+                conf = obb.conf
+                for i in range(len(obb)):
+                    c = int(cls[i].item())
+                    score = float(conf[i].item())
+                    pts = [[float(v) for v in p] for p in xyxyxyxy[i].tolist()]
+                    label = names[c] if 0 <= c < len(names) else str(c)
+                    xs = [p[0] for p in pts]
+                    ys = [p[1] for p in pts]
+                    shapes.append({
+                        "kind": "rotation",
+                        "label": label,
+                        "score": round(score, 4),
+                        "points": pts,
+                        "x": min(xs), "y": min(ys),
+                        "w": max(xs) - min(xs), "h": max(ys) - min(ys),
+                    })
+                continue
+            except Exception:
+                pass
+        masks = getattr(r, "masks", None)
+        boxes = getattr(r, "boxes", None)
+        if masks is not None and getattr(masks, "xy", None) is not None and boxes is not None and len(boxes) > 0:
+            try:
+                polys = masks.xy
+                cls = boxes.cls
+                conf = boxes.conf
+                xyxy = boxes.xyxy
+                for i in range(len(boxes)):
+                    c = int(cls[i].item())
+                    score = float(conf[i].item())
+                    label = names[c] if 0 <= c < len(names) else str(c)
+                    poly = []
+                    if i < len(polys):
+                        poly = [[float(p[0]), float(p[1])] for p in polys[i]]
+                    if len(poly) >= 3:
+                        xs = [p[0] for p in poly]
+                        ys = [p[1] for p in poly]
+                        shapes.append({
+                            "kind": "polygon",
+                            "label": label,
+                            "score": round(score, 4),
+                            "points": poly,
+                            "x": min(xs), "y": min(ys),
+                            "w": max(xs) - min(xs), "h": max(ys) - min(ys),
+                        })
+                    else:
+                        b = [float(v) for v in xyxy[i].tolist()]
+                        shapes.append({
+                            "kind": "rect", "label": label, "score": round(score, 4),
+                            "x": b[0], "y": b[1], "w": b[2] - b[0], "h": b[3] - b[1],
+                        })
+                continue
+            except Exception:
+                pass
+        if boxes is None or len(boxes) == 0:
+            continue
+        for i in range(len(boxes)):
+            c = int(boxes.cls[i].item())
+            score = float(boxes.conf[i].item())
+            xyxy = [float(v) for v in boxes.xyxy[i].tolist()]
+            label = names[c] if 0 <= c < len(names) else str(c)
+            shapes.append({
+                "kind": "rect",
+                "label": label,
+                "score": round(score, 4),
+                "x": xyxy[0], "y": xyxy[1],
+                "w": xyxy[2] - xyxy[0], "h": xyxy[3] - xyxy[1],
+            })
+    return shapes
+
+""";
+
     /// <summary>自动标注进程（推理期间不允许重复启动）。</summary>
     private Process? _autoLabelProcess;
 
@@ -106,17 +192,6 @@ public partial class MainWindow
 
     /// <summary>日志批量刷新计时器。</summary>
     private System.Windows.Threading.DispatcherTimer? _autoLabelLogTimer;
-
-    /// <summary>一个检测框（图片原始像素坐标）。</summary>
-    private sealed class AutoLabelShape
-    {
-        public string Label { get; set; } = "";
-        public double Score { get; set; }
-        public double X { get; set; }
-        public double Y { get; set; }
-        public double Width { get; set; }
-        public double Height { get; set; }
-    }
 
     // ------------------------------------------------------------------
     // 初始化与模型列表
@@ -220,6 +295,9 @@ public partial class MainWindow
 
     /// <summary>配置里指定的类别列表（null = 以模型探测为准）。</summary>
     private List<string>? _autoLabelSelectedClasses;
+
+    /// <summary>当前选中模型的任务类型（detect/segment/obb；裸权重为 auto，由推理侧自动探测）。</summary>
+    private string _autoLabelSelectedTask = "detect";
 
     /// <summary>取当前选中的模型路径；空字符串表示未选择。</summary>
     private string GetSelectedAutoLabelModel() => _autoLabelSelectedModelPath;
@@ -338,6 +416,7 @@ public partial class MainWindow
 
         _autoLabelSelectedModelPath = item.Path;
         _autoLabelSelectedConfigPath = item.ConfigPath ?? "";
+        _autoLabelSelectedTask = string.IsNullOrWhiteSpace(item.Task) ? "detect" : item.Task;
         _autoLabelSelectedConf = item.Conf;
         _autoLabelSelectedIou = item.Iou;
         _autoLabelSelectedClasses = item.Classes;
@@ -423,6 +502,7 @@ public partial class MainWindow
     {
         _autoLabelSelectedModelPath = "";
         _autoLabelSelectedConfigPath = "";
+        _autoLabelSelectedTask = "detect";
         _autoLabelSelectedConf = null;
         _autoLabelSelectedIou = null;
         _autoLabelSelectedClasses = null;
@@ -829,6 +909,7 @@ public partial class MainWindow
         sb.AppendLine("    stream.write(PREFIX + json.dumps(payload, ensure_ascii=False) + \"\\n\")");
         sb.AppendLine("    stream.flush()");
         sb.AppendLine();
+        sb.Append(AutoLabelExtractShapesPy);
         sb.AppendLine("try:");
         sb.AppendLine("    import matplotlib");
         sb.AppendLine("    matplotlib.use(\"Agg\")");
@@ -843,22 +924,7 @@ public partial class MainWindow
         sb.AppendLine("    if not PROBE:");
         sb.AppendLine("        emit(\"auto_label_stage\", stage=\"predict\")");
         sb.AppendLine("        results = model.predict(source=IMAGE, conf=CONF, iou=IOU, device=DEVICE, verbose=False)");
-        sb.AppendLine("        shapes = []");
-        sb.AppendLine("        for r in results:");
-        sb.AppendLine("            boxes = getattr(r, \"boxes\", None)");
-        sb.AppendLine("            if boxes is None or len(boxes) == 0:");
-        sb.AppendLine("                continue");
-        sb.AppendLine("            for i in range(len(boxes)):");
-        sb.AppendLine("                cls = int(boxes.cls[i].item())");
-        sb.AppendLine("                score = float(boxes.conf[i].item())");
-        sb.AppendLine("                xyxy = [float(v) for v in boxes.xyxy[i].tolist()]");
-        sb.AppendLine("                label = names[cls] if 0 <= cls < len(names) else str(cls)");
-        sb.AppendLine("                shapes.append({");
-        sb.AppendLine("                    \"label\": label,");
-        sb.AppendLine("                    \"score\": round(score, 4),");
-        sb.AppendLine("                    \"x\": xyxy[0], \"y\": xyxy[1],");
-        sb.AppendLine("                    \"w\": xyxy[2] - xyxy[0], \"h\": xyxy[3] - xyxy[1],");
-        sb.AppendLine("                })");
+        sb.AppendLine("        shapes = extract_shapes(results, names)");
         sb.AppendLine("        emit(\"auto_label_result\", shapes=shapes)");
         sb.AppendLine("except Exception:");
         sb.AppendLine("    emit(\"auto_label_error\", error=traceback.format_exc())");
@@ -931,17 +997,7 @@ public partial class MainWindow
                                 shapesEl.ValueKind == JsonValueKind.Array)
                             {
                                 foreach (var s in shapesEl.EnumerateArray())
-                                {
-                                    _autoLabelShapes.Add(new AutoLabelShape
-                                    {
-                                        Label = s.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "",
-                                        Score = s.TryGetProperty("score", out var sc) ? sc.GetDouble() : 0,
-                                        X = s.TryGetProperty("x", out var x) ? x.GetDouble() : 0,
-                                        Y = s.TryGetProperty("y", out var y) ? y.GetDouble() : 0,
-                                        Width = s.TryGetProperty("w", out var w) ? w.GetDouble() : 0,
-                                        Height = s.TryGetProperty("h", out var h) ? h.GetDouble() : 0,
-                                    });
-                                }
+                                    _autoLabelShapes.Add(AutoLabelShape.FromJson(s));
                             }
                             break;
 
@@ -1133,23 +1189,8 @@ public partial class MainWindow
             AppendLog($"[自动标注] 新增类别并写入 tag.yaml：{string.Join("、", newLabels)}");
         }
 
-        // 3) 转换成标注框
-        var boxes = new List<AnnotationShape>();
-        foreach (var shape in shapes)
-        {
-            if (shape.Label.Length == 0) continue;
-            if (shape.Width <= 0 || shape.Height <= 0) continue;
-
-            boxes.Add(new AnnotationShape
-            {
-                Label = shape.Label,
-                Score = shape.Score,
-                X = shape.X,
-                Y = shape.Y,
-                Width = shape.Width,
-                Height = shape.Height
-            });
-        }
+        // 3) 转换成标注形状（rect→矩形、polygon→多边形、rotation→旋转框）
+        var boxes = AutoLabelResultMapper.ToAnnotationShapes(shapes);
 
         // 4) 目标图仍是当前图 → 直接改内存并刷新界面；否则按目标图路径单独写盘
         bool sameImage = string.Equals(target, _currentImagePath, StringComparison.OrdinalIgnoreCase);
@@ -1267,7 +1308,7 @@ public partial class MainWindow
         string where = sameImage ? "" : "（已写回该图）";
 
         return boxes.Count > 0
-            ? $"自动标注完成（{mode}）：{target}新增 {boxes.Count} 个框，{detail}{where}"
+            ? $"自动标注完成（{mode}）：{target}新增 {boxes.Count} 个标注，{detail}{where}"
             : $"自动标注完成（{mode}）：{target}没有检测到目标{where}";
     }
 
@@ -1303,6 +1344,13 @@ public partial class MainWindow
         {
             string name = Path.GetFileName(model);
             string extra = _autoLabelClassFilter == null ? "" : $"，过滤 {_autoLabelClassFilter.Count} 类";
+            extra += _autoLabelSelectedTask switch
+            {
+                "segment" => "，分割模型",
+                "obb" => "，旋转框模型",
+                "auto" => "，任务自动识别",
+                _ => "",
+            };
             if (_autoLabelServer != null && _autoLabelServerReady && _autoLabelServerModel == model)
                 extra += "（模型已驻留，秒回）";
             else if (_autoLabelServer != null && !_autoLabelServerReady)

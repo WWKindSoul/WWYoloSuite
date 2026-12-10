@@ -1208,13 +1208,10 @@ public partial class MainWindow
         string model = TrainingModelTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(name)) return;
 
-        // 本轮仅打通 Detect 的训练后自动标注联动；Segment/OBB 的 ONNX 推理配置适配留待后续，
-        // 这里显式跳过，避免写出 type=detect 的错误配置误导自动标注。
-        if (GetSelectedTrainingTask() != TrainingTaskKind.Detect)
-        {
-            AppendLog($"当前为{TrainingTaskKinds.DisplayName(GetSelectedTrainingTask())}任务，其 ONNX 自动标注配置适配将在后续版本支持；本次仅导出 ONNX，不生成检测推理配置。");
-            return;
-        }
+        // Detect/Segment/OBB 三任务均生成推理配置：Python 推理侧按模型实际输出自动探测几何，
+        // type 后缀对齐 X-AnyLabeling（yolo11_seg / yolo11_obb），并额外写 task 字段供本软件识别。
+        TrainingTaskKind taskKind = GetSelectedTrainingTask();
+        string taskKey = TrainingTaskKinds.ToKey(taskKind);
 
         string configPath = Path.Combine(runDir, name + ".yaml");
         var sb = new StringBuilder();
@@ -1240,7 +1237,15 @@ public partial class MainWindow
         sb.AppendLine("model_path: weights/best.onnx");
         sb.AppendLine($"name: {YamlScalar(name)}");
         sb.AppendLine("provider: Ultralytics");
-        sb.AppendLine($"type: {InferYoloType(model)}");
+        sb.AppendLine($"task: {taskKey}");
+        string baseType = InferYoloType(model);
+        string inferenceType = taskKind switch
+        {
+            TrainingTaskKind.Segment => baseType + "_seg",
+            TrainingTaskKind.Obb => baseType + "_obb",
+            _ => baseType,
+        };
+        sb.AppendLine($"type: {inferenceType}");
 
         try
         {

@@ -100,6 +100,7 @@ public partial class MainWindow
         sb.AppendLine("    return names, True");
         sb.AppendLine();
         sb.AppendLine();
+        sb.Append(AutoLabelExtractShapesPy);
         sb.AppendLine("def do_predict(model, image, conf, iou, device):");
         sb.AppendLine("    names, changed = load_model(model, device)");
         sb.AppendLine("    if changed:");
@@ -108,22 +109,7 @@ public partial class MainWindow
         sb.AppendLine("    t0 = time.perf_counter()");
         sb.AppendLine("    results = STATE[\"model\"].predict(source=image, conf=conf, iou=iou,");
         sb.AppendLine("                                     device=device, verbose=False)");
-        sb.AppendLine("    shapes = []");
-        sb.AppendLine("    for r in results:");
-        sb.AppendLine("        boxes = getattr(r, \"boxes\", None)");
-        sb.AppendLine("        if boxes is None or len(boxes) == 0:");
-        sb.AppendLine("            continue");
-        sb.AppendLine("        for i in range(len(boxes)):");
-        sb.AppendLine("            cls = int(boxes.cls[i].item())");
-        sb.AppendLine("            score = float(boxes.conf[i].item())");
-        sb.AppendLine("            xyxy = [float(v) for v in boxes.xyxy[i].tolist()]");
-        sb.AppendLine("            label = names[cls] if 0 <= cls < len(names) else str(cls)");
-        sb.AppendLine("            shapes.append({");
-        sb.AppendLine("                \"label\": label,");
-        sb.AppendLine("                \"score\": round(score, 4),");
-        sb.AppendLine("                \"x\": xyxy[0], \"y\": xyxy[1],");
-        sb.AppendLine("                \"w\": xyxy[2] - xyxy[0], \"h\": xyxy[3] - xyxy[1],");
-        sb.AppendLine("            })");
+        sb.AppendLine("    shapes = extract_shapes(results, names)");
         sb.AppendLine("    elapsed = time.perf_counter() - t0");
         sb.AppendLine("    emit(\"auto_label_result\", shapes=shapes, elapsed=round(elapsed, 3))");
         sb.AppendLine();
@@ -441,17 +427,7 @@ public partial class MainWindow
             shapesEl.ValueKind == JsonValueKind.Array)
         {
             foreach (var s in shapesEl.EnumerateArray())
-            {
-                _autoLabelShapes.Add(new AutoLabelShape
-                {
-                    Label = s.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "",
-                    Score = s.TryGetProperty("score", out var sc) ? sc.GetDouble() : 0,
-                    X = s.TryGetProperty("x", out var x) ? x.GetDouble() : 0,
-                    Y = s.TryGetProperty("y", out var y) ? y.GetDouble() : 0,
-                    Width = s.TryGetProperty("w", out var w) ? w.GetDouble() : 0,
-                    Height = s.TryGetProperty("h", out var h) ? h.GetDouble() : 0,
-                });
-            }
+                _autoLabelShapes.Add(AutoLabelShape.FromJson(s));
         }
 
         double elapsed = root.TryGetProperty("elapsed", out var el) ? el.GetDouble() : 0;

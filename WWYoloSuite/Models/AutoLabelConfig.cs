@@ -36,8 +36,11 @@ public sealed class AutoLabelConfig
     /// <summary>配置里的 name 字段。</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>模型类型（yolo11 等）。</summary>
+    /// <summary>模型类型（yolo11、yolo11_seg、yolo11_obb 等）。</summary>
     public string Type { get; init; } = "";
+
+    /// <summary>训练/推理任务：detect / segment / obb（缺省时由 type 后缀推断）。</summary>
+    public string Task { get; init; } = "detect";
 
     /// <summary>推理提供方（Ultralytics 等）。</summary>
     public string Provider { get; init; } = "";
@@ -153,19 +156,44 @@ public static class AutoLabelConfigLoader
                 if (!string.IsNullOrWhiteSpace(c)) classes.Add(c);
         }
 
+        string type = scalars.TryGetValue("type", out string? t) ? t : "";
+        string task = ResolveTask(
+            scalars.TryGetValue("task", out string? tk) ? tk : null, type);
+
         return new AutoLabelConfig
         {
             ConfigPath = Path.GetFullPath(yamlPath),
             ModelPath = modelPath,
             DisplayName = display,
             Name = scalars.TryGetValue("name", out string? n) ? n : "",
-            Type = scalars.TryGetValue("type", out string? t) ? t : "",
+            Type = type,
+            Task = task,
             Provider = scalars.TryGetValue("provider", out string? p) ? p : "",
             ConfThreshold = conf,
             IouThreshold = iou,
             MaxDet = maxDet,
             Classes = classes,
         };
+    }
+
+    /// <summary>
+    /// 归一化任务类型：优先显式 task 字段；缺省时从 type 后缀（_seg/_obb）推断；
+    /// 都无法识别时按 detect 处理（Python 推理侧仍会按模型实际输出自动探测几何）。
+    /// </summary>
+    private static string ResolveTask(string? explicitTask, string type)
+    {
+        string? raw = explicitTask?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            if (raw.Contains("seg")) return "segment";
+            if (raw.Contains("obb")) return "obb";
+            if (raw.Contains("detect") || raw == "det") return "detect";
+        }
+
+        string t = (type ?? "").ToLowerInvariant();
+        if (t.Contains("seg")) return "segment";
+        if (t.Contains("obb")) return "obb";
+        return "detect";
     }
 
     private static string FirstNonEmpty(params string?[] values)
