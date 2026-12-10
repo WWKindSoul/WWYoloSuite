@@ -154,6 +154,8 @@ public partial class MainWindow
                 Classes = ClassesTextBox.Text.Trim(),
                 SingleClass = SingleClassCheckBox.IsChecked == true,
                 TaskType = TrainingTaskKinds.ToKey(GetSelectedTrainingTask()),
+                OnlyApproved = OnlyApprovedCheckBox.IsChecked == true,
+                SkipEmptyFiles = SkipEmptyFilesCheckBox.IsChecked == true,
             },
             Advanced = new AdvancedConfig
             {
@@ -228,6 +230,9 @@ public partial class MainWindow
             if (!string.IsNullOrWhiteSpace(train.Classes)) ClassesTextBox.Text = train.Classes;
             if (train.SingleClass.HasValue) SingleClassCheckBox.IsChecked = train.SingleClass.Value;
             if (!string.IsNullOrWhiteSpace(train.TaskType)) SetSelectedTrainingTask(train.TaskType);
+            // 旧配置缺省这两个字段时保持 XAML 默认（均勾选），不把用户当前值清零
+            if (train.OnlyApproved.HasValue) OnlyApprovedCheckBox.IsChecked = train.OnlyApproved.Value;
+            if (train.SkipEmptyFiles.HasValue) SkipEmptyFilesCheckBox.IsChecked = train.SkipEmptyFiles.Value;
         }
 
         var adv = config.Advanced;
@@ -271,6 +276,10 @@ public partial class MainWindow
 
         // 导入的优化器可能与当前不同，同步刷新「auto 覆盖」提示与置灰状态
         UpdateOptimizerHint();
+
+        // 审核 / 空标注过滤开关回填后，按新口径刷新训练数据统计
+        InvalidateDatasetStatsCache();
+        RefreshTrainingSummary();
     }
 
     /// <summary>按文本内容选中下拉框选项；找不到时保持原值。</summary>

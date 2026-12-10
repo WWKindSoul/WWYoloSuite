@@ -81,6 +81,9 @@ internal static class TrainingDatasetBuilder
         public int SkippedImages;
         public int TotalBoxes;
 
+        /// <summary>因审核 / 空标注过滤选项导致候选图片为 0（训练入口应阻止静默回退到旧 data.yaml）。</summary>
+        public bool FilteredToEmpty;
+
         /// <summary>本次构建使用的任务类型 key（detect/segment/obb）。</summary>
         public string TaskKey = "detect";
 
@@ -151,14 +154,24 @@ internal static class TrainingDatasetBuilder
                     continue;
                 }
 
+                // 跳过空标注：候选阶段先按 shapes 数量排除，保证 train/val 切分基数不含空图；
+                // WriteSplit 阶段还会按「是否生成有效 YOLO 行」兜底（类别未登记 / 几何转换失败）。
+                if (options.SkipEmptyFiles &&
+                    LabelmeIO.LoadLabelme(file, workspaceRoot).Count == 0)
+                {
+                    result.SkippedImages++;
+                    continue;
+                }
+
                 candidates.Add(new ImageEntry(file, jsonPath));
             }
         }
 
         if (candidates.Count == 0)
         {
+            result.FilteredToEmpty = options.OnlyApproved || options.SkipEmptyFiles;
             result.Message = options.OnlyApproved
-                ? "工作区没有找到「已审核通过」且带标注的图片，请先在标注页审核或关闭「仅审核通过」"
+                ? "工作区没有找到「已审核通过」且带标注的图片，请先在标注页审核或关闭「仅训练合格」"
                 : "工作区没有找到带标注的图片，请先在截图/标注页完成标注";
             return result;
         }
@@ -188,8 +201,9 @@ internal static class TrainingDatasetBuilder
 
         // 4. 复制图片 + 生成对应任务的 YOLO txt
         int totalBoxes = 0;
-        WriteSplit(trainSet, imgTrain, lblTrain, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result);
-        WriteSplit(valSet, imgVal, lblVal, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result);
+        int trainWritten = 0, valWritten = 0;
+        WriteSplit(trainSet, imgTrain, lblTrain, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result, ref trainWritten);
+        WriteSplit(valSet, imgVal, lblVal, workspaceRoot, labelOrder, task, options, ref totalBoxes, ref result, ref valWritten);
 
         // 5. 生成 data.yaml（Detect/Segment/OBB 的目录结构与 names 一致，任务由 worker 的 task= 区分）
         string dataYaml = Path.Combine(outputDir, "data.yaml");
@@ -205,8 +219,9 @@ internal static class TrainingDatasetBuilder
 
         result.Success = true;
         result.DataYamlPath = dataYaml;
-        result.TrainCount = trainSet.Count;
-        result.ValCount = valSet.Count;
+        // 以实际复制/写入成功的图片数为准（SkipEmptyFiles / 尺寸缺失 / 复制失败会在 WriteSplit 内跳过）
+        result.TrainCount = trainWritten;
+        result.ValCount = valWritten;
         result.TotalBoxes = totalBoxes;
 
         string unit = task switch
@@ -215,7 +230,7 @@ internal static class TrainingDatasetBuilder
             TrainingTaskKind.Obb => "个旋转框",
             _ => "个检测框"
         };
-        result.Message = $"数据集已准备（{TrainingTaskKinds.DisplayName(task)}）：训练 {trainSet.Count} 张，验证 {valSet.Count} 张，共 {totalBoxes} {unit}";
+        result.Message = $"数据集已准备（{TrainingTaskKinds.DisplayName(task)}）：训练 {result.TrainCount} 张，验证 {result.ValCount} 张，共 {totalBoxes} {unit}";
 
         // 降级几何汇总（非该任务原生的形状被转成标准格式）
         if (result.DegradedByKind.Count > 0)
@@ -227,6 +242,8 @@ internal static class TrainingDatasetBuilder
         }
         if (result.SkippedImages > 0)
             result.Warnings.Add($"跳过 {result.SkippedImages} 张图片（复制失败、尺寸缺失或无有效标注）");
+        if (result.ValCount == 0)
+            result.Warnings.Add("验证集为空：当前合格/有效图片过少，无法划分验证集，建议先审核更多图片或调低训练比例。");
 
         return result;
     }
@@ -234,7 +251,7 @@ internal static class TrainingDatasetBuilder
     private static void WriteSplit(List<ImageEntry> entries, string imgDir, string lblDir,
                                    string workspaceRoot, IReadOnlyList<string> labelOrder,
                                    TrainingTaskKind task, TrainingBuildOptions options,
-                                   ref int totalBoxes, ref Result result)
+                                   ref int totalBoxes, ref Result result, ref int written)
     {
         foreach (var entry in entries)
         {
@@ -295,6 +312,7 @@ internal static class TrainingDatasetBuilder
             File.WriteAllText(destLbl,
                 lines.Count == 0 ? "" : string.Join("\n", lines) + "\n",
                 new UTF8Encoding(false));
+            written++;
         }
     }
 

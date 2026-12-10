@@ -38,6 +38,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private Dictionary<string, TrainingSummaryRow>? _datasetStatsCache;
     private string? _datasetStatsCacheRoot;
     private int _datasetStatsValidImages;
+    private int _datasetStatsApproved;
+    private int _datasetStatsPending;
+    private int _datasetStatsFailed;
+    private int _datasetStatsEmpty;
     private HwndSource? _hwndSource;
     private DispatcherTimer? _timer;
     private DispatcherTimer? _pickerTimer;
@@ -166,12 +170,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         string dir = DirectoryTextBox.Text.Trim();
         string root = LabelmeIO.ResolveRoot(dir);
 
+        // 审核过滤口径：仅训练合格（XAML 默认勾选）；控件尚未就绪时按产品默认 true
+        bool onlyApproved = OnlyApprovedCheckBox?.IsChecked ?? true;
+
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
         {
             _datasetStatsCache = null;
             _datasetStatsCacheRoot = null;
+            _datasetStatsApproved = _datasetStatsPending = _datasetStatsFailed = _datasetStatsEmpty = 0;
             TrainingSummaryDataGrid.ItemsSource = new List<TrainingSummaryRow>();
             TrainingValidImageTextBlock.Text = "有效图片：0，要求：0";
+            if (TrainingReviewBreakdownTextBlock != null)
+                TrainingReviewBreakdownTextBlock.Text = "";
             return;
         }
 
@@ -180,6 +190,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             string.Equals(_datasetStatsCacheRoot, root, StringComparison.OrdinalIgnoreCase))
         {
             BindTrainingSummary(_datasetStatsCache, _datasetStatsValidImages);
+            BindReviewBreakdown();
             return;
         }
 
@@ -195,6 +206,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             var counts = new Dictionary<string, TrainingSummaryRow>(StringComparer.Ordinal);
             int validImages = 0;
+            int approved = 0, pending = 0, failed = 0, empty = 0;
             try
             {
                 string imagesDir = LabelmeIO.GetImagesDirectory(scanRoot);
@@ -208,8 +220,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     if (token.IsCancellationRequested) return;
                     if (!LabelmeIO.LabelmeExists(imagePath, scanRoot)) continue;
 
+                    // 审核三态分布（无论是否启用过滤都统计，供右上角展示）
+                    string review = LabelmeIO.GetReviewStatus(imagePath, scanRoot);
+                    if (review == LabelmeIO.ReviewApproved) approved++;
+                    else if (review == LabelmeIO.ReviewFailed) failed++;
+                    else pending++;
+
                     var shapes = LabelmeIO.LoadLabelme(imagePath, scanRoot);
-                    if (shapes.Count == 0) continue;   // 无标注的图片不计入有效图片
+                    if (shapes.Count == 0) { empty++; continue; }   // 空标注不计入有效图片
+
+                    // 仅训练合格：未验收 / 不合格不进入有效统计与标签矩阵
+                    if (onlyApproved && review != LabelmeIO.ReviewApproved) continue;
+
                     validImages++;
 
                     foreach (var shape in shapes)
@@ -245,7 +267,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 _datasetStatsCache = counts;
                 _datasetStatsCacheRoot = scanRoot;
                 _datasetStatsValidImages = validImages;
+                _datasetStatsApproved = approved;
+                _datasetStatsPending = pending;
+                _datasetStatsFailed = failed;
+                _datasetStatsEmpty = empty;
                 BindTrainingSummary(counts, validImages);
+                BindReviewBreakdown();
             });
         }, token);
     }
@@ -323,6 +350,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         TrainingSummaryDataGrid.ItemsSource = rows;
         TrainingValidImageTextBlock.Text = $"有效图片：{validImages}，要求：0";
+    }
+
+    /// <summary>右上角审核三态 + 空标注分布（不受「仅训练合格」开关影响，始终展示全量审核情况）。</summary>
+    private void BindReviewBreakdown()
+    {
+        if (TrainingReviewBreakdownTextBlock == null) return;
+        TrainingReviewBreakdownTextBlock.Text =
+            $"合格 {_datasetStatsApproved} · 未验收 {_datasetStatsPending} · 不合格 {_datasetStatsFailed} · 空标注 {_datasetStatsEmpty}";
     }
 
     /// <summary>读取数据页当前选中的训练任务。</summary>

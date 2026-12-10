@@ -85,6 +85,12 @@ public class TrainConfig
 
     /// <summary>训练任务类型：detect（默认）/ segment / obb。旧配置缺省按 detect 处理。</summary>
     public string? TaskType { get; set; }
+
+    /// <summary>仅训练审核合格（LabelMe 顶层 checked=true）的图片；缺省 true，未验收/不合格不参与训练。</summary>
+    public bool? OnlyApproved { get; set; }
+
+    /// <summary>跳过无有效标注的空图片；缺省 true（空标注不参与训练），关闭后空标注作为背景负样本。</summary>
+    public bool? SkipEmptyFiles { get; set; }
 }
 
 /// <summary>高级设置（训练策略 / 学习率 / 预热 / 数据增强 / 正则化 / 损失权重）。</summary>

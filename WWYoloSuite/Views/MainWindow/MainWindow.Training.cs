@@ -48,6 +48,14 @@ public partial class MainWindow
 
     private const int TrainImageSlots = 6;
 
+    /// <summary>训练数据页过滤开关变化：失效统计缓存并按新口径重扫（仅训练合格 / 跳过空标注）。</summary>
+    private void TrainingFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady) return;
+        InvalidateDatasetStatsCache();
+        RefreshTrainingSummary();
+    }
+
     /// <summary>点击「开始训练」：校验 → 切分数据集 → 生成 worker → 启动 python.exe。</summary>
     private async void StartTraining_Click(object sender, RoutedEventArgs e)
     {
@@ -144,6 +152,12 @@ public partial class MainWindow
         string workspaceRoot = LabelmeIO.ResolveRoot(dir);
         double ratio = DatasetRatioSlider.Value;
 
+        // 训练数据过滤口径（数据页开关，默认均勾选）：仅合格 + 跳过空标注
+        var buildOptions = new TrainingBuildOptions
+        {
+            OnlyApproved = OnlyApprovedCheckBox?.IsChecked ?? true,
+            SkipEmptyFiles = SkipEmptyFilesCheckBox?.IsChecked ?? true,
+        };
         var dsResult = TrainingDatasetBuilder.Build(
             workspaceRoot,
             Path.Combine(runDir, "dataset"),
@@ -151,7 +165,7 @@ public partial class MainWindow
             _labelManager.Labels,
             ImageExtensions,
             task,
-            new TrainingBuildOptions());
+            buildOptions);
 
         if (dsResult.Success)
         {
@@ -168,9 +182,10 @@ public partial class MainWindow
                 if (empty != MessageBoxResult.Yes) return;
             }
         }
-        else if (!string.IsNullOrWhiteSpace(data) && File.Exists(data))
+        else if (!dsResult.FilteredToEmpty && !string.IsNullOrWhiteSpace(data) && File.Exists(data))
         {
-            // 切分失败但用户已指定有效 data.yaml（现有数据集模式），回退直接用它
+            // 切分失败但用户已指定有效 data.yaml（现有数据集模式），回退直接用它。
+            // 若失败是审核/空标注过滤导致候选为空，则不回退，避免绕过过滤用旧 data 全量训练。
             AppendLog($"=== 数据集准备 ===\n工作区切分未执行（{dsResult.Message}），使用指定的 Data：{data}");
         }
         else

@@ -3199,6 +3199,17 @@
 
                                     </StackPanel>
 
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
+                                        <CheckBox x:Name="OnlyApprovedCheckBox" Content="仅训练合格（未验收/不合格不参与）"
+                                                  IsChecked="True" VerticalAlignment="Center" FontSize="12"
+                                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                                  Checked="TrainingFilter_Changed" Unchecked="TrainingFilter_Changed" />
+                                        <CheckBox x:Name="SkipEmptyFilesCheckBox" Content="跳过空标注图"
+                                                  IsChecked="True" VerticalAlignment="Center" FontSize="12"
+                                                  Margin="16,0,0,0" Foreground="{StaticResource TextPrimaryBrush}"
+                                                  Checked="TrainingFilter_Changed" Unchecked="TrainingFilter_Changed" />
+                                    </StackPanel>
+
                                     <TextBlock x:Name="TrainingTaskHintTextBlock" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap"
 
                                                Foreground="{StaticResource TextSecondaryBrush}"
@@ -3207,11 +3218,13 @@
 
                                 </StackPanel>
 
-                                <TextBlock x:Name="TrainingValidImageTextBlock" Grid.Column="1" Text="有效图片：0，要求：0"
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <TextBlock x:Name="TrainingValidImageTextBlock" Text="有效图片：0，要求：0"
 
-                                           Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"
-
-                                           Margin="12,0,0,0" />
+                                               Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TrainingReviewBreakdownTextBlock" Margin="0,4,0,0" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" Text="" />
+                                </StackPanel>
 
                             </Grid>
 
